@@ -1,5 +1,6 @@
 import type { SocialProviders } from '../auth/social'
 import type {
+  ArrivalVakt,
   Assignment,
   Commendation,
   Rating,
@@ -32,6 +33,7 @@ import type {
   ShiftConflict,
   Skill,
   User,
+  VolunteerImportReport,
   X1Signup,
 } from '../types'
 
@@ -245,6 +247,14 @@ export const api = {
     form.append('dry_run', dryRun ? 'true' : 'false')
     return request<CrmImportReport>('/api/crm/import/', { method: 'POST', body: form })
   },
+
+  importVolunteers: (eventId: number, file: File, dryRun: boolean) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('dry_run', dryRun ? 'true' : 'false')
+    return request<VolunteerImportReport>(`/api/events/${eventId}/import-volunteers/`, { method: 'POST', body: form })
+  },
+  arrivals: (eventId: number) => request<{ date: string; vakter: ArrivalVakt[] }>(`/api/events/${eventId}/arrivals/`),
 
   me: () => request<User>('/api/users/me/'),
   users: () => request<User[]>('/api/users/'),

@@ -3,6 +3,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Shift, Standing, StandingLevel, User } from '../types'
 import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
+import VolunteerImport from '../components/VolunteerImport'
 import StandingPanel from '../components/StandingPanel'
 import { STANDING_LABEL, STANDING_TONE } from '../components/standing'
 import { hasAdminAccess } from '../utils/roles'
@@ -45,6 +46,10 @@ export default function Frivillige() {
 
   useEffect(loadStandings, [isAdmin])
 
+  const [importOpen, setImportOpen] = useState(false)
+  // Bumped after an import so the list is fetched again.
+  const [imports, setImports] = useState(0)
+
   useEffect(() => {
     if (!selectedEvent) return
     setLoading(true)
@@ -69,7 +74,7 @@ export default function Frivillige() {
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Kunne ikke laste frivillige.'))
       .finally(() => setLoading(false))
-  }, [selectedEvent, isAdmin])
+  }, [selectedEvent, isAdmin, imports])
 
   const signupsByUser = useMemo(() => {
     const map = new Map<number, Shift[]>()
@@ -141,12 +146,13 @@ export default function Frivillige() {
       <PageHeader
         title="Frivillige"
         subtitle={`${volunteers.length} som har meldt seg på en vakt i ${selectedEvent.title}`}
+        action={isAdmin ? <Button onClick={() => setImportOpen(true)}>Importer liste</Button> : undefined}
       />
 
       <ErrorText>{error}</ErrorText>
 
       <Card className="mb-6">
-        <div className={`grid gap-3 ${isAdmin ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className={`grid grid-cols-1 gap-3 ${isAdmin ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
           <div>
             <Label>Søk på navn/e-post</Label>
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Navn eller navn@epost.no" />
@@ -228,6 +234,12 @@ export default function Frivillige() {
             {past.length === 0 && <p className="text-ink-600">Ingen å vise.</p>}
           </div>
         </section>
+      )}
+
+      {importOpen && (
+        <Drawer title="Importer frivillige" onClose={() => setImportOpen(false)}>
+          <VolunteerImport eventId={selectedEvent.id} onImported={() => setImports((n) => n + 1)} />
+        </Drawer>
       )}
 
       {openStanding && (
