@@ -3,12 +3,19 @@ import { api, ApiError } from '../api/client'
 import type { Skill } from '../types'
 import { Button, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
 
+// Names are unique; the server's refusal of a duplicate is in English.
+const nameError = (err: unknown, fallback: string) => {
+  if (!(err instanceof ApiError)) return fallback
+  return /already exists/i.test(err.message) ? 'Det finnes allerede en oppgave med det navnet.' : err.message
+}
+
 export default function Oppgaver() {
   const [skills, setSkills] = useState<Skill[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [newName, setNewName] = useState('')
   const [creating, setCreating] = useState(false)
+  const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null)
 
   const load = () => {
     setLoading(true)
@@ -31,7 +38,7 @@ export default function Oppgaver() {
       setNewName('')
       load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Kunne ikke opprette oppgaven.')
+      setError(nameError(err, 'Kunne ikke opprette oppgaven.'))
     } finally {
       setCreating(false)
     }
@@ -44,6 +51,19 @@ export default function Oppgaver() {
       setSkills((prev) => prev.map((s) => (s.id === skill.id ? updated : s)))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Kunne ikke oppdatere oppgaven.')
+    }
+  }
+
+  // Renaming keeps the oppgave, so vakter, påmeldinger and ledere follow along.
+  const handleRename = async () => {
+    if (!renaming || !renaming.name.trim()) return
+    setError('')
+    try {
+      const updated = await api.updateSkill(renaming.id, { name: renaming.name.trim() })
+      setSkills((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))
+      setRenaming(null)
+    } catch (err) {
+      setError(nameError(err, 'Kunne ikke endre navnet.'))
     }
   }
 
@@ -70,7 +90,7 @@ export default function Oppgaver() {
         </p>
         <p className="mt-2 text-sm text-ink-600">
           En oppgave merket «Hva som helst» vises sist i påmeldingen, kan ikke kombineres med bestemte oppgaver på samme
-          vakt, og de som velger den får oppgave fra poolen når de møter opp.
+          vakt, og de som velger den plasseres under Planlegging eller får en oppgave når de møter opp.
         </p>
       </Card>
 
@@ -90,16 +110,49 @@ export default function Oppgaver() {
         <div className="flex flex-col gap-2">
           {skills.map((skill) => (
             <Card key={skill.id} className="!p-4">
-              <div className="flex items-center justify-between gap-4">
-                <span className="min-w-0 flex-1 font-medium text-ink-900">{skill.name}</span>
-                <label className="flex flex-shrink-0 items-center gap-2 text-sm text-ink-600">
-                  <input type="checkbox" checked={skill.is_flexible} onChange={() => toggleFlexible(skill)} />
-                  Hva som helst
-                </label>
-                <Button variant="danger" onClick={() => handleDelete(skill)} className="!px-3 !py-1.5 !text-xs">
-                  Slett
-                </Button>
-              </div>
+              {renaming?.id === skill.id ? (
+                <form
+                  className="flex flex-wrap items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    handleRename()
+                  }}
+                >
+                  <Input
+                    aria-label={`Nytt navn for ${skill.name}`}
+                    value={renaming.name}
+                    onChange={(e) => setRenaming({ id: skill.id, name: e.target.value })}
+                    className="min-w-0 flex-1 basis-48"
+                    autoFocus
+                  />
+                  <Button type="submit" disabled={!renaming.name.trim()} className="!px-3 !py-1.5 !text-xs">
+                    Lagre
+                  </Button>
+                  <Button variant="secondary" onClick={() => setRenaming(null)} className="!px-3 !py-1.5 !text-xs">
+                    Avbryt
+                  </Button>
+                </form>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <span className="min-w-0 flex-1 basis-40 font-medium text-ink-900">{skill.name}</span>
+                  <label className="flex flex-shrink-0 items-center gap-2 text-sm text-ink-600">
+                    <input type="checkbox" checked={skill.is_flexible} onChange={() => toggleFlexible(skill)} />
+                    Hva som helst
+                  </label>
+                  <div className="flex flex-shrink-0 gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => setRenaming({ id: skill.id, name: skill.name })}
+                      className="!px-3 !py-1.5 !text-xs"
+                    >
+                      Endre navn
+                    </Button>
+                    <Button variant="danger" onClick={() => handleDelete(skill)} className="!px-3 !py-1.5 !text-xs">
+                      Slett
+                    </Button>
+                  </div>
+                </div>
+              )}
             </Card>
           ))}
           {skills.length === 0 && <p className="text-ink-600">Ingen oppgaver er lagt til ennå.</p>}
