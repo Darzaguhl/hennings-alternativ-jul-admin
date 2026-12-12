@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
-import type { Board, BoardPerson, BoardSlot, Shift } from '../types'
+import type { Board, BoardPerson, BoardSlot, Shift, VaktProgress } from '../types'
+import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select } from '../components/ui'
-import { eventDayLabel } from '../utils/dates'
 import { hasAdminAccess } from '../utils/roles'
 
 const REFRESH_MS = 30_000
@@ -31,6 +31,7 @@ export default function Planlegging() {
   const [shifts, setShifts] = useState<Shift[] | null>(null)
   const [shiftId, setShiftId] = useState<number | null>(null)
   const [board, setBoard] = useState<Board | null>(null)
+  const [progress, setProgress] = useState<VaktProgress[]>([])
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
@@ -63,7 +64,18 @@ export default function Planlegging() {
     }
   }, [selectedEvent, canPlan, role])
 
+  // Every vakt's status, for the overview. Without it the cards just stay plain.
+  const eventId = selectedEvent?.id
+  const loadProgress = useCallback(() => {
+    if (eventId === undefined || !canPlan) return
+    api
+      .planning(eventId)
+      .then(setProgress)
+      .catch(() => setProgress([]))
+  }, [eventId, canPlan])
+
   const load = useCallback(() => {
+    loadProgress()
     if (shiftId === null) return Promise.resolve()
     const request = ++latest.current
     return api
@@ -75,7 +87,7 @@ export default function Planlegging() {
         setSelected((prev) => new Set([...prev].filter((id) => data.people.some((p) => p.id === id))))
       })
       .catch((err) => request === latest.current && setError(message(err, 'Kunne ikke laste vakten.')))
-  }, [shiftId])
+  }, [shiftId, loadProgress])
 
   // People check in while this is open, so look again regularly.
   useEffect(() => {
@@ -216,25 +228,7 @@ export default function Planlegging() {
           </p>
         </Card>
       ) : (
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Velg vakt">
-          {shifts.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={s.id === shiftId}
-              onClick={() => pickShift(s.id)}
-              className={`flex-shrink-0 rounded-xl border bg-white px-3 py-2 text-left ${
-                s.id === shiftId ? 'border-green-700 ring-1 ring-green-700' : 'border-cream-200'
-              }`}
-            >
-              <span className="block max-w-40 truncate text-sm font-semibold text-ink-900">{s.title}</span>
-              <span className="block text-xs text-ink-600">{eventDayLabel(s.date)}</span>
-              <span className="block text-xs text-ink-400">
-                {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
-              </span>
-            </button>
-          ))}
-        </div>
+        <VaktPicker shifts={shifts} selected={shiftId} progress={progress} onPick={pickShift} />
       )}
 
       <ErrorText>{error}</ErrorText>

@@ -549,3 +549,11 @@ export interface Board {
   unplaced: number
   can_place_anyone: boolean
 }
+
+// How far one vakt's planning has come.
+export interface VaktProgress {
+  shift: number
+  people: number
+  unplaced: number
+  short: number
+}

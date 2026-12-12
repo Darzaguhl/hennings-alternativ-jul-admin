@@ -33,6 +33,7 @@ import type {
   ShiftConflict,
   Skill,
   User,
+  VaktProgress,
   VolunteerImportReport,
   VolunteerProfile,
   X1Signup,
@@ -326,6 +327,7 @@ export const api = {
       method: 'POST',
       body: { shift: shiftId, skill: skillId, capacity },
     }),
+  planning: (eventId: number) => request<VaktProgress[]>(`/api/events/${eventId}/planning/`),
   board: (shiftId: number) => request<Board>(`/api/shifts/${shiftId}/board/`),
   place: (shiftId: number, userIds: number[], slot: number | null) =>
     request<{ placed: number; removed: number }>(`/api/shifts/${shiftId}/place/`, {
