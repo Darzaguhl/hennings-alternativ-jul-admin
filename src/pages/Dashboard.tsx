@@ -140,7 +140,7 @@ export default function Dashboard() {
             </Card>
             <Card className="text-center">
               <p className="text-3xl font-semibold text-gold-600">{metrics.in_pool}</p>
-              <p className="mt-1 text-sm text-ink-600">I pool (venter)</p>
+              <p className="mt-1 text-sm text-ink-600">Møtt, uten oppgave</p>
             </Card>
           </div>
 
