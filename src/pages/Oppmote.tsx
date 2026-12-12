@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { AttendanceDay, AttendanceStatus } from '../types'
+import PersonLink from '../components/PersonLink'
 import { Badge, Button, Card, ErrorText, Input, PageHeader } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 
@@ -187,7 +188,7 @@ export default function Oppmote() {
                         <div key={p.user} className="rounded-lg bg-cream-100 px-3 py-2">
                           <div className="flex items-center justify-between gap-3">
                             <div>
-                              <span className="text-sm font-medium text-ink-900">{p.user_name || p.user_email}</span>
+                              <PersonLink id={p.user} name={p.user_name || p.user_email} className="text-sm font-medium text-ink-900" />
                               {(p.assigned || p.oppgaver.length > 0) && (
                                 <span className="ml-2 text-xs text-ink-600">{p.assigned ?? p.oppgaver.join(', ')}</span>
                               )}

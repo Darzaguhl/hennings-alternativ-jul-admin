@@ -1,0 +1,302 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useEvents } from '../context/EventContext'
+import { api, ApiError } from '../api/client'
+import type { ProfileDay, ProfileEvent, Standing, VolunteerProfile } from '../types'
+import StandingPanel from '../components/StandingPanel'
+import { Badge, Button, Card, ErrorText, PageHeader } from '../components/ui'
+import { eventDayLabel, isoToDisplayDate } from '../utils/dates'
+import { displayName } from '../utils/names'
+import { hasAdminAccess } from '../utils/roles'
+
+const STATUS = {
+  attended: { label: 'Møtte', tone: 'success' },
+  walk_in: { label: 'Kom uten påmelding', tone: 'neutral' },
+  no_show: { label: 'Møtte ikke', tone: 'critical' },
+  excused: { label: 'Unntatt', tone: 'warning' },
+  upcoming: { label: 'Kommer', tone: 'neutral' },
+} as const
+
+const RATING = { utmerket: 'Utmerket', god: 'God', ok: 'Ok', bekymring: 'Bekymring' } as const
+
+const heading = 'mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600'
+
+// Everything about one volunteer in one place. The server decides how much of
+// it the viewer gets; this page shows what it was given.
+export default function Frivillig() {
+  const id = Number(useParams().id)
+  const navigate = useNavigate()
+  const { selectedEvent } = useEvents()
+  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const [profile, setProfile] = useState<VolunteerProfile | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    setProfile(null)
+    setError('')
+    api
+      .userProfile(id)
+      .then((data) => !cancelled && setProfile(data))
+      .catch((err) => {
+        if (cancelled) return
+        setError(
+          err instanceof ApiError && err.status === 404
+            ? 'Fant ikke personen, eller du har ikke tilgang til profilen.'
+            : 'Kunne ikke laste profilen.',
+        )
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [id])
+
+  const back = (
+    <button
+      type="button"
+      className="mb-4 text-sm font-medium text-green-800 underline"
+      // Back to the list they came from, or to the volunteers if opened directly.
+      onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/frivillige'))}
+    >
+      ← Tilbake
+    </button>
+  )
+
+  if (error || !profile) {
+    return (
+      <div>
+        {back}
+        {error ? <ErrorText>{error}</ErrorText> : <p className="text-ink-600">Laster …</p>}
+      </div>
+    )
+  }
+
+  const person = profile.user
+  const name = displayName(person)
+
+  return (
+    <div>
+      {back}
+      <PageHeader title={name} subtitle={name === person.email ? undefined : person.email} />
+
+      {/* On a phone: contact, history, then standing and notes. On a wide
+          screen the history takes the left and the rest sits beside it. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
+        <Card className="min-w-0 !p-4 lg:col-start-2 lg:row-start-1">
+          <h2 className={heading}>Kontakt</h2>
+          <dl className="flex flex-col gap-2 text-sm text-ink-900">
+            {person.email && (
+              <Field label="E-post">
+                <a className="break-all text-green-800 underline" href={`mailto:${person.email}`}>
+                  {person.email}
+                </a>
+              </Field>
+            )}
+            {person.phone && (
+              <Field label="Telefon">
+                <a className="text-green-800 underline" href={`tel:${person.phone}`}>
+                  {person.phone}
+                </a>
+              </Field>
+            )}
+            {person.address && <Field label="Adresse">{person.address}</Field>}
+            {person.birthdate && <Field label="Født">{isoToDisplayDate(person.birthdate)}</Field>}
+            {person.experience_notes && <Field label="Erfaring">{person.experience_notes}</Field>}
+            {profile.wishes.length > 0 && <Field label="Ønsker">{profile.wishes.join(', ')}</Field>}
+            {person.about && <Field label="Om seg selv">{person.about}</Field>}
+          </dl>
+        </Card>
+
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          {profile.events.length === 0 ? (
+            <Card>
+              <p className="text-ink-600">Ingen påmeldinger eller oppmøte ennå.</p>
+            </Card>
+          ) : (
+            profile.events.map((event) => <EventHistory key={event.id} event={event} />)
+          )}
+        </div>
+
+        {isAdmin && (
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
+            <Internal userId={person.id} />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-ink-400">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
+function EventHistory({ event }: { event: ProfileEvent }) {
+  // A day with no vakt on it is someone who turned up without signing up.
+  type Row = { day: ProfileDay; vakt: ProfileDay['vakter'][number] | null }
+  const rows = event.days.flatMap<Row>((day) =>
+    day.vakter.length ? day.vakter.map((vakt) => ({ day, vakt })) : [{ day, vakt: null }],
+  )
+  // Attendance is only sent to those allowed to see it.
+  const showStatus = event.days.some((d) => d.status !== null)
+
+  return (
+    <Card className="!p-4">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-semibold text-green-900">{event.title}</h2>
+        {event.is_active && <Badge tone="success">I år</Badge>}
+        {event.x1 && <Badge tone="warning">Ønsker X1</Badge>}
+      </div>
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-ink-600">Ingen vakter.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[30rem] text-left text-sm text-ink-900">
+            <thead>
+              <tr className="text-xs text-ink-400">
+                {['Dag', 'Vakt', 'Påmeldt', 'Tildelt', ...(showStatus ? ['Oppmøte'] : [])].map((title) => (
+                  <th key={title} scope="col" className="py-1 pr-3 font-semibold">
+                    {title}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ day, vakt }) => (
+                <tr key={`${day.date}-${vakt?.shift ?? 'walk-in'}`} className="border-t border-cream-200 align-top">
+                  <td className="whitespace-nowrap py-2 pr-3">{eventDayLabel(day.date)}</td>
+                  <td className="py-2 pr-3">{vakt?.title ?? '–'}</td>
+                  <td className="py-2 pr-3">{vakt?.oppgaver.join(', ') || '–'}</td>
+                  <td className="py-2 pr-3">{vakt?.assigned ?? '–'}</td>
+                  {showStatus && (
+                    <td className="py-2">
+                      {day.status && <Badge tone={STATUS[day.status].tone}>{STATUS[day.status].label}</Badge>}
+                      {day.excuse_note && <p className="mt-1 text-xs italic text-ink-600">«{day.excuse_note}»</p>}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {showStatus && <p className="mt-2 text-xs text-ink-400">Oppmøte registreres per dag, ikke per vakt.</p>}
+
+      {event.ratings.length > 0 && (
+        <div className="mt-4">
+          <h3 className={heading}>Vurderinger</h3>
+          <ul className="flex flex-col gap-1.5 text-sm text-ink-900">
+            {event.ratings.map((r) => (
+              <li key={r.id}>
+                <Badge tone={r.level === 'bekymring' ? 'critical' : 'neutral'}>{RATING[r.level]}</Badge>{' '}
+                {[r.shift_title, r.skill_name, r.rated_by && `av ${r.rated_by}`].filter(Boolean).join(' · ')}
+                {r.note && <span className="italic"> «{r.note}»</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {event.commendations.length > 0 && (
+        <div className="mt-4">
+          <h3 className={heading}>Fremhevinger</h3>
+          <ul className="flex flex-col gap-1.5 text-sm text-ink-900">
+            {event.commendations.map((c) => (
+              <li key={c.id}>
+                <span className="font-medium text-green-800">★</span>{' '}
+                {[c.shift_title, c.skill_name, c.flagged_by && `av ${c.flagged_by}`].filter(Boolean).join(' · ')}
+                {c.note && <span className="italic"> «{c.note}»</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Card>
+  )
+}
+
+// Standing and notes: for admins only, never shown to the volunteer.
+function Internal({ userId }: { userId: number }) {
+  const [standing, setStanding] = useState<Standing | null>(null)
+  const [notes, setNotes] = useState<string | null>(null)
+  const [saved, setSaved] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  // No standing row simply means there is nothing to judge by yet.
+  const loadStanding = useCallback(() => {
+    api
+      .standing(userId)
+      .then(setStanding)
+      .catch(() => setStanding(null))
+  }, [userId])
+
+  useEffect(() => {
+    loadStanding()
+    setNotes(null)
+    setError('')
+    api
+      .userNotes(userId)
+      .then((data) => {
+        setNotes(data.admin_notes)
+        setSaved(data.admin_notes)
+      })
+      .catch(() => setError('Kunne ikke laste notater.'))
+  }, [userId, loadStanding])
+
+  const save = async () => {
+    if (notes === null) return
+    setBusy(true)
+    setError('')
+    try {
+      await api.updateUserNotes(userId, notes)
+      setSaved(notes)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Kunne ikke lagre notater.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      {standing && (
+        <Card className="!p-4">
+          <h2 className={heading}>Standing</h2>
+          <StandingPanel
+            key={`${standing.user}-${standing.override ?? ''}-${standing.override_note}`}
+            row={standing}
+            onChanged={loadStanding}
+          />
+        </Card>
+      )}
+      <Card className="!p-4">
+        <h2 className={heading}>Interne notater</h2>
+        <ErrorText>{error}</ErrorText>
+        {notes === null ? (
+          !error && <p className="text-sm text-ink-400">Laster …</p>
+        ) : (
+          <>
+            <textarea
+              aria-label="Interne notater"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={5}
+              className="w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
+            />
+            <Button className="mt-2" disabled={busy || notes === saved} onClick={save}>
+              {busy ? 'Lagrer …' : 'Lagre notater'}
+            </Button>
+          </>
+        )}
+        <p className="mt-2 text-xs text-ink-400">Bare admin og eier ser notater og standing.</p>
+      </Card>
+    </>
+  )
+}

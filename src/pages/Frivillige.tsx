@@ -3,6 +3,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Shift, Standing, StandingLevel, User } from '../types'
 import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
+import PersonLink from '../components/PersonLink'
 import VolunteerImport from '../components/VolunteerImport'
 import StandingPanel from '../components/StandingPanel'
 import { STANDING_LABEL, STANDING_TONE } from '../components/standing'
@@ -226,7 +227,7 @@ export default function Frivillige() {
               <Card key={r.user} className="!p-4">
                 <div className="flex items-center justify-between gap-4">
                   <p className="text-sm text-ink-900">
-                    <span className="font-medium">{r.user_name || r.user_email}</span>
+                    <PersonLink id={r.user} name={r.user_name || r.user_email} className="font-medium" />
                     {r.user_name && <span className="ml-2 text-xs text-ink-400">{r.user_email}</span>}
                   </p>
                   <button onClick={() => setStandingFor(r.user)} aria-label={`Standing for ${r.user_name || r.user_email}`}>
@@ -318,7 +319,7 @@ function VolunteerCard({
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-medium text-ink-900">{displayName(user)}</p>
+            <PersonLink id={user.id} name={displayName(user)} className="font-medium text-ink-900" />
             {wantsX1 && <Badge tone="warning">Ønsker X1</Badge>}
             {flagCount > 0 && <Badge tone="success">★ Fremhevet{flagCount > 1 ? ` ×${flagCount}` : ''}</Badge>}
             {standing && (

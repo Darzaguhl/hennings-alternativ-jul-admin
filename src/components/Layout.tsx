@@ -21,7 +21,9 @@ export default function Layout() {
   const [accountOpen, setAccountOpen] = useState(false)
 
   const sections = visibleSections(selectedEvent?.viewer_role)
-  const current = sections.find((s) => s.tabs.some((t) => t.path === pathname))
+  // A page under a tab (a volunteer's page) keeps that section highlighted.
+  const under = (path: string) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`))
+  const current = sections.find((s) => s.tabs.some((t) => under(t.path)))
 
   return (
     // A column down the side on a wide screen; a bar across the top on a phone.

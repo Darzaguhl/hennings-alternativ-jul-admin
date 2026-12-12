@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Assignment, Commendation, Rating, RatingLevel, Shift } from '../types'
+import PersonLink from '../components/PersonLink'
 import { Button, Card, ErrorText, Input, PageHeader } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 
@@ -311,7 +312,7 @@ export default function Team() {
                               {flag ? '★' : '☆'}
                             </button>
                             <div className="min-w-[10rem] flex-1">
-                              <span className="text-sm font-medium text-ink-900">{personName(a.user)}</span>
+                              <PersonLink id={a.user.id} name={personName(a.user)} className="text-sm font-medium text-ink-900" />
                               {a.oppgave_slot.skill_name && <span className="ml-2 text-xs text-ink-600">{a.oppgave_slot.skill_name}</span>}
                             </div>
                             <div className="flex flex-wrap gap-1" role="group" aria-label={`Vurdering av ${personName(a.user)}`}>

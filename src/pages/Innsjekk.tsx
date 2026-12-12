@@ -9,6 +9,7 @@ import { hasAdminAccess } from '../utils/roles'
 import { eventDayLabel } from '../utils/dates'
 import { useToday } from '../utils/useToday'
 import { displayName } from '../utils/names'
+import PersonLink from '../components/PersonLink'
 import Arrivals from '../components/Arrivals'
 
 // OppgaveSlot.is_full reflects signup interest reaching capacity, which is
@@ -341,7 +342,9 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
                 <Card key={entry.user.id}>
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0">
-                      <p className="font-medium text-ink-900">{displayName(entry.user)}</p>
+                      <p>
+                        <PersonLink id={entry.user.id} name={displayName(entry.user)} className="font-medium text-ink-900" />
+                      </p>
                       {displayName(entry.user) !== entry.user.email && (
                         <p className="break-all text-xs text-ink-400">{entry.user.email}</p>
                       )}

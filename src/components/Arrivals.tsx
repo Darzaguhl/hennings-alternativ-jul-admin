@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { ArrivalVakt } from '../types'
+import PersonLink from './PersonLink'
 import { Badge, Button, Card, ErrorText } from './ui'
 
 const REFRESH_MS = 30_000
@@ -81,7 +82,7 @@ export default function Arrivals({
                     {v.missing.map((p) => (
                       <li key={p.user} className="flex items-center justify-between gap-3 rounded-lg bg-cream-50 px-3 py-2">
                         <span className="min-w-0 text-sm text-ink-900">
-                          <span className="block truncate">{p.name || p.email}</span>
+                          <PersonLink id={p.user} name={p.name || p.email} className="block truncate" />
                           <span className="block truncate text-xs text-ink-400">{p.oppgaver.join(', ')}</span>
                         </span>
                         <Button className="flex-shrink-0 !py-2.5" disabled={busyUserId === p.user} onClick={() => onCheckin(p.user)}>
