@@ -311,8 +311,8 @@ export default function Arrangement() {
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Hvem ser vurderinger</h2>
         <p className="mb-3 text-sm text-ink-600">
           {selectedEvent.rating_visibility === 'team'
-            ? 'Hele teamet — en vaktleder ser også de andre vaktledernes vurderinger av folk på sine vakter.'
-            : 'Kun egne — en vaktleder ser bare vurderingene de har gitt selv. Admin ser alle. Den som vurderes ser aldri noe.'}
+            ? 'Hele teamet — en oppgaveleder ser også de andre ledernes vurderinger av folk på sine oppgaver.'
+            : 'Kun egne — en oppgaveleder ser bare vurderingene de har gitt selv. Admin ser alle. Den som vurderes ser aldri noe.'}
         </p>
         <Button variant="secondary" onClick={toggleRatingVisibility}>
           Bytt til {selectedEvent.rating_visibility === 'team' ? 'kun egne' : 'hele teamet'}
