@@ -201,6 +201,33 @@ export interface PoolEntry {
   // Every oppgave on the vakter where the person chose "hva som helst".
   open_slots: OppgaveSlot[]
   suggested_oppgave_slot: OppgaveSlot | null
+  // Oppgaver the person has said they would like. Older backends send none.
+  wishes?: string[]
+}
+
+export interface VolunteerImportReport {
+  dry_run: boolean
+  people_new: number
+  people_existing: number
+  signups_created: number
+  signups_existing: number
+  x1_created: number
+  new_oppgaver: string[]
+  slots_created: number
+  unknown_vakter: Record<string, number>
+  skipped: { row: number; reason: string }[]
+  ignored_columns: string[]
+}
+
+export interface ArrivalVakt {
+  shift: number
+  title: string
+  start_time: string
+  end_time: string
+  min_capacity: number | null
+  expected: number
+  arrived: number
+  missing: { user: number; email: string; name: string; oppgaver: string[] }[]
 }
 
 export interface ShiftMetric {

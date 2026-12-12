@@ -5,7 +5,7 @@ import { useEvents } from '../context/EventContext'
 import { visibleSections } from '../nav'
 
 const itemClass = (active: boolean) =>
-  `block rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+  `block whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
     active ? 'bg-green-700 text-cream-50' : 'text-cream-100 hover:bg-green-800'
   }`
 
@@ -24,19 +24,20 @@ export default function Layout() {
   const current = sections.find((s) => s.tabs.some((t) => t.path === pathname))
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="flex w-56 flex-shrink-0 flex-col bg-green-900 px-4 py-6">
-        <div className="mb-8 px-2">
+    // A column down the side on a wide screen; a bar across the top on a phone.
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <aside className="flex min-w-0 flex-shrink-0 flex-col bg-green-900 px-3 py-3 md:w-56 md:px-4 md:py-6">
+        <div className="mb-2 flex items-baseline gap-1.5 px-2 md:mb-8 md:block">
           <p className="font-display text-lg font-semibold text-cream-50">Hennings</p>
           <p className="font-display text-base font-semibold text-gold-300">Alternativ Jul</p>
-          <p className="mt-1 text-xs text-cream-200/70">Admin</p>
+          <p className="mt-1 hidden text-xs text-cream-200/70 md:block">Admin</p>
         </div>
 
         {!loading && events.length > 1 && (
           <select
             value={selectedEvent?.id ?? ''}
             onChange={(e) => selectEvent(Number(e.target.value))}
-            className="mb-6 rounded-lg border border-green-700 bg-green-800 px-3 py-2 text-sm text-cream-50"
+            className="mb-2 rounded-lg md:mb-6 border border-green-700 bg-green-800 px-3 py-2 text-sm text-cream-50"
           >
             {events.map((ev) => (
               <option key={ev.id} value={ev.id}>
@@ -47,7 +48,7 @@ export default function Layout() {
           </select>
         )}
 
-        <nav className="flex flex-col gap-1">
+        <nav className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
           {sections.map((s) => (
             <Link
               key={s.key}
@@ -60,7 +61,7 @@ export default function Layout() {
           ))}
         </nav>
 
-        <div className="mt-auto border-t border-green-800 pt-3">
+        <div className="mt-2 border-t border-green-800 pt-2 md:mt-auto md:pt-3">
           {accountOpen && (
             <div className="mb-1 flex flex-col gap-1">
               <NavLink to="/innlogging" className={({ isActive }) => itemClass(isActive)} onClick={() => setAccountOpen(false)}>
@@ -82,7 +83,7 @@ export default function Layout() {
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-y-auto bg-cream-100 p-8">
+      <main className="min-w-0 flex-1 overflow-y-auto bg-cream-100 p-4 md:p-8">
         {current && current.tabs.length > 1 && (
           <nav className="mb-6 flex gap-6 overflow-x-auto border-b border-cream-200" aria-label={current.label}>
             {current.tabs.map((t) => (

@@ -8,11 +8,8 @@ import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from
 import { hasAdminAccess } from '../utils/roles'
 import { eventDayLabel } from '../utils/dates'
 import { useToday } from '../utils/useToday'
-
-const displayName = (user: User) => {
-  const name = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim()
-  return name || user.email
-}
+import { displayName } from '../utils/names'
+import Arrivals from '../components/Arrivals'
 
 // OppgaveSlot.is_full reflects signup interest reaching capacity, which is
 // expected to happen routinely (that's the whole point of the pool -- more
@@ -51,6 +48,8 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
   const [users, setUsers] = useState<User[]>([])
   const [search, setSearch] = useState('')
   const [checkingInId, setCheckingInId] = useState<number | null>(null)
+  // Bumped after each check-in so the arrivals list reloads.
+  const [checkins, setCheckins] = useState(0)
 
   // Pool state. Volunteers can only sign up for the event's vakt days, so
   // those are the only days offered. The pool shows today when today is one of
@@ -145,13 +144,14 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
           return u.email.toLowerCase().includes(term) || displayName(u).toLowerCase().includes(term)
         })
 
-  const handleManualCheckin = async (user: User) => {
-    setCheckingInId(user.id)
+  const handleManualCheckin = async (userId: number) => {
+    setCheckingInId(userId)
     setInnsjekkError('')
     setInnsjekkMessage('')
     try {
-      const result = await api.checkinByUserId(selectedEvent.id, user.id)
-      setInnsjekkMessage(`${result.user.email}: ${result.message}`)
+      const result = await api.checkinByUserId(selectedEvent.id, userId)
+      setInnsjekkMessage(`${displayName(result.user)}: ${result.message}`)
+      setCheckins((n) => n + 1)
       setSearch('')
     } catch (err) {
       setInnsjekkError(err instanceof ApiError ? err.message : 'Kunne ikke sjekke inn.')
@@ -168,7 +168,8 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
     setInnsjekkMessage('')
     try {
       const result = await api.checkinByCode(selectedEvent.id, userCode.trim())
-      setInnsjekkMessage(`${result.user.email}: ${result.message}`)
+      setInnsjekkMessage(`${displayName(result.user)}: ${result.message}`)
+      setCheckins((n) => n + 1)
       setUserCode('')
     } catch (err) {
       setInnsjekkError(err instanceof ApiError ? err.message : 'Kunne ikke sjekke inn.')
@@ -245,7 +246,7 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
                       {displayName(u) !== u.email && <span className="ml-2 text-xs text-ink-400">{u.email}</span>}
                     </span>
                     <Button
-                      onClick={() => handleManualCheckin(u)}
+                      onClick={() => handleManualCheckin(u.id)}
                       disabled={checkingInId === u.id}
                       className="!px-3 !py-1.5 !text-xs"
                     >
@@ -259,6 +260,16 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
               <p className="mt-2 text-sm text-ink-400">Ingen treff.</p>
             )}
           </Card>
+
+          <div className="max-w-md">
+            <Arrivals
+              key={selectedEvent.id}
+              eventId={selectedEvent.id}
+              version={checkins}
+              busyUserId={checkingInId}
+              onCheckin={handleManualCheckin}
+            />
+          </div>
 
           {selectedEvent.checkin_mode === 'personal_qr' ? (
             <Card className="max-w-md">
@@ -324,9 +335,12 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
             <div className="flex flex-col gap-3">
               {entries.map((entry) => (
                 <Card key={entry.user.id}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="font-medium text-ink-900">{entry.user.email}</p>
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink-900">{displayName(entry.user)}</p>
+                      {displayName(entry.user) !== entry.user.email && (
+                        <p className="break-all text-xs text-ink-400">{entry.user.email}</p>
+                      )}
                       <p className="text-sm text-ink-600">Sjekket inn kl. {formatTime(entry.checked_in_at)}</p>
                       {entry.candidates.length === 0 ? (
                         <p className="mt-1 text-sm text-ink-400">Ikke meldt interesse for noen oppgave i dag.</p>
@@ -350,10 +364,13 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
                           ))}
                         </div>
                       )}
+                      {!!entry.wishes?.length && (
+                        <p className="mt-2 text-sm text-ink-600">Ønsker: {entry.wishes.join(', ')}</p>
+                      )}
                     </div>
 
-                    <div className="flex flex-shrink-0 items-end gap-2">
-                      <div className="w-64">
+                    <div className="flex flex-shrink-0 flex-wrap items-end gap-2">
+                      <div className="w-full sm:w-64">
                         <Label>Tildel oppgave</Label>
                         <Select
                           value={selection[entry.user.id] ?? ''}

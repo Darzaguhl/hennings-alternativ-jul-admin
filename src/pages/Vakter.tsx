@@ -375,8 +375,8 @@ export default function Vakter() {
               <div className="flex flex-col gap-2">
                 {group.shifts.map((shift) => (
                   <Card key={shift.id} className="!p-4">
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div className="min-w-0 flex-1 basis-40">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium text-ink-900">{shift.title}</span>
                           {shift.vakt_number !== null && <Badge tone="neutral">#{shift.vakt_number}</Badge>}
