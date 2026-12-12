@@ -1,14 +1,46 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
-import type { Invite, Membership, MembershipRole, User } from '../types'
+import type { Invite, Membership, MembershipRole, OppgaveSlot, Shift, User } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
 
 const roleLabel: Record<MembershipRole, string> = {
   owner: 'Eier',
   admin: 'Admin',
-  checkin_staff: 'Innsjekk-ansvarlig',
+  checkin_staff: 'Innsjekk i døra',
+}
+
+const levels = [
+  ['Eier', 'Alt, også å gi og fjerne admin og eier.'],
+  ['Admin', 'Setter opp arrangementet, ser alle frivillige og planlegger vaktene.'],
+  ['Oppgaveleder', 'Ser sitt eget lag, og kan ta uplasserte inn i sin oppgave.'],
+  ['Frivillig', 'Alle andre. Melder seg på og ser sine egne vakter.'],
+]
+
+const sectionTitle = 'mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600'
+
+const fullName = (u: User) => `${u.first_name} ${u.last_name}`.trim()
+
+// Who leads what, one row per person. Leaders are chosen per oppgave on a vakt.
+const leadersByPerson = (slots: OppgaveSlot[], shifts: Shift[]) => {
+  const order = new Map(
+    [...shifts]
+      .sort((a, b) => `${a.date} ${a.start_time}`.localeCompare(`${b.date} ${b.start_time}`))
+      .map((s, i) => [s.id, i]),
+  )
+  const people = new Map<number, { user: User; leads: string[] }>()
+  for (const slot of [...slots].sort((a, b) => (order.get(a.shift) ?? 0) - (order.get(b.shift) ?? 0))) {
+    for (const user of slot.leaders) {
+      const person = people.get(user.id) ?? { user, leads: [] }
+      person.leads.push(`${slot.skill_name}, ${slot.shift_title.split(/\s[–-]\s/)[0]}`)
+      people.set(user.id, person)
+    }
+  }
+  return [...people.values()].sort((a, b) =>
+    (fullName(a.user) || a.user.email).localeCompare(fullName(b.user) || b.user.email, 'no'),
+  )
 }
 
 export default function Roller() {
@@ -16,6 +48,8 @@ export default function Roller() {
   const [memberships, setMemberships] = useState<Membership[]>([])
   const [invites, setInvites] = useState<Invite[]>([])
   const [users, setUsers] = useState<User[]>([])
+  const [slots, setSlots] = useState<OppgaveSlot[]>([])
+  const [shifts, setShifts] = useState<Shift[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -31,8 +65,16 @@ export default function Roller() {
     if (!selectedEvent) return
     setLoading(true)
     setError('')
-    Promise.all([api.memberships(selectedEvent.id), api.users(), api.invites(selectedEvent.id)])
-      .then(([m, u, i]) => {
+    Promise.all([
+      api.memberships(selectedEvent.id),
+      api.users(),
+      api.invites(selectedEvent.id),
+      api.oppgaveSlots({ event: selectedEvent.id }),
+      api.shifts(selectedEvent.id),
+    ])
+      .then(([m, u, i, sl, sh]) => {
+        setSlots(sl)
+        setShifts(sh)
         setMemberships(m)
         setUsers(u)
         setInvites(i)
@@ -56,6 +98,43 @@ export default function Roller() {
   const viewerIsOwner = isOwner(selectedEvent.viewer_role)
   const availableUsers = users.filter((u) => !memberships.some((m) => m.user.id === u.id))
   const pendingInvites = invites.filter((i) => i.is_usable)
+
+  const staff = memberships.filter((m) => m.role !== 'checkin_staff')
+  const door = memberships.filter((m) => m.role === 'checkin_staff')
+  const leaders = leadersByPerson(slots, shifts)
+
+  const memberRow = (m: Membership) => {
+    const canRemove = viewerIsOwner || m.role === 'checkin_staff'
+    return (
+      <Card key={m.id} className="!p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <span className="break-all text-sm font-medium text-ink-900">{m.user.email}</span>
+            <Badge tone={m.role === 'owner' ? 'warning' : m.role === 'admin' ? 'success' : 'neutral'}>
+              {roleLabel[m.role]}
+            </Badge>
+          </div>
+          {canRemove && (
+            <Button variant="danger" onClick={() => handleRemove(m)}>
+              Fjern
+            </Button>
+          )}
+        </div>
+      </Card>
+    )
+  }
+
+  const roleOptions = (
+    <>
+      {viewerIsOwner && (
+        <>
+          <option value="owner">Eier</option>
+          <option value="admin">Admin</option>
+        </>
+      )}
+      <option value="checkin_staff">Innsjekk i døra</option>
+    </>
+  )
 
   const handleAdd = async () => {
     if (!newUserId) return
@@ -109,14 +188,25 @@ export default function Roller() {
 
   return (
     <div>
-      <PageHeader title="Roller" subtitle={`Eier, admin og innsjekk-ansvarlige for ${selectedEvent.title}`} />
+      <PageHeader title="Roller" subtitle={`Hvem som kan hva i ${selectedEvent.title}`} />
 
       <ErrorText>{error}</ErrorText>
 
-      <div className="mb-6 grid grid-cols-2 gap-4">
+      <Card className="mb-4">
+        <dl className="grid gap-x-6 gap-y-3 md:grid-cols-4">
+          {levels.map(([name, can]) => (
+            <div key={name}>
+              <dt className="text-sm font-semibold text-ink-900">{name}</dt>
+              <dd className="text-xs text-ink-600">{can}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      <div className="mb-2 grid gap-4 md:grid-cols-2">
         <Card>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">
-            Gi rolle til eksisterende bruker
+            Gi tilgang til eksisterende bruker
           </h2>
           <div className="flex flex-col gap-3">
             <div>
@@ -131,15 +221,9 @@ export default function Roller() {
               </Select>
             </div>
             <div>
-              <Label>Rolle</Label>
+              <Label>Tilgang</Label>
               <Select value={newRole} onChange={(e) => setNewRole(e.target.value as MembershipRole)}>
-                <option value="checkin_staff">Innsjekk-ansvarlig</option>
-                {viewerIsOwner && (
-                  <>
-                    <option value="admin">Admin</option>
-                    <option value="owner">Eier</option>
-                  </>
-                )}
+                {roleOptions}
               </Select>
             </div>
             <Button onClick={handleAdd} disabled={saving || !newUserId} className="self-start">
@@ -163,15 +247,9 @@ export default function Roller() {
               />
             </div>
             <div>
-              <Label>Rolle</Label>
+              <Label>Tilgang</Label>
               <Select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as MembershipRole)}>
-                <option value="checkin_staff">Innsjekk-ansvarlig</option>
-                {viewerIsOwner && (
-                  <>
-                    <option value="admin">Admin</option>
-                    <option value="owner">Eier</option>
-                  </>
-                )}
+                {roleOptions}
               </Select>
             </div>
             <Button onClick={handleInvite} disabled={inviting || !inviteEmail.trim()} className="self-start">
@@ -181,11 +259,11 @@ export default function Roller() {
         </Card>
       </div>
 
-      <p className="mb-6 text-xs text-ink-400">
-        {viewerIsOwner
-          ? 'Ledere velges per oppgave på hver vakt, under Vakter.'
-          : 'Bare eier kan gi eller invitere til admin- eller eiertilgang. Ledere velges per oppgave på hver vakt, under Vakter.'}
-      </p>
+      {viewerIsOwner ? (
+        <div className="mb-6" />
+      ) : (
+        <p className="mb-6 text-xs text-ink-400">Bare eier kan gi eller invitere til admin- eller eiertilgang.</p>
+      )}
 
       {loading ? (
         <p className="text-ink-600">Laster …</p>
@@ -222,30 +300,47 @@ export default function Roller() {
             </div>
           )}
 
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Aktive roller</h2>
-          <div className="flex flex-col gap-2">
-            {memberships.map((m) => {
-              const canRemove = viewerIsOwner || m.role === 'checkin_staff'
-              return (
-                <Card key={m.id} className="!p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm font-medium text-ink-900">{m.user.email}</span>
-                      <Badge tone={m.role === 'owner' ? 'warning' : m.role === 'admin' ? 'success' : 'neutral'}>
-                        {roleLabel[m.role]}
-                      </Badge>
-                    </div>
-                    {canRemove && (
-                      <Button variant="danger" onClick={() => handleRemove(m)}>
-                        Fjern
-                      </Button>
-                    )}
-                  </div>
+          <section className="mb-6">
+            <h2 className={sectionTitle}>Eier og admin</h2>
+            <div className="flex flex-col gap-2">
+              {staff.map(memberRow)}
+              {staff.length === 0 && <p className="text-sm text-ink-600">Ingen ennå.</p>}
+            </div>
+          </section>
+
+          <section className="mb-6">
+            <h2 className={sectionTitle}>Oppgaveledere</h2>
+            <p className="mb-2 text-xs text-ink-600">
+              Velges per oppgave på hver vakt, under{' '}
+              <Link to="/vakter" className="font-semibold underline">
+                Vakter
+              </Link>
+              .
+            </p>
+            <div className="flex flex-col gap-2">
+              {leaders.map(({ user, leads }) => (
+                <Card key={user.id} className="!p-4">
+                  <p className="text-sm font-medium text-ink-900">
+                    {fullName(user) || user.email}
+                    {fullName(user) && <span className="ml-2 break-all font-normal text-ink-400">{user.email}</span>}
+                  </p>
+                  <p className="text-xs text-ink-600">{leads.join(' · ')}</p>
                 </Card>
-              )
-            })}
-            {memberships.length === 0 && <p className="text-ink-600">Ingen roller er satt opp ennå.</p>}
-          </div>
+              ))}
+              {leaders.length === 0 && <p className="text-sm text-ink-600">Ingen ennå.</p>}
+            </div>
+          </section>
+
+          <section>
+            <h2 className={sectionTitle}>Innsjekk i døra</h2>
+            <p className="mb-2 text-xs text-ink-600">
+              En tilgang, ikke en rolle: kan sjekke folk inn, plassere dem og se alle de frivillige.
+            </p>
+            <div className="flex flex-col gap-2">
+              {door.map(memberRow)}
+              {door.length === 0 && <p className="text-sm text-ink-600">Ingen ennå.</p>}
+            </div>
+          </section>
         </>
       )}
     </div>
