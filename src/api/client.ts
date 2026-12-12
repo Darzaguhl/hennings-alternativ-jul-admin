@@ -268,7 +268,7 @@ export const api = {
   shifts: (eventId: number) => request<Shift[]>('/api/shifts/', { params: { event: eventId } }),
   createShift: (data: Partial<Shift> & { event: number }) =>
     request<Shift>('/api/shifts/', { method: 'POST', body: data }),
-  updateShift: (id: number, data: Partial<Shift> & { leader_ids?: number[] }) =>
+  updateShift: (id: number, data: Partial<Shift>) =>
     request<Shift>(`/api/shifts/${id}/`, { method: 'PATCH', body: data }),
   deleteShift: (id: number) => request<void>(`/api/shifts/${id}/`, { method: 'DELETE' }),
   shiftAssignments: (id: number) => request<Assignment[]>(`/api/shifts/${id}/assignments/`),
@@ -313,8 +313,8 @@ export const api = {
       method: 'POST',
       body: { shift: shiftId, skill: skillId, capacity },
     }),
-  updateOppgaveSlot: (id: number, capacity: number | null) =>
-    request<OppgaveSlot>(`/api/oppgave-slots/${id}/`, { method: 'PATCH', body: { capacity } }),
+  updateOppgaveSlot: (id: number, data: { capacity?: number | null; leader_ids?: number[] }) =>
+    request<OppgaveSlot>(`/api/oppgave-slots/${id}/`, { method: 'PATCH', body: data }),
   deleteOppgaveSlot: (id: number) => request<void>(`/api/oppgave-slots/${id}/`, { method: 'DELETE' }),
 
   x1Signups: (params: { event?: number }) => request<X1Signup[]>('/api/x1-signups/', { params }),

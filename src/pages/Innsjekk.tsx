@@ -24,9 +24,12 @@ const isFullForAssignment = (slot: OppgaveSlot) => slot.capacity !== null && slo
 // What this person can be given: what they signed up for, plus -- for those who
 // chose "hva som helst" -- every oppgave on those vakter. Older backends send no
 // open_slots.
-const assignableSlots = (entry: PoolEntry) => {
+// An oppgave leader can only place people on the oppgaver they lead.
+const assignableSlots = (entry: PoolEntry, leaderOnly: boolean) => {
   const slots = [...entry.candidates.map((c) => c.oppgave_slot), ...(entry.open_slots ?? [])]
-  return slots.filter((slot, i) => slots.findIndex((other) => other.id === slot.id) === i)
+  return slots.filter(
+    (slot, i) => slots.findIndex((other) => other.id === slot.id) === i && (!leaderOnly || slot.is_led_by_viewer),
+  )
 }
 
 const formatTime = (iso: string) =>
@@ -114,7 +117,8 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
         setEntries(data)
         const defaults: Record<number, number> = {}
         data.forEach((entry) => {
-          if (entry.suggested_oppgave_slot) defaults[entry.user.id] = entry.suggested_oppgave_slot.id
+          const suggested = entry.suggested_oppgave_slot
+          if (suggested && (selectedEvent.viewer_role !== 'shift_leader' || suggested.is_led_by_viewer)) defaults[entry.user.id] = suggested.id
         })
         setSelection(defaults)
       })
@@ -360,7 +364,7 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
                           onChange={(e) => setSelection({ ...selection, [entry.user.id]: Number(e.target.value) })}
                         >
                           <option value="">Velg oppgave …</option>
-                          {assignableSlots(entry).map((slot) => (
+                          {assignableSlots(entry, role === 'shift_leader').map((slot) => (
                             <option key={slot.id} value={slot.id} disabled={isFullForAssignment(slot)}>
                               {slot.shift_title} — {slot.skill_name}
                               {slot.capacity !== null ? ` (${slot.assigned_count}/${slot.capacity})` : ''}

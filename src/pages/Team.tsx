@@ -268,7 +268,7 @@ export default function Team() {
 
           {shifts.length === 0 && (
             <Card>
-              <p className="text-ink-600">Du leder ingen vakter i dette arrangementet.</p>
+              <p className="text-ink-600">Du leder ingen oppgaver i dette arrangementet.</p>
             </Card>
           )}
 

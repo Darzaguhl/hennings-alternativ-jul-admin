@@ -183,8 +183,8 @@ export default function Roller() {
 
       <p className="mb-6 text-xs text-ink-400">
         {viewerIsOwner
-          ? 'Ledere for enkeltvakter administreres på vakten selv, under Vakter.'
-          : 'Bare eier kan gi eller invitere til admin- eller eiertilgang. Ledere for enkeltvakter administreres på vakten selv, under Vakter.'}
+          ? 'Ledere velges per oppgave på hver vakt, under Vakter.'
+          : 'Bare eier kan gi eller invitere til admin- eller eiertilgang. Ledere velges per oppgave på hver vakt, under Vakter.'}
       </p>
 
       {loading ? (
