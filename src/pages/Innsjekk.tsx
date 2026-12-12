@@ -118,7 +118,7 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
         const defaults: Record<number, number> = {}
         data.forEach((entry) => {
           const suggested = entry.suggested_oppgave_slot
-          if (suggested && (selectedEvent.viewer_role !== 'shift_leader' || suggested.is_led_by_viewer)) defaults[entry.user.id] = suggested.id
+          if (suggested && (selectedEvent.viewer_role !== 'shift_leader' || suggested.is_led_by_viewer)) defaults[entry.id] = suggested.id
         })
         setSelection(defaults)
       })
@@ -149,12 +149,12 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
           return u.email.toLowerCase().includes(term) || displayName(u).toLowerCase().includes(term)
         })
 
-  const handleManualCheckin = async (userId: number) => {
+  const handleManualCheckin = async (userId: number, shiftId?: number) => {
     setCheckingInId(userId)
     setInnsjekkError('')
     setInnsjekkMessage('')
     try {
-      const result = await api.checkinByUserId(selectedEvent.id, userId)
+      const result = await api.checkinByUserId(selectedEvent.id, userId, shiftId)
       setInnsjekkMessage(`${displayName(result.user)}: ${result.message}`)
       setCheckins((n) => n + 1)
       setSearch('')
@@ -183,13 +183,13 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
     }
   }
 
-  const handleAssign = async (userId: number) => {
-    const oppgaveSlotId = selection[userId]
+  const handleAssign = async (entry: PoolEntry) => {
+    const oppgaveSlotId = selection[entry.id]
     if (!oppgaveSlotId) return
-    setAssigning(userId)
+    setAssigning(entry.id)
     setPoolError('')
     try {
-      await api.assign(selectedEvent.id, userId, oppgaveSlotId)
+      await api.assign(selectedEvent.id, entry.user.id, oppgaveSlotId)
       loadPool()
     } catch (err) {
       setPoolError(err instanceof ApiError ? err.message : 'Kunne ikke tildele oppgave.')
@@ -199,11 +199,12 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
   }
 
   const handleRemoveCheckin = async (entry: PoolEntry) => {
-    if (!confirm(`Fjerne innsjekkingen til ${displayName(entry.user)}?`)) return
-    setAssigning(entry.user.id)
+    const where = entry.shift ? ` til ${entry.shift.title}` : ''
+    if (!confirm(`Fjerne innsjekkingen til ${displayName(entry.user)}${where}?`)) return
+    setAssigning(entry.id)
     setPoolError('')
     try {
-      await api.removeCheckin(selectedEvent.id, entry.user.id, date)
+      await api.removeCheckin(selectedEvent.id, entry.user.id, date, entry.shift?.id)
       loadPool()
     } catch (err) {
       setPoolError(err instanceof ApiError ? err.message : 'Kunne ikke fjerne innsjekkingen.')
@@ -339,7 +340,7 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
           ) : (
             <div className="flex flex-col gap-3">
               {entries.map((entry) => (
-                <Card key={entry.user.id}>
+                <Card key={entry.id}>
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div className="min-w-0">
                       <p>
@@ -348,7 +349,9 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
                       {displayName(entry.user) !== entry.user.email && (
                         <p className="break-all text-xs text-ink-400">{entry.user.email}</p>
                       )}
-                      <p className="text-sm text-ink-600">Sjekket inn kl. {formatTime(entry.checked_in_at)}</p>
+                      <p className="text-sm text-ink-600">
+                        {entry.shift ? `${entry.shift.title} · ` : ''}Sjekket inn kl. {formatTime(entry.checked_in_at)}
+                      </p>
                       {entry.candidates.length === 0 ? (
                         <p className="mt-1 text-sm text-ink-400">Ikke meldt interesse for noen oppgave i dag.</p>
                       ) : (
@@ -380,8 +383,8 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
                       <div className="w-full sm:w-64">
                         <Label>Tildel oppgave</Label>
                         <Select
-                          value={selection[entry.user.id] ?? ''}
-                          onChange={(e) => setSelection({ ...selection, [entry.user.id]: Number(e.target.value) })}
+                          value={selection[entry.id] ?? ''}
+                          onChange={(e) => setSelection({ ...selection, [entry.id]: Number(e.target.value) })}
                         >
                           <option value="">Velg oppgave …</option>
                           {assignableSlots(entry, role === 'shift_leader').map((slot) => (
@@ -394,16 +397,16 @@ export default function Innsjekk({ view }: { view: 'innsjekk' | 'pool' }) {
                         </Select>
                       </div>
                       <Button
-                        onClick={() => handleAssign(entry.user.id)}
-                        disabled={!selection[entry.user.id] || assigning === entry.user.id}
+                        onClick={() => handleAssign(entry)}
+                        disabled={!selection[entry.id] || assigning === entry.id}
                       >
-                        {assigning === entry.user.id ? 'Tildeler …' : 'Tildel'}
+                        {assigning === entry.id ? 'Tildeler …' : 'Tildel'}
                       </Button>
                       {canSeeInnsjekk && (
                         <Button
                           variant="danger"
                           onClick={() => handleRemoveCheckin(entry)}
-                          disabled={assigning === entry.user.id}
+                          disabled={assigning === entry.id}
                         >
                           Fjern
                         </Button>

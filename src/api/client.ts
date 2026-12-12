@@ -300,10 +300,10 @@ export const api = {
   deleteRating: (id: number) => request<void>(`/api/ratings/${id}/`, { method: 'DELETE' }),
   eventAttendance: (eventId: number) =>
     request<{ event: number; days: AttendanceDay[] }>(`/api/events/${eventId}/attendance/`),
-  excuseAbsence: (eventId: number, data: { date: string; user_id?: number; all?: boolean; note?: string }) =>
+  excuseAbsence: (eventId: number, data: { date: string; user_id?: number; shift?: number; all?: boolean; note?: string }) =>
     request<{ excused: number }>(`/api/events/${eventId}/attendance/excuse/`, { method: 'POST', body: data }),
-  unexcuseAbsence: (eventId: number, userId: number, date: string) =>
-    request<void>(`/api/events/${eventId}/attendance/excuse/`, { method: 'DELETE', body: { user_id: userId, date } }),
+  unexcuseAbsence: (eventId: number, userId: number, date: string, shift?: number) =>
+    request<void>(`/api/events/${eventId}/attendance/excuse/`, { method: 'DELETE', body: { user_id: userId, date, shift } }),
   standings: (params: { standing?: StandingLevel } = {}) => request<Standing[]>('/api/standings/', { params }),
   setStandingOverride: (userId: number, data: { level: StandingOverrideLevel; note: string }) =>
     request<Standing>(`/api/standings/${userId}/override/`, { method: 'PUT', body: data }),
@@ -424,15 +424,16 @@ export const api = {
       method: 'POST',
       body: { user_code: userCode },
     }),
-  checkinByUserId: (eventId: number, userId: number) =>
+  // Without a vakt the server picks the one that is open now.
+  checkinByUserId: (eventId: number, userId: number, shiftId?: number) =>
     request<{ status: string; message: string; user: User }>(`/api/events/${eventId}/checkin/`, {
       method: 'POST',
-      body: { user_id: userId },
+      body: { user_id: userId, shift_id: shiftId },
     }),
-  removeCheckin: (eventId: number, userId: number, date?: string) =>
+  removeCheckin: (eventId: number, userId: number, date?: string, shiftId?: number) =>
     request<void>(`/api/events/${eventId}/checkin/remove/`, {
       method: 'POST',
-      body: { user_id: userId, date },
+      body: { user_id: userId, date, shift_id: shiftId },
     }),
 
   metrics: (eventId: number, date?: string) =>

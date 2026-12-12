@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { AttendanceDay, AttendanceStatus } from '../types'
@@ -63,14 +63,21 @@ export default function Oppmote() {
   const shown = onlyAbsent ? days.filter((d) => d.no_shows > 0) : days
 
   // Apply an excuse/un-excuse to the list in place (no reload, so the page
-  // doesn't jump): `userId` undefined = every current absentee that day.
-  const applyLocally = (date: string, userId: number | undefined, to: 'excused' | 'no_show', note = '') => {
+  // doesn't jump): `userId` undefined = every current absentee that day,
+  // otherwise that person on that vakt.
+  const applyLocally = (
+    date: string,
+    userId: number | undefined,
+    shift: number | null,
+    to: 'excused' | 'no_show',
+    note = '',
+  ) => {
     setDays((prev) =>
       prev.map((d) => {
         if (d.date !== date) return d
         const from = to === 'excused' ? 'no_show' : 'excused'
         const people = d.people.map((p) =>
-          p.status === from && (userId === undefined || p.user === userId)
+          p.status === from && (userId === undefined || (p.user === userId && p.shift === shift))
             ? { ...p, status: to, excuse_note: to === 'excused' ? note : '' }
             : p,
         )
@@ -99,19 +106,25 @@ export default function Oppmote() {
     }
   }
 
-  const excuseOne = (date: string, userId: number) =>
+  const excuseOne = (date: string, userId: number, shift: number | null) =>
     run(
-      `${date}-${userId}`,
-      () => api.excuseAbsence(selectedEvent.id, { date, user_id: userId, note: excuseNote.trim() }),
-      () => applyLocally(date, userId, 'excused', excuseNote.trim()),
+      `${date}-${shift}-${userId}`,
+      () =>
+        api.excuseAbsence(selectedEvent.id, {
+          date,
+          user_id: userId,
+          shift: shift ?? undefined,
+          note: excuseNote.trim(),
+        }),
+      () => applyLocally(date, userId, shift, 'excused', excuseNote.trim()),
       'Kunne ikke unnta fraværet.',
     )
 
-  const unexcuse = (date: string, userId: number) =>
+  const unexcuse = (date: string, userId: number, shift: number | null) =>
     run(
-      `${date}-${userId}`,
-      () => api.unexcuseAbsence(selectedEvent.id, userId, date),
-      () => applyLocally(date, userId, 'no_show'),
+      `${date}-${shift}-${userId}`,
+      () => api.unexcuseAbsence(selectedEvent.id, userId, date, shift ?? undefined),
+      () => applyLocally(date, userId, shift, 'no_show'),
       'Kunne ikke fjerne unntaket.',
     )
 
@@ -120,7 +133,7 @@ export default function Oppmote() {
     run(
       `${day.date}-all`,
       () => api.excuseAbsence(selectedEvent.id, { date: day.date, all: true }),
-      () => applyLocally(day.date, undefined, 'excused'),
+      () => applyLocally(day.date, undefined, null, 'excused'),
       'Kunne ikke unnta fraværet.',
     )
   }
@@ -129,7 +142,7 @@ export default function Oppmote() {
     <div>
       <PageHeader
         title="Oppmøte"
-        subtitle={`${selectedEvent.title} — påmeldt, møtt og uteblitt.`}
+        subtitle={`${selectedEvent.title} — påmeldt, møtt og uteblitt, vakt for vakt.`}
       />
       <div className="mb-4">
         <ErrorText>{error}</ErrorText>
@@ -160,7 +173,7 @@ export default function Oppmote() {
                   <p className="font-medium capitalize text-ink-900">
                     {formatDate(day.date)}{' '}
                     <span className="text-sm font-normal normal-case text-ink-600">
-                      {day.signed_up} påmeldt · {day.checked_in} møtt
+                      {day.signed_up} påmeldinger · {day.checked_in} møtt
                       {day.no_shows > 0 ? ` · ${day.no_shows} uteblitt` : ''}
                       {day.excused > 0 ? ` · ${day.excused} unntatt` : ''}
                     </span>
@@ -182,57 +195,66 @@ export default function Oppmote() {
                     </Button>
                   )}
                   <div className="mt-3 flex flex-col gap-1">
-                    {day.people.map((p) => {
-                      const key = `${day.date}-${p.user}`
-                      return (
-                        <div key={p.user} className="rounded-lg bg-cream-100 px-3 py-2">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <PersonLink id={p.user} name={p.user_name || p.user_email} className="text-sm font-medium text-ink-900" />
-                              {(p.assigned || p.oppgaver.length > 0) && (
-                                <span className="ml-2 text-xs text-ink-600">{p.assigned ?? p.oppgaver.join(', ')}</span>
-                              )}
+                    {[...day.people]
+                      .sort((x, y) => (x.shift_title ?? '').localeCompare(y.shift_title ?? '', 'no', { numeric: true }))
+                      .map((p, index, people) => {
+                        const key = `${day.date}-${p.shift}-${p.user}`
+                        return (
+                          <Fragment key={key}>
+                          {(index === 0 || people[index - 1].shift !== p.shift) && (
+                            <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-600">
+                              {p.shift_title ?? 'Uten vakt'}
+                            </h3>
+                          )}
+                          <div className="rounded-lg bg-cream-100 px-3 py-2">
+                            <div className="flex items-center justify-between gap-3">
+                              <div>
+                                <PersonLink id={p.user} name={p.user_name || p.user_email} className="text-sm font-medium text-ink-900" />
+                                {(p.assigned || p.oppgaver.length > 0) && (
+                                  <span className="ml-2 text-xs text-ink-600">{p.assigned ?? p.oppgaver.join(', ')}</span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Badge>
+                                {p.status === 'no_show' && (
+                                  <Button
+                                    variant="secondary"
+                                    disabled={busy === key}
+                                    onClick={() => {
+                                      setExcusing(excusing === key ? null : key)
+                                      setExcuseNote('')
+                                    }}
+                                  >
+                                    Unnta
+                                  </Button>
+                                )}
+                                {p.status === 'excused' && (
+                                  <Button variant="danger" disabled={busy === key} onClick={() => unexcuse(day.date, p.user, p.shift)}>
+                                    Fjern unntak
+                                  </Button>
+                                )}
+                              </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <Badge tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Badge>
-                              {p.status === 'no_show' && (
-                                <Button
-                                  variant="secondary"
-                                  disabled={busy === key}
-                                  onClick={() => {
-                                    setExcusing(excusing === key ? null : key)
-                                    setExcuseNote('')
-                                  }}
-                                >
-                                  Unnta
+                            {p.status === 'excused' && p.excuse_note && (
+                              <p className="mt-1 text-sm italic text-ink-600">«{p.excuse_note}»</p>
+                            )}
+                            {excusing === key && (
+                              <div className="mt-2 flex gap-2">
+                                <Input
+                                  value={excuseNote}
+                                  onChange={(e) => setExcuseNote(e.target.value)}
+                                  maxLength={300}
+                                  placeholder="Valgfritt: hvorfor? (f.eks. syk, ringte)"
+                                />
+                                <Button disabled={busy === key} onClick={() => excuseOne(day.date, p.user, p.shift)}>
+                                  Lagre
                                 </Button>
-                              )}
-                              {p.status === 'excused' && (
-                                <Button variant="danger" disabled={busy === key} onClick={() => unexcuse(day.date, p.user)}>
-                                  Fjern unntak
-                                </Button>
-                              )}
-                            </div>
+                              </div>
+                            )}
                           </div>
-                          {p.status === 'excused' && p.excuse_note && (
-                            <p className="mt-1 text-sm italic text-ink-600">«{p.excuse_note}»</p>
-                          )}
-                          {excusing === key && (
-                            <div className="mt-2 flex gap-2">
-                              <Input
-                                value={excuseNote}
-                                onChange={(e) => setExcuseNote(e.target.value)}
-                                maxLength={300}
-                                placeholder="Valgfritt: hvorfor? (f.eks. syk, ringte)"
-                              />
-                              <Button disabled={busy === key} onClick={() => excuseOne(day.date, p.user)}>
-                                Lagre
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
+                          </Fragment>
+                        )
+                      })}
                   </div>
                 </Card>
               ))}
