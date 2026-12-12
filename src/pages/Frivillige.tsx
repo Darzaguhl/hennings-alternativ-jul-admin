@@ -145,7 +145,11 @@ export default function Frivillige() {
     <div>
       <PageHeader
         title="Frivillige"
-        subtitle={`${volunteers.length} som har meldt seg på en vakt i ${selectedEvent.title}`}
+        subtitle={
+          role === 'shift_leader'
+            ? `${volunteers.length} i ditt team i ${selectedEvent.title}`
+            : `${volunteers.length} som har meldt seg på en vakt i ${selectedEvent.title}`
+        }
         action={isAdmin ? <Button onClick={() => setImportOpen(true)}>Importer liste</Button> : undefined}
       />
 
