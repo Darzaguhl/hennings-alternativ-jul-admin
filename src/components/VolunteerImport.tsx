@@ -81,7 +81,11 @@ export default function VolunteerImport({ eventId, onImported }: { eventId: numb
           {report.new_oppgaver.length > 0 && (
             <p className="text-gold-600">Nye oppgaver (sjekk skrivemåten): {report.new_oppgaver.join(', ')}</p>
           )}
-          {report.slots_created > 0 && <p className="text-ink-600">{report.slots_created} oppgaver legges på vakter.</p>}
+          {report.slots_created > 0 && (
+            <p className="text-ink-600">
+              {report.slots_created === 1 ? '1 oppgave legges på en vakt.' : `${report.slots_created} oppgaver legges på vakter.`}
+            </p>
+          )}
           {unknown.length > 0 && (
             <p className="text-red-600">
               Vakter som ikke finnes (hoppes over): {unknown.map(([name, count]) => `${name} (${count})`).join(', ')}

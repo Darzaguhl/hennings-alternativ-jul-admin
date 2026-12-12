@@ -85,7 +85,7 @@ export default function Layout() {
 
       <main className="min-w-0 flex-1 overflow-y-auto bg-cream-100 p-4 md:p-8">
         {current && current.tabs.length > 1 && (
-          <nav className="mb-6 flex gap-6 overflow-x-auto border-b border-cream-200" aria-label={current.label}>
+          <nav className="mb-6 flex gap-6 overflow-x-auto overflow-y-hidden border-b border-cream-200" aria-label={current.label}>
             {current.tabs.map((t) => (
               <NavLink key={t.path} to={t.path} end className={tabClass}>
                 {t.label}
