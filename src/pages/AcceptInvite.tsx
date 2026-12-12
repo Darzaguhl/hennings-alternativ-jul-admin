@@ -7,7 +7,7 @@ import { Button, ErrorText, Input, Label } from '../components/ui'
 const roleLabel: Record<MembershipRole, string> = {
   owner: 'Eier',
   admin: 'Admin',
-  checkin_staff: 'Innsjekk-ansvarlig',
+  checkin_staff: 'Innsjekk i døra',
 }
 
 export default function AcceptInvite() {
