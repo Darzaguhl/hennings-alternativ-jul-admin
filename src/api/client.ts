@@ -2,6 +2,7 @@ import type { SocialProviders } from '../auth/social'
 import type {
   ArrivalVakt,
   Assignment,
+  Board,
   Commendation,
   Rating,
   RatingLevel,
@@ -28,7 +29,6 @@ import type {
   MembershipRole,
   OppgaveHistoryEntry,
   OppgaveSlot,
-  PoolEntry,
   Shift,
   ShiftConflict,
   Skill,
@@ -326,7 +326,13 @@ export const api = {
       method: 'POST',
       body: { shift: shiftId, skill: skillId, capacity },
     }),
-  updateOppgaveSlot: (id: number, data: { capacity?: number | null; leader_ids?: number[] }) =>
+  board: (shiftId: number) => request<Board>(`/api/shifts/${shiftId}/board/`),
+  place: (shiftId: number, userIds: number[], slot: number | null) =>
+    request<{ placed: number; removed: number }>(`/api/shifts/${shiftId}/place/`, {
+      method: 'POST',
+      body: { user_ids: userIds, slot },
+    }),
+  updateOppgaveSlot: (id: number, data: { capacity?: number | null; min_count?: number | null; leader_ids?: number[] }) =>
     request<OppgaveSlot>(`/api/oppgave-slots/${id}/`, { method: 'PATCH', body: data }),
   deleteOppgaveSlot: (id: number) => request<void>(`/api/oppgave-slots/${id}/`, { method: 'DELETE' }),
 
@@ -412,13 +418,6 @@ export const api = {
       return body as { access: string; refresh: string; user: User; event: Event }
     }),
 
-  pool: (eventId: number, date?: string) =>
-    request<PoolEntry[]>(`/api/events/${eventId}/pool/`, { params: { date } }),
-  assign: (eventId: number, userId: number, oppgaveSlotId: number) =>
-    request<Assignment>(`/api/events/${eventId}/assign/`, {
-      method: 'POST',
-      body: { user_id: userId, oppgave_slot_id: oppgaveSlotId },
-    }),
   checkinByCode: (eventId: number, userCode: string) =>
     request<{ status: string; message: string; user: User }>(`/api/events/${eventId}/checkin/`, {
       method: 'POST',

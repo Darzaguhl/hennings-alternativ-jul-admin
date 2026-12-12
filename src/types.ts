@@ -197,20 +197,6 @@ export interface Assignment {
   confirmed_at: string
 }
 
-export interface PoolEntry {
-  // One entry per check-in: a person can wait for two vakter.
-  id: number
-  shift: { id: number; title: string } | null
-  user: User
-  checked_in_at: string
-  candidates: ShiftSignup[]
-  // Every oppgave on the vakter where the person chose "hva som helst".
-  open_slots: OppgaveSlot[]
-  suggested_oppgave_slot: OppgaveSlot | null
-  // Oppgaver the person has said they would like. Older backends send none.
-  wishes?: string[]
-}
-
 export interface VolunteerImportReport {
   dry_run: boolean
   people_new: number
@@ -528,4 +514,38 @@ export interface VolunteerProfile {
   user: User
   wishes: string[]
   events: ProfileEvent[]
+}
+
+// The planning board for one vakt. Carries no contact details.
+export interface BoardSlot {
+  id: number
+  name: string
+  min: number | null
+  max: number | null
+  placed: number
+  leaders: string[]
+  // The viewer leads this oppgave.
+  mine: boolean
+}
+
+export interface BoardPerson {
+  id: number
+  name: string
+  wishes: string[]
+  flexible: boolean
+  experience_notes: string
+  has_experience: boolean | null
+  years: number
+  last: string | null
+  checked_in: boolean
+  slot: number | null
+}
+
+export interface Board {
+  shift: { id: number; title: string; date: string; start_time: string; end_time: string }
+  slots: BoardSlot[]
+  people: BoardPerson[]
+  total: number
+  unplaced: number
+  can_place_anyone: boolean
 }

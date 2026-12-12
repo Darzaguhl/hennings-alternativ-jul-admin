@@ -1,0 +1,436 @@
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { useEvents } from '../context/EventContext'
+import { api, ApiError } from '../api/client'
+import type { Board, BoardPerson, BoardSlot, Shift } from '../types'
+import { Badge, Button, Card, ErrorText, Input, PageHeader, Select } from '../components/ui'
+import { eventDayLabel } from '../utils/dates'
+import { hasAdminAccess } from '../utils/roles'
+
+const REFRESH_MS = 30_000
+
+const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
+
+// The vakt to open on: the one running or coming next, else the first.
+const defaultShift = (shifts: Shift[]) => {
+  const now = Date.now()
+  const ends = (s: Shift) => {
+    const end = new Date(`${s.date}T${s.end_time}`).getTime()
+    return s.end_time <= s.start_time ? end + 24 * 60 * 60 * 1000 : end
+  }
+  return (shifts.find((s) => ends(s) > now) ?? shifts[0])?.id ?? null
+}
+
+// Where each person goes on each vakt, decided before they arrive.
+export default function Planlegging() {
+  const { selectedEvent } = useEvents()
+  const role = selectedEvent?.viewer_role
+  const isAdmin = hasAdminAccess(role)
+  const canPlan = isAdmin || role === 'checkin_staff' || role === 'shift_leader'
+
+  const [shifts, setShifts] = useState<Shift[] | null>(null)
+  const [shiftId, setShiftId] = useState<number | null>(null)
+  const [board, setBoard] = useState<Board | null>(null)
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const dragged = useRef<number[]>([])
+  // Only the newest request may fill the board.
+  const latest = useRef(0)
+
+  useEffect(() => {
+    if (!selectedEvent || !canPlan) return
+    let cancelled = false
+    setShifts(null)
+    setBoard(null)
+    setShiftId(null)
+    api
+      .shifts(selectedEvent.id)
+      .then((list) => {
+        if (cancelled) return
+        // A leader plans only the vakter where they lead something.
+        const mine = list
+          .filter((s) => role !== 'shift_leader' || s.is_led_by_viewer)
+          .sort((a, b) => `${a.date} ${a.start_time}`.localeCompare(`${b.date} ${b.start_time}`))
+        setShifts(mine)
+        setShiftId(defaultShift(mine))
+      })
+      .catch((err) => !cancelled && setError(message(err, 'Kunne ikke laste vaktene.')))
+    return () => {
+      cancelled = true
+    }
+  }, [selectedEvent, canPlan, role])
+
+  const load = useCallback(() => {
+    if (shiftId === null) return Promise.resolve()
+    const request = ++latest.current
+    return api
+      .board(shiftId)
+      .then((data) => {
+        if (request !== latest.current) return
+        setBoard(data)
+        // Forget marks on people who are no longer shown.
+        setSelected((prev) => new Set([...prev].filter((id) => data.people.some((p) => p.id === id))))
+      })
+      .catch((err) => request === latest.current && setError(message(err, 'Kunne ikke laste vakten.')))
+  }, [shiftId])
+
+  // People check in while this is open, so look again regularly.
+  useEffect(() => {
+    load()
+    const timer = setInterval(load, REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [load])
+
+  if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
+  if (!canPlan) {
+    return (
+      <Card>
+        <p className="text-ink-600">Du har ikke tilgang til planleggingen.</p>
+      </Card>
+    )
+  }
+
+  const pickShift = (id: number) => {
+    latest.current += 1
+    setBoard(null)
+    setSelected(new Set())
+    setError('')
+    setShiftId(id)
+  }
+
+  const place = async (ids: number[], slot: number | null) => {
+    if (!ids.length || shiftId === null) return
+    setBusy(true)
+    setError('')
+    try {
+      await api.place(shiftId, ids, slot)
+      setSelected(new Set())
+    } catch (err) {
+      setError(message(err, 'Kunne ikke flytte.'))
+    } finally {
+      await load()
+      setBusy(false)
+    }
+  }
+
+  const toggle = (id: number) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+
+  const removeCheckin = async (person: BoardPerson) => {
+    if (!board || !confirm(`Fjerne innsjekkingen til ${person.name}?`)) return
+    setBusy(true)
+    setError('')
+    try {
+      await api.removeCheckin(selectedEvent.id, person.id, board.shift.date, board.shift.id)
+    } catch (err) {
+      setError(message(err, 'Kunne ikke fjerne innsjekkingen.'))
+    } finally {
+      await load()
+      setBusy(false)
+    }
+  }
+
+  const people = board?.people ?? []
+  const names = new Map(board?.slots.map((s) => [s.id, s.name]))
+  const unplaced = people.filter((p) => p.slot === null)
+  const term = search.trim().toLowerCase()
+  const shown = unplaced.filter((p) => {
+    if (term && !p.name.toLowerCase().includes(term)) return false
+    if (filter === 'experienced') return p.years > 0 || p.has_experience === true
+    if (filter === 'flexible') return p.flexible
+    if (filter === 'arrived') return p.checked_in
+    if (filter.startsWith('wish:')) return p.wishes.includes(filter.slice(5))
+    return true
+  })
+  const targets = board ? board.slots.filter((s) => board.can_place_anyone || s.mine) : []
+  const marked = people.filter((p) => selected.has(p.id))
+  const one = marked.length === 1 ? marked[0] : null
+
+  const dragProps = (person: BoardPerson) => ({
+    draggable: true,
+    onDragStart: (e: DragEvent) => {
+      // Dragging a marked person takes everyone marked along.
+      dragged.current = selected.has(person.id) ? [...selected] : [person.id]
+      e.dataTransfer.setData('text/plain', String(person.id))
+    },
+  })
+  const dropProps = (slot: number | null) => ({
+    onDragOver: (e: DragEvent) => e.preventDefault(),
+    onDrop: (e: DragEvent) => {
+      e.preventDefault()
+      const ids = dragged.current
+      dragged.current = []
+      place(ids, slot)
+    },
+  })
+
+  const row = (person: BoardPerson) => (
+    <li key={person.id}>
+      <button
+        type="button"
+        aria-pressed={selected.has(person.id)}
+        onClick={() => toggle(person.id)}
+        {...dragProps(person)}
+        className={`flex w-full flex-col gap-1 rounded-lg border px-2 py-1.5 text-left hover:bg-cream-50 ${
+          selected.has(person.id) ? 'border-gold-500 bg-cream-50' : 'border-transparent'
+        }`}
+      >
+        <span className="text-sm font-medium text-ink-900">{person.name}</span>
+        <span className="flex flex-wrap items-center gap-1">
+          {person.slot === null ? (
+            <span className="text-xs text-ink-600">
+              {[...person.wishes, ...(person.flexible ? ['Hva som helst'] : [])].join(', ') || 'Ikke påmeldt noen oppgave'}
+            </span>
+          ) : (
+            !person.flexible &&
+            person.wishes.length > 0 &&
+            !person.wishes.includes(names.get(person.slot) ?? '') && <Badge tone="warning">utenfor ønske</Badge>
+          )}
+          {person.years > 0 && <Badge tone="success">{person.years} år</Badge>}
+          {person.has_experience !== null && (
+            <Badge tone={person.has_experience ? 'success' : 'warning'}>{person.has_experience ? 'erfaren' : 'uerfaren'}</Badge>
+          )}
+          {person.checked_in && <Badge tone="neutral">møtt</Badge>}
+        </span>
+      </button>
+    </li>
+  )
+
+  return (
+    <div>
+      <PageHeader title="Planlegging" subtitle="Plasser de påmeldte i oppgaver, vakt for vakt" />
+
+      {shifts === null ? (
+        !error && <p className="text-ink-600">Laster …</p>
+      ) : shifts.length === 0 ? (
+        <Card>
+          <p className="text-ink-600">
+            {role === 'shift_leader' ? 'Du leder ingen oppgaver ennå.' : 'Arrangementet har ingen vakter ennå.'}
+          </p>
+        </Card>
+      ) : (
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Velg vakt">
+          {shifts.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={s.id === shiftId}
+              onClick={() => pickShift(s.id)}
+              className={`flex-shrink-0 rounded-xl border bg-white px-3 py-2 text-left ${
+                s.id === shiftId ? 'border-green-700 ring-1 ring-green-700' : 'border-cream-200'
+              }`}
+            >
+              <span className="block max-w-40 truncate text-sm font-semibold text-ink-900">{s.title}</span>
+              <span className="block text-xs text-ink-600">{eventDayLabel(s.date)}</span>
+              <span className="block text-xs text-ink-400">
+                {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <ErrorText>{error}</ErrorText>
+
+      {shiftId !== null && !board && !error && <p className="text-ink-600">Laster vakten …</p>}
+
+      {board && (
+        <>
+          <p className="mb-3 text-sm text-ink-600">
+            <strong className="text-ink-900">{board.total}</strong> på vakten ·{' '}
+            <strong className="text-ink-900">{board.total - board.unplaced}</strong> plassert ·{' '}
+            <strong className="text-ink-900">{board.unplaced}</strong> uplassert
+          </p>
+
+          {board.slots.length === 0 && (
+            <Card className="mb-4">
+              <p className="text-ink-600">
+                Vakten har ingen oppgaver ennå.{' '}
+                {isAdmin && (
+                  <Link to="/vakter" className="underline">
+                    Legg dem til under Vakter
+                  </Link>
+                )}
+              </p>
+            </Card>
+          )}
+
+          <div className="grid items-start gap-3 lg:grid-cols-[18rem_minmax(0,1fr)]">
+            <Card className="min-w-0 !p-3">
+              <div {...dropProps(null)}>
+                <h2 className="mb-2 flex justify-between text-sm font-semibold uppercase tracking-wide text-ink-600">
+                  <span>Uplassert</span>
+                  <span>{unplaced.length}</span>
+                </h2>
+                <div className="flex flex-col gap-2">
+                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søk på navn" aria-label="Søk på navn" />
+                  <Select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Vis">
+                    <option value="all">Alle uplasserte</option>
+                    <option value="arrived">Har møtt</option>
+                    <option value="experienced">Med erfaring</option>
+                    <option value="flexible">Hva som helst</option>
+                    {board.slots.map((s) => (
+                      <option key={s.id} value={`wish:${s.name}`}>
+                        Ønsker {s.name}
+                      </option>
+                    ))}
+                  </Select>
+                  {shown.length > 1 && (
+                    <button
+                      type="button"
+                      className="self-start text-xs font-semibold text-green-800 underline"
+                      onClick={() => setSelected(new Set(shown.map((p) => p.id)))}
+                    >
+                      Merk alle {shown.length}
+                    </button>
+                  )}
+                </div>
+                <ul className="mt-2 max-h-80 overflow-y-auto lg:max-h-[32rem]">
+                  {shown.map(row)}
+                  {shown.length === 0 && (
+                    <li className="px-2 py-2 text-sm text-ink-400">{unplaced.length ? 'Ingen treff.' : 'Ingen uplasserte.'}</li>
+                  )}
+                </ul>
+              </div>
+            </Card>
+
+            <div className="grid min-w-0 items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {board.slots.map((slot) => {
+                const members = people.filter((p) => p.slot === slot.id)
+                return (
+                  <Card key={slot.id} className="min-w-0 !p-3">
+                    <div {...(board.can_place_anyone || slot.mine ? dropProps(slot.id) : {})}>
+                      <SlotHeader key={`${slot.id}-${slot.min}-${slot.max}`} slot={slot} editable={isAdmin} onSaved={load} />
+                      <ul className="mt-2 max-h-72 overflow-y-auto">
+                        {members.map(row)}
+                        {members.length === 0 && (
+                          <li className="px-2 py-2 text-sm text-ink-400">
+                            {slot.placed > 0 ? `${slot.placed} plassert` : 'Ingen ennå.'}
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  </Card>
+                )
+              })}
+            </div>
+          </div>
+
+          {marked.length > 0 && (
+            <div className="sticky bottom-0 z-20 mt-4 max-h-[55vh] overflow-y-auto rounded-2xl border-2 border-gold-500 bg-white p-3 shadow-lg">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-ink-900">{one ? one.name : `${marked.length} merket`}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {one && (board.can_place_anyone || one.slot !== null) && (
+                    <Link to={`/frivillige/${one.id}`} className="text-sm font-semibold text-green-800 underline">
+                      Åpne profil
+                    </Link>
+                  )}
+                  {one?.checked_in && board.can_place_anyone && (
+                    <Button variant="danger" disabled={busy} onClick={() => removeCheckin(one)} className="!py-1.5 !text-xs">
+                      Fjern innsjekk
+                    </Button>
+                  )}
+                  <Button variant="secondary" onClick={() => setSelected(new Set())} className="!py-1.5 !text-xs">
+                    Fjern merking
+                  </Button>
+                </div>
+              </div>
+              {one && (one.experience_notes || one.last) && (
+                <p className="mt-1 text-sm text-ink-600">
+                  {[one.last && `Sist: ${one.last}`, one.experience_notes].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="text-sm text-ink-600">Flytt til:</span>
+                {targets.map((s) => (
+                  <Button
+                    key={s.id}
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => place([...selected], s.id)}
+                    className="!px-3 !py-2 !text-xs"
+                  >
+                    {s.name}
+                  </Button>
+                ))}
+                <Button variant="secondary" disabled={busy} onClick={() => place([...selected], null)} className="!px-3 !py-2 !text-xs">
+                  Uplassert
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+// An oppgave's numbers. An admin can change what's needed and what fits.
+function SlotHeader({ slot, editable, onSaved }: { slot: BoardSlot; editable: boolean; onSaved: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [min, setMin] = useState(slot.min?.toString() ?? '')
+  const [max, setMax] = useState(slot.max?.toString() ?? '')
+  const [error, setError] = useState('')
+  const short = slot.min !== null ? slot.min - slot.placed : 0
+
+  const save = async () => {
+    const number = (v: string) => (v.trim() === '' ? null : Number(v))
+    if ([min, max].some((v) => v.trim() !== '' && !(Number.isInteger(Number(v)) && Number(v) >= 0))) {
+      return setError('Bruk hele tall.')
+    }
+    try {
+      await api.updateOppgaveSlot(slot.id, { min_count: number(min), capacity: number(max) })
+      setOpen(false)
+      onSaved()
+    } catch (err) {
+      setError(message(err, 'Kunne ikke lagre.'))
+    }
+  }
+
+  return (
+    <div className="border-b border-cream-200 pb-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="truncate font-semibold text-green-900">{slot.name}</h2>
+        <span className="flex-shrink-0 font-semibold tabular-nums text-ink-900">
+          {slot.placed}
+          {slot.max !== null ? ` / ${slot.max}` : ''}
+        </span>
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+        {short > 0 && <Badge tone="critical">mangler {short}</Badge>}
+        {slot.min !== null && short <= 0 && <Badge tone="success">minst {slot.min} ✓</Badge>}
+        {slot.max !== null && slot.placed >= slot.max && <Badge tone="neutral">full</Badge>}
+        {editable && (
+          <button type="button" className="text-xs text-green-800 underline" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {slot.min === null && slot.max === null ? 'Sett antall' : 'Endre antall'}
+          </button>
+        )}
+      </div>
+      {slot.leaders.length > 0 && <p className="mt-1 text-xs text-ink-400">Leder: {slot.leaders.join(', ')}</p>}
+      {open && (
+        <div className="mt-2 flex items-end gap-2">
+          <label className="text-xs text-ink-600">
+            Minst
+            <Input type="number" min={0} value={min} onChange={(e) => setMin(e.target.value)} />
+          </label>
+          <label className="text-xs text-ink-600">
+            Maks
+            <Input type="number" min={0} value={max} onChange={(e) => setMax(e.target.value)} />
+          </label>
+          <Button className="!py-2 !text-xs" onClick={save}>
+            Lagre
+          </Button>
+        </div>
+      )}
+      <ErrorText>{error}</ErrorText>
+    </div>
+  )
+}
