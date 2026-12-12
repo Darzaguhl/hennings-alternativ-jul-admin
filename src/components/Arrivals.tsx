@@ -17,7 +17,7 @@ export default function Arrivals({
   eventId: number
   version: number
   busyUserId: number | null
-  onCheckin: (userId: number) => void
+  onCheckin: (userId: number, shiftId: number) => void
 }) {
   const [vakter, setVakter] = useState<ArrivalVakt[] | null>(null)
   const [error, setError] = useState('')
@@ -85,7 +85,7 @@ export default function Arrivals({
                           <PersonLink id={p.user} name={p.name || p.email} className="block truncate" />
                           <span className="block truncate text-xs text-ink-400">{p.oppgaver.join(', ')}</span>
                         </span>
-                        <Button className="flex-shrink-0 !py-2.5" disabled={busyUserId === p.user} onClick={() => onCheckin(p.user)}>
+                        <Button className="flex-shrink-0 !py-2.5" disabled={busyUserId === p.user} onClick={() => onCheckin(p.user, v.shift)}>
                           Sjekk inn
                         </Button>
                       </li>

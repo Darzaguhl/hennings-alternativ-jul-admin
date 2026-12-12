@@ -198,6 +198,9 @@ export interface Assignment {
 }
 
 export interface PoolEntry {
+  // One entry per check-in: a person can wait for two vakter.
+  id: number
+  shift: { id: number; title: string } | null
   user: User
   checked_in_at: string
   candidates: ShiftSignup[]
@@ -337,7 +340,11 @@ export interface Standing {
 
 export type AttendanceStatus = 'attended' | 'walk_in' | 'no_show' | 'excused' | 'upcoming'
 
+// One person on one vakt. shift is null for someone who turned up on a day
+// with no vakt.
 export interface AttendancePerson {
+  shift: number | null
+  shift_title: string | null
   user: number
   user_email: string
   user_name: string
@@ -494,7 +501,16 @@ export interface ProfileDay {
   date: string
   status: AttendanceStatus | null
   excuse_note: string
-  vakter: { shift: number; title: string; start_time: string; end_time: string; oppgaver: string[]; assigned: string | null }[]
+  vakter: {
+    shift: number
+    title: string
+    start_time: string
+    end_time: string
+    oppgaver: string[]
+    assigned: string | null
+    status: AttendanceStatus | null
+    excuse_note: string
+  }[]
 }
 
 export interface ProfileEvent {

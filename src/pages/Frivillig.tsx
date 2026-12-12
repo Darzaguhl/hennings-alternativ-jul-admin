@@ -143,7 +143,7 @@ function EventHistory({ event }: { event: ProfileEvent }) {
     day.vakter.length ? day.vakter.map((vakt) => ({ day, vakt })) : [{ day, vakt: null }],
   )
   // Attendance is only sent to those allowed to see it.
-  const showStatus = event.days.some((d) => d.status !== null)
+  const showStatus = event.days.some((d) => d.status !== null || d.vakter.some((v) => v.status !== null))
 
   return (
     <Card className="!p-4">
@@ -168,7 +168,10 @@ function EventHistory({ event }: { event: ProfileEvent }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ day, vakt }) => (
+              {rows.map(({ day, vakt }) => {
+                const status = vakt ? vakt.status : day.status
+                const note = vakt ? vakt.excuse_note : day.excuse_note
+                return (
                 <tr key={`${day.date}-${vakt?.shift ?? 'walk-in'}`} className="border-t border-cream-200 align-top">
                   <td className="whitespace-nowrap py-2 pr-3">{eventDayLabel(day.date)}</td>
                   <td className="py-2 pr-3">{vakt?.title ?? '–'}</td>
@@ -176,17 +179,17 @@ function EventHistory({ event }: { event: ProfileEvent }) {
                   <td className="py-2 pr-3">{vakt?.assigned ?? '–'}</td>
                   {showStatus && (
                     <td className="py-2">
-                      {day.status && <Badge tone={STATUS[day.status].tone}>{STATUS[day.status].label}</Badge>}
-                      {day.excuse_note && <p className="mt-1 text-xs italic text-ink-600">«{day.excuse_note}»</p>}
+                      {status && <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>}
+                      {note && <p className="mt-1 text-xs italic text-ink-600">«{note}»</p>}
                     </td>
                   )}
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>
       )}
-      {showStatus && <p className="mt-2 text-xs text-ink-400">Oppmøte registreres per dag, ikke per vakt.</p>}
 
       {event.ratings.length > 0 && (
         <div className="mt-4">
