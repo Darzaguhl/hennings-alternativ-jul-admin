@@ -78,7 +78,7 @@ export interface Shift {
   is_critical: boolean
   is_understaffed: boolean
   created_by: User
-  leaders: User[]
+  // True when the viewer leads any oppgave on this vakt.
   is_led_by_viewer: boolean
   participants: User[]
   signup_count: number
@@ -107,6 +107,9 @@ export interface OppgaveSlot {
   signup_count: number
   assigned_count: number
   is_full: boolean
+  // Leadership is per oppgave on a vakt.
+  leaders: User[]
+  is_led_by_viewer: boolean
 }
 
 export interface X1Signup {

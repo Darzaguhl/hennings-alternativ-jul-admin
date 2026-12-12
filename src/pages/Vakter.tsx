@@ -5,6 +5,8 @@ import type { Criticality, OppgaveSlot, Shift, ShiftConflict, Skill, User } from
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 import SignupRules from '../components/SignupRules'
+import SlotLeaders from '../components/SlotLeaders'
+import { displayName } from '../utils/names'
 import { displayToIsoDate, isoToDisplayDate } from '../utils/dates'
 
 interface ShiftFormState {
@@ -16,7 +18,6 @@ interface ShiftFormState {
   min_capacity: string
   criticality: Criticality
   vakt_number: string
-  leader_ids: number[]
 }
 
 const emptyForm: ShiftFormState = {
@@ -28,7 +29,6 @@ const emptyForm: ShiftFormState = {
   min_capacity: '',
   criticality: 'normal',
   vakt_number: '',
-  leader_ids: [],
 }
 
 const toFormState = (shift: Shift): ShiftFormState => ({
@@ -40,7 +40,6 @@ const toFormState = (shift: Shift): ShiftFormState => ({
   min_capacity: shift.min_capacity?.toString() ?? '',
   criticality: shift.criticality,
   vakt_number: shift.vakt_number?.toString() ?? '',
-  leader_ids: shift.leaders.map((l) => l.id),
 })
 
 // Mirrors the public website's VAKT_PHASES/phaseForShift (js/signup.js) --
@@ -101,7 +100,10 @@ export default function Vakter() {
   const [slots, setSlots] = useState<OppgaveSlot[]>([])
   const [slotsLoading, setSlotsLoading] = useState(false)
   const [newSlotSkill, setNewSlotSkill] = useState('')
-  const [leaderSearch, setLeaderSearch] = useState('')
+  // Which oppgave's leader picker is open, and every oppgave on the event so
+  // the list can show who leads what.
+  const [leadersOpenFor, setLeadersOpenFor] = useState<number | null>(null)
+  const [eventSlots, setEventSlots] = useState<OppgaveSlot[]>([])
   const [newSlotCapacity, setNewSlotCapacity] = useState('')
   const [slotSaving, setSlotSaving] = useState(false)
   const [dateText, setDateText] = useState('')
@@ -123,8 +125,10 @@ export default function Vakter() {
       isAdmin ? api.users() : Promise.resolve([]),
       api.shiftConflicts(selectedEvent.id).catch(() => []),
       api.skills(),
+      api.oppgaveSlots({ event: eventId }).catch(() => []),
     ])
-      .then(([s, u, c, sk]) => {
+      .then(([s, u, c, sk, sl]) => {
+        setEventSlots(sl)
         setShifts([...s].sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time)))
         setUsers(u)
         setConflicts(c)
@@ -186,14 +190,28 @@ export default function Vakter() {
     setSlotSaving(true)
     setError('')
     try {
-      const updated = await api.updateOppgaveSlot(
-        slot.id,
-        editingSlotCapacity === '' ? null : Number(editingSlotCapacity)
-      )
+      const updated = await api.updateOppgaveSlot(slot.id, {
+        capacity: editingSlotCapacity === '' ? null : Number(editingSlotCapacity),
+      })
       setSlots((prev) => prev.map((s) => (s.id === slot.id ? updated : s)))
       cancelEditSlot()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Kunne ikke oppdatere oppgaven.')
+    } finally {
+      setSlotSaving(false)
+    }
+  }
+
+  const handleSetLeaders = async (slot: OppgaveSlot, leaderIds: number[]) => {
+    setSlotSaving(true)
+    setError('')
+    try {
+      const updated = await api.updateOppgaveSlot(slot.id, { leader_ids: leaderIds })
+      const replace = (list: OppgaveSlot[]) => list.map((s) => (s.id === slot.id ? updated : s))
+      setSlots(replace)
+      setEventSlots(replace)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Kunne ikke lagre lederne.')
     } finally {
       setSlotSaving(false)
     }
@@ -228,7 +246,7 @@ export default function Vakter() {
   const openCreate = () => {
     setForm(emptyForm)
     setSlots([])
-    setLeaderSearch('')
+    setLeadersOpenFor(null)
     setDateText('')
     setEditingSlotId(null)
     setEditingId('new')
@@ -239,13 +257,23 @@ export default function Vakter() {
     setEditingId(shift.id)
     setNewSlotSkill('')
     setNewSlotCapacity('')
-    setLeaderSearch('')
+    setLeadersOpenFor(null)
     setDateText(isoToDisplayDate(shift.date))
     setEditingSlotId(null)
     loadSlots(shift.id)
   }
 
-  const closeForm = () => setEditingId(null)
+  const closeForm = () => {
+    // The oppgaver may have changed while the form was open.
+    if (selectedEvent) api.oppgaveSlots({ event: selectedEvent.id }).then(setEventSlots).catch(() => {})
+    setEditingId(null)
+  }
+
+  const leadersOn = (shiftId: number) =>
+    eventSlots
+      .filter((s) => s.shift === shiftId && s.leaders.length > 0)
+      .map((s) => `${s.skill_name}: ${s.leaders.map(displayName).join(', ')}`)
+      .join(' · ')
 
   const handleSubmit = async () => {
     if (!selectedEvent) return
@@ -264,7 +292,6 @@ export default function Vakter() {
       min_capacity: form.min_capacity === '' ? null : Number(form.min_capacity),
       criticality: form.criticality,
       vakt_number: form.vakt_number === '' ? null : Number(form.vakt_number),
-      ...(isAdmin ? { leader_ids: form.leader_ids } : {}),
     }
     try {
       if (editingId === 'new') {
@@ -386,8 +413,8 @@ export default function Vakter() {
                         </div>
                         <p className="mt-0.5 text-sm text-ink-600">
                           {formatDate(shift.date)} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
-                          {shift.leaders.length > 0 && <> · Ledere: {shift.leaders.map((l) => l.email).join(', ')}</>}
                         </p>
+                        {leadersOn(shift.id) && <p className="mt-0.5 text-xs text-ink-400">Ledere – {leadersOn(shift.id)}</p>}
                       </div>
                       <div className="flex-shrink-0 text-right text-sm">
                         <p className="font-medium text-ink-900">
@@ -396,16 +423,14 @@ export default function Vakter() {
                         </p>
                         <p className="text-ink-600">{shift.signup_count} interesserte</p>
                       </div>
-                      {(isAdmin || shift.is_led_by_viewer) && (
+                      {isAdmin && (
                         <div className="flex flex-shrink-0 gap-2">
                           <Button variant="secondary" onClick={() => openEdit(shift)}>
                             Rediger
                           </Button>
-                          {isAdmin && (
-                            <Button variant="danger" onClick={() => handleDelete(shift)}>
-                              Slett
-                            </Button>
-                          )}
+                          <Button variant="danger" onClick={() => handleDelete(shift)}>
+                            Slett
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -538,63 +563,86 @@ export default function Vakter() {
                       {slots.length > 0 && (
                         <div className="mb-3 flex flex-col gap-1.5">
                           {slots.map((slot) => (
-                            <div key={slot.id} className="flex items-center justify-between rounded-lg bg-cream-50 px-3 py-2">
-                              <span className="flex flex-wrap items-center text-sm text-ink-900">
-                                {slot.skill_name}
-                                {editingSlotId === slot.id ? (
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    placeholder="Ubegrenset"
-                                    value={editingSlotCapacity}
-                                    onChange={(e) => setEditingSlotCapacity(e.target.value)}
-                                    className="ml-2 w-24 rounded-md border border-cream-200 px-2 py-0.5 text-xs"
-                                    autoFocus
-                                  />
-                                ) : (
-                                  <span className="ml-2 text-xs text-ink-600">
-                                    {slot.assigned_count}
-                                    {slot.capacity !== null ? `/${slot.capacity}` : ''} tildelt · {slot.signup_count} interesserte
-                                  </span>
-                                )}
-                              </span>
-                              <div className="flex flex-shrink-0 gap-1.5">
-                                {editingSlotId === slot.id ? (
-                                  <>
-                                    <Button
-                                      variant="secondary"
-                                      onClick={cancelEditSlot}
-                                      className="!px-3 !py-1.5 !text-xs"
-                                    >
-                                      Avbryt
-                                    </Button>
-                                    <Button
-                                      onClick={() => handleUpdateSlotCapacity(slot)}
-                                      disabled={slotSaving}
-                                      className="!px-3 !py-1.5 !text-xs"
-                                    >
-                                      {slotSaving ? 'Lagrer …' : 'Lagre'}
-                                    </Button>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Button
-                                      variant="secondary"
-                                      onClick={() => startEditSlot(slot)}
-                                      className="!px-3 !py-1.5 !text-xs"
-                                    >
-                                      Rediger
-                                    </Button>
-                                    <Button
-                                      variant="danger"
-                                      onClick={() => handleDeleteSlot(slot)}
-                                      className="!px-3 !py-1.5 !text-xs"
-                                    >
-                                      Slett
-                                    </Button>
-                                  </>
-                                )}
+                            <div key={slot.id} className="rounded-lg bg-cream-50 px-3 py-2">
+                              <div className="flex items-center justify-between">
+                                <span className="flex flex-wrap items-center text-sm text-ink-900">
+                                  {slot.skill_name}
+                                  {editingSlotId === slot.id ? (
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      placeholder="Ubegrenset"
+                                      value={editingSlotCapacity}
+                                      onChange={(e) => setEditingSlotCapacity(e.target.value)}
+                                      className="ml-2 w-24 rounded-md border border-cream-200 px-2 py-0.5 text-xs"
+                                      autoFocus
+                                    />
+                                  ) : (
+                                    <span className="ml-2 text-xs text-ink-600">
+                                      {slot.assigned_count}
+                                      {slot.capacity !== null ? `/${slot.capacity}` : ''} tildelt · {slot.signup_count} interesserte
+                                    </span>
+                                  )}
+                                </span>
+                                <div className="flex flex-shrink-0 gap-1.5">
+                                  {editingSlotId === slot.id ? (
+                                    <>
+                                      <Button
+                                        variant="secondary"
+                                        onClick={cancelEditSlot}
+                                        className="!px-3 !py-1.5 !text-xs"
+                                      >
+                                        Avbryt
+                                      </Button>
+                                      <Button
+                                        onClick={() => handleUpdateSlotCapacity(slot)}
+                                        disabled={slotSaving}
+                                        className="!px-3 !py-1.5 !text-xs"
+                                      >
+                                        {slotSaving ? 'Lagrer …' : 'Lagre'}
+                                      </Button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Button
+                                        variant="secondary"
+                                        onClick={() => startEditSlot(slot)}
+                                        className="!px-3 !py-1.5 !text-xs"
+                                      >
+                                        Rediger
+                                      </Button>
+                                      <Button
+                                        variant="danger"
+                                        onClick={() => handleDeleteSlot(slot)}
+                                        className="!px-3 !py-1.5 !text-xs"
+                                      >
+                                        Slett
+                                      </Button>
+                                    </>
+                                  )}
+                                </div>
                               </div>
+                              <div className="mt-1 flex items-start justify-between gap-2">
+                                <p className="text-xs text-ink-600">
+                                  {slot.leaders.length ? `Ledere: ${slot.leaders.map(displayName).join(', ')}` : 'Ingen leder'}
+                                </p>
+                                <button
+                                  type="button"
+                                  className="flex-shrink-0 text-xs font-semibold text-green-800 underline"
+                                  aria-expanded={leadersOpenFor === slot.id}
+                                  onClick={() => setLeadersOpenFor(leadersOpenFor === slot.id ? null : slot.id)}
+                                >
+                                  {leadersOpenFor === slot.id ? 'Ferdig' : 'Velg ledere'}
+                                </button>
+                              </div>
+                              {leadersOpenFor === slot.id && (
+                                <SlotLeaders
+                                  leaders={slot.leaders}
+                                  users={users}
+                                  busy={slotSaving}
+                                  onChange={(ids) => handleSetLeaders(slot, ids)}
+                                />
+                              )}
                             </div>
                           ))}
                         </div>
@@ -634,49 +682,8 @@ export default function Vakter() {
                   )}
                 </div>
               )}
-              {isAdmin && (
-                <div>
-                  <Label>Ledere for denne vakten</Label>
-                  <Input
-                    type="text"
-                    placeholder="Søk på e-post …"
-                    value={leaderSearch}
-                    onChange={(e) => setLeaderSearch(e.target.value)}
-                    className="mb-2"
-                  />
-                  <div className="flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded-lg border border-cream-200 bg-white p-1.5">
-                    {users
-                      .filter((u) => u.email.toLowerCase().includes(leaderSearch.trim().toLowerCase()))
-                      .map((u) => (
-                        <label
-                          key={u.id}
-                          className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-cream-50"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={form.leader_ids.includes(u.id)}
-                            onChange={(e) =>
-                              setForm({
-                                ...form,
-                                leader_ids: e.target.checked
-                                  ? [...form.leader_ids, u.id]
-                                  : form.leader_ids.filter((id) => id !== u.id),
-                              })
-                            }
-                            className="h-4 w-4 flex-shrink-0 accent-green-700"
-                          />
-                          <span className="truncate text-ink-900">{u.email}</span>
-                        </label>
-                      ))}
-                    {users.filter((u) => u.email.toLowerCase().includes(leaderSearch.trim().toLowerCase())).length ===
-                      0 && <p className="px-2 py-1.5 text-sm text-ink-400">Ingen treff.</p>}
-                  </div>
-                  <p className="mt-1 text-xs text-ink-400">
-                    {form.leader_ids.length === 0
-                      ? 'Ingen ledere valgt.'
-                      : `${form.leader_ids.length} ${form.leader_ids.length === 1 ? 'leder' : 'ledere'} valgt.`}
-                  </p>
-                </div>
+              {editingId === 'new' && (
+                <p className="text-sm text-ink-600">Lagre vakten først, så kan du legge til oppgaver og ledere.</p>
               )}
             </div>
 
