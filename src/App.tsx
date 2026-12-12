@@ -9,6 +9,7 @@ import Roller from './pages/Roller'
 import Innsjekk from './pages/Innsjekk'
 import Arrangement from './pages/Arrangement'
 import Frivillige from './pages/Frivillige'
+import Frivillig from './pages/Frivillig'
 import Historikk from './pages/Historikk'
 import Oppgaver from './pages/Oppgaver'
 import Lager from './pages/Lager'
@@ -31,6 +32,7 @@ export default function App() {
               <Route index element={<Dashboard />} />
               <Route path="vakter" element={<Vakter />} />
               <Route path="frivillige" element={<Frivillige />} />
+              <Route path="frivillige/:id" element={<Frivillig />} />
               <Route path="innsjekk" element={<Innsjekk key="innsjekk" view="innsjekk" />} />
               <Route path="pool" element={<Innsjekk key="pool" view="pool" />} />
               <Route path="roller" element={<Roller />} />

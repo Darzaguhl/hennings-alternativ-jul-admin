@@ -488,3 +488,28 @@ export interface CrmImportReport {
   supplier_resolution: { text: string; donor: string; via: string; how: string }[]
   unparsed_quantities: { item: string; field: string; text: string }[]
 }
+
+// One volunteer's page. What arrives depends on who is looking.
+export interface ProfileDay {
+  date: string
+  status: AttendanceStatus | null
+  excuse_note: string
+  vakter: { shift: number; title: string; start_time: string; end_time: string; oppgaver: string[]; assigned: string | null }[]
+}
+
+export interface ProfileEvent {
+  id: number
+  title: string
+  year: string
+  is_active: boolean
+  x1: boolean
+  days: ProfileDay[]
+  ratings: { id: number; shift_title: string; skill_name: string | null; level: RatingLevel; note: string; rated_by: string }[]
+  commendations: { id: number; shift_title: string; skill_name: string | null; note: string; flagged_by: string }[]
+}
+
+export interface VolunteerProfile {
+  user: User
+  wishes: string[]
+  events: ProfileEvent[]
+}
