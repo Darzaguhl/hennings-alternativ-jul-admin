@@ -274,6 +274,7 @@ export default function Planlegging() {
         <>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-ink-600">
+              <strong className="text-ink-900">{board.shift.title}</strong> —{' '}
               <strong className="text-ink-900">{board.total}</strong> på vakten ·{' '}
               <strong className="text-ink-900">{board.total - board.unplaced}</strong> plassert ·{' '}
               <strong className="text-ink-900">{board.unplaced}</strong> uplassert
