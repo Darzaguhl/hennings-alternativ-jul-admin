@@ -8,6 +8,7 @@ import Vakter from './pages/Vakter'
 import Roller from './pages/Roller'
 import Innsjekk from './pages/Innsjekk'
 import Live from './pages/Live'
+import Ledere from './pages/Ledere'
 import Planlegging from './pages/Planlegging'
 import Arrangement from './pages/Arrangement'
 import Frivillige from './pages/Frivillige'
@@ -37,6 +38,7 @@ export default function App() {
               <Route path="frivillige/:id" element={<Frivillig />} />
               <Route path="innsjekk" element={<Innsjekk />} />
               <Route path="planlegging" element={<Planlegging />} />
+              <Route path="ledere" element={<Ledere />} />
               <Route path="live" element={<Live />} />
               {/* The pool became the planning board. */}
               <Route path="pool" element={<Navigate to="/planlegging" replace />} />

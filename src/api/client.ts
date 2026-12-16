@@ -32,6 +32,7 @@ import type {
   Shift,
   ShiftConflict,
   Skill,
+  LeaderGrid,
   LiveResponse,
   Suggestion,
   User,
@@ -330,6 +331,7 @@ export const api = {
       body: { shift: shiftId, skill: skillId, capacity },
     }),
   planning: (eventId: number) => request<VaktProgress[]>(`/api/events/${eventId}/planning/`),
+  leaderGrid: (eventId: number) => request<LeaderGrid>(`/api/events/${eventId}/leader-grid/`),
   board: (shiftId: number) => request<Board>(`/api/shifts/${shiftId}/board/`),
   live: (eventId: number, shiftId?: number) =>
     request<LiveResponse>(`/api/events/${eventId}/live/`, { params: shiftId ? { shift: shiftId } : undefined }),
