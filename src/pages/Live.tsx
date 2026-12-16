@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
-import type { Live as LiveData, LiveResponse, LiveStation } from '../types'
+import type { HelpAsk, Live as LiveData, LiveResponse, LiveStation } from '../types'
 import ColourDot from '../components/ColourDot'
+import HelpPanel from '../components/HelpPanel'
 import StrainBadges from '../components/StrainBadges'
 import { Badge, Button, Card, ErrorText, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
@@ -82,6 +83,25 @@ export default function Live() {
     }
   }
 
+  // The same refresh after every action, so what the screen shows is what the server has.
+  const act = async (action: () => Promise<unknown>, failed: string) => {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+    } catch (err) {
+      setError(message(err, failed))
+    } finally {
+      await load()
+      setBusy(false)
+    }
+  }
+  const askForHelp = (slot: number, needed: number, note: string) =>
+    act(() => api.askForHelp(selectedEvent.id, slot, needed, note), 'Kunne ikke sende forespørselen.')
+  const sendHelp = (ask: HelpAsk, userId: number) =>
+    act(() => api.sendHelp(selectedEvent.id, ask.id, userId), 'Kunne ikke sende personen.')
+  const closeHelp = (ask: HelpAsk) => act(() => api.closeHelp(selectedEvent.id, ask.id), 'Kunne ikke lukke forespørselen.')
+
   return (
     <div>
       <PageHeader title="Live" subtitle="Hvem som er hvor, mens vakten pågår" />
@@ -131,6 +151,8 @@ export default function Live() {
               : 'Innsjekk på stasjonen er av: den som har sjekket inn og er plassert, regnes som på plass.'}
           </p>
 
+          <HelpPanel live={live} busy={busy} onSend={sendHelp} onClose={closeHelp} />
+
           <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {byPriority(live.stations).map((station) => (
               <Station
@@ -139,6 +161,8 @@ export default function Live() {
                 explicit={explicit}
                 maxInARow={live.max_in_a_row}
                 busy={busy}
+                canAsk={station.mine || live.staff}
+                onAsk={askForHelp}
                 onMark={(userId, on) => mark(live.shift.id, userId, on)}
               />
             ))}
@@ -181,14 +205,27 @@ function Station({
   explicit,
   maxInARow,
   busy,
+  canAsk,
+  onAsk,
   onMark,
 }: {
   station: LiveStation
   explicit: boolean
   maxInARow: number | null
   busy: boolean
+  canAsk: boolean
+  onAsk: (slot: number, needed: number, note: string) => Promise<void>
   onMark: (userId: number, on: boolean) => void
 }) {
+  const [asking, setAsking] = useState(false)
+  const [howMany, setHowMany] = useState('2')
+  const [note, setNote] = useState('')
+  const wanted = Math.floor(Number(howMany))
+  const ask = async () => {
+    await onAsk(station.id, wanted, note.trim())
+    setAsking(false)
+    setNote('')
+  }
   const needed = Math.max(station.min ?? 0, station.planned)
   const share = (n: number) => (needed > 0 ? `${Math.min((n / needed) * 100, 100)}%` : '0%')
   const missing = station.short
@@ -226,6 +263,52 @@ function Station({
         {missing <= 0 && station.min !== null && <Badge tone="success">minst {station.min} ✓</Badge>}
       </div>
       {station.leaders.length > 0 && <p className="mt-1 text-xs text-ink-400">Leder: {station.leaders.join(', ')}</p>}
+
+      {canAsk && station.asking && <p className="mt-2 text-xs font-semibold text-gold-600">Ber om hjelp (se øverst)</p>}
+      {canAsk && !station.asking && !asking && (
+        <Button variant="secondary" onClick={() => setAsking(true)} className="mt-2 !px-3 !py-1.5 !text-xs">
+          Hent hjelp
+        </Button>
+      )}
+      {canAsk && asking && (
+        <form
+          className="mt-2 flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            ask()
+          }}
+        >
+          <label className="text-xs text-ink-600">
+            Hvor mange trenger du?
+            <input
+              type="number"
+              min={1}
+              max={50}
+              value={howMany}
+              onChange={(e) => setHowMany(e.target.value)}
+              className="mt-0.5 block w-20 rounded-md border border-cream-300 bg-white px-2 py-1 text-sm"
+              autoFocus
+            />
+          </label>
+          <label className="min-w-0 flex-1 basis-40 text-xs text-ink-600">
+            Hva skjer? (valgfritt)
+            <input
+              type="text"
+              maxLength={200}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="F.eks. kø ved inngangen"
+              className="mt-0.5 block w-full rounded-md border border-cream-300 bg-white px-2 py-1 text-sm"
+            />
+          </label>
+          <Button type="submit" disabled={busy || !(wanted >= 1 && wanted <= 50)} className="!px-3 !py-1.5 !text-xs">
+            Be om hjelp
+          </Button>
+          <Button variant="secondary" onClick={() => setAsking(false)} className="!px-3 !py-1.5 !text-xs">
+            Avbryt
+          </Button>
+        </form>
+      )}
 
       {station.people && (
         <ul className="mt-2">

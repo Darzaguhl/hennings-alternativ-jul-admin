@@ -624,6 +624,8 @@ export interface LiveStation {
   max: number | null
   leaders: string[]
   mine: boolean
+  // A «Hent hjelp» request is open for it.
+  asking: boolean
   planned: number
   arrived: number
   on_station: number
@@ -638,9 +640,36 @@ export interface LiveStation {
   }[]
 }
 
+// Who could be spared for a help request: oppgaver with people above their minimum,
+// then less important ones that would go under it (below_minimum).
+export interface HelpSuggestions {
+  waiting: number
+  stations: { id: number; name: string; color: string; priority: Priority; present: number; spare: number; below_minimum: boolean }[]
+}
+
+// «Hent hjelp»: a leader has asked for more people on an oppgave.
+export interface HelpAsk {
+  id: number
+  station: number
+  name: string
+  color: string
+  priority: Priority
+  needed: number
+  sent: number
+  left: number
+  note: string
+  by: string
+  created_at: string
+  // The viewer leads the oppgave that asked.
+  mine: boolean
+  suggestions: HelpSuggestions
+}
+
 export interface Live {
   shift: { id: number; title: string; date: string; start_time: string; end_time: string; profile: Profile }
   standing: VaktStanding
+  help: HelpAsk[]
+  staff: boolean
   explicit: boolean
   max_in_a_row: number | null
   expected: number
