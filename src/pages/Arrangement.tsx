@@ -115,14 +115,13 @@ export default function Arrangement() {
     }
   }
 
-  const toggleCheckinMode = async () => {
-    const nextMode = selectedEvent.checkin_mode === 'personal_qr' ? 'event_qr' : 'personal_qr'
+  const toggleCodeRotates = async () => {
     setError('')
     try {
-      await api.updateEvent(selectedEvent.id, { checkin_mode: nextMode })
+      await api.updateEvent(selectedEvent.id, { checkin_code_rotates: !selectedEvent.checkin_code_rotates })
       refresh()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Kunne ikke endre innsjekk-modus.')
+      setError(err instanceof ApiError ? err.message : 'Kunne ikke endre innstillingen.')
     }
   }
 
@@ -306,14 +305,14 @@ export default function Arrangement() {
       </Card>
 
       <Card className="mb-8 max-w-lg">
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk-modus</h2>
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk-kode ved inngangen</h2>
         <p className="mb-3 text-sm text-ink-600">
-          {selectedEvent.checkin_mode === 'personal_qr'
-            ? 'Personlig QR — en ansvarlig skanner hver frivillig sin egen kode.'
-            : 'Delt QR — de frivillige skanner én delt kode selv (vises under Innsjekk).'}
+          {selectedEvent.checkin_code_rotates
+            ? 'Skifter hvert halve minutt: vis den på en skjerm ved inngangen (under Innsjekk). Et bilde av koden slutter å virke etter et par minutter.'
+            : 'Fast kode: den skifter ikke av seg selv og kan skrives ut og henges opp. Et bilde av den virker helt til noen lager en ny kode (under Innsjekk), så bytt den ofte.'}
         </p>
-        <Button variant="secondary" onClick={toggleCheckinMode}>
-          Bytt til {selectedEvent.checkin_mode === 'personal_qr' ? 'delt kode' : 'personlig QR'}
+        <Button variant="secondary" onClick={toggleCodeRotates}>
+          {selectedEvent.checkin_code_rotates ? 'Bruk fast kode' : 'Bruk kode som skifter'}
         </Button>
       </Card>
 
@@ -359,7 +358,7 @@ function NewEventCard({ onCreated }: { onCreated: (id: number) => void }) {
     setCreating(true)
     setError('')
     try {
-      const event = await api.createEvent({ title: title.trim(), checkin_mode: 'event_qr' })
+      const event = await api.createEvent({ title: title.trim() })
       setTitle('')
       onCreated(event.id)
     } catch (err) {
