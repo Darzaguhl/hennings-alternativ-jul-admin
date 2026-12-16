@@ -56,6 +56,8 @@ export interface Event {
   // Signup rules (null = no limit); see the Vakter page.
   max_oppgaver_per_vakt: number | null
   max_consecutive_shifts: number | null
+  // The leader view warns at this many vakter in a row (amber) and above (red). A warning only.
+  warn_consecutive_shifts: number | null
   x1_min_shifts: number
   x1_min_core_shifts: number
   x1_core_first: number
@@ -619,4 +621,26 @@ export interface Live {
 export interface LiveResponse {
   shifts: { id: number; title: string; date: string }[]
   live: Live | null
+}
+
+// Who leads what, vakt by vakt: the leader view.
+export interface LeaderGrid {
+  vakter: { id: number; title: string; full_title: string; date: string; start_time: string; end_time: string }[]
+  // One row per oppgave; a cell is null when the oppgave isn't on that vakt.
+  oppgaver: {
+    skill: { id: number; name: string; color: string }
+    cells: ({ slot: number; shift: number; min: number | null; max: number | null; leaders: { id: number; name: string; run: number }[] } | null)[]
+  }[]
+  leaders: {
+    id: number
+    name: string
+    me: boolean
+    vakter: number
+    longest_run: number
+    longest_span: string | null
+    doubled: string[]
+    cells: { shift: number; oppgaver: string[]; run: number }[]
+  }[]
+  warn_in_a_row: number | null
+  can_edit: boolean
 }
