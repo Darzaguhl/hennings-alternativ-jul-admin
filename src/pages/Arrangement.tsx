@@ -126,6 +126,16 @@ export default function Arrangement() {
     }
   }
 
+  const toggleStationCheckin = async () => {
+    setError('')
+    try {
+      await api.updateEvent(selectedEvent.id, { station_checkin: !selectedEvent.station_checkin })
+      refresh()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Kunne ikke endre innstillingen.')
+    }
+  }
+
   const toggleRatingVisibility = async () => {
     const next = selectedEvent.rating_visibility === 'team' ? 'own' : 'team'
     setError('')
@@ -304,6 +314,18 @@ export default function Arrangement() {
         </p>
         <Button variant="secondary" onClick={toggleCheckinMode}>
           Bytt til {selectedEvent.checkin_mode === 'personal_qr' ? 'delt kode' : 'personlig QR'}
+        </Button>
+      </Card>
+
+      <Card className="mb-8 max-w-lg">
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk på stasjonen</h2>
+        <p className="mb-3 text-sm text-ink-600">
+          {selectedEvent.station_checkin
+            ? 'På: de frivillige melder selv ifra når de er «på plass» på stasjonen sin (æresystem), og en leder kan merke dem. Vises under Live.'
+            : 'Av: den som har sjekket inn og er plassert, regnes som på plass. Slå på hvis dere vil ha et eget innsjekk på stasjonen.'}
+        </p>
+        <Button variant="secondary" onClick={toggleStationCheckin}>
+          {selectedEvent.station_checkin ? 'Slå av' : 'Slå på'}
         </Button>
       </Card>
 
