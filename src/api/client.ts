@@ -2,6 +2,7 @@ import type { SocialProviders } from '../auth/social'
 import type {
   ArrivalVakt,
   Assignment,
+  DoorCodeReply,
   Board,
   Commendation,
   Rating,
@@ -446,12 +447,10 @@ export const api = {
       return body as { access: string; refresh: string; user: User; event: Event }
     }),
 
-  checkinByCode: (eventId: number, userCode: string) =>
-    request<{ status: string; message: string; user: User }>(`/api/events/${eventId}/checkin/`, {
-      method: 'POST',
-      body: { user_code: userCode },
-    }),
-  // Without a vakt the server picks the one that is open now.
+  checkinCode: (eventId: number) => request<DoorCodeReply>(`/api/events/${eventId}/checkin-code/`),
+  // A new code now; every older one stops working.
+  refreshCheckinCode: (eventId: number) =>
+    request<DoorCodeReply>(`/api/events/${eventId}/checkin-code/refresh/`, { method: 'POST' }),
   checkinByUserId: (eventId: number, userId: number, shiftId?: number) =>
     request<{ status: string; message: string; user: User }>(`/api/events/${eventId}/checkin/`, {
       method: 'POST',

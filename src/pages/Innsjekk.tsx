@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import QRCode from 'qrcode'
-import { Link, Navigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { User } from '../types'
@@ -8,6 +7,7 @@ import { Button, Card, ErrorText, Input, Label, PageHeader } from '../components
 import { hasAdminAccess } from '../utils/roles'
 import { displayName } from '../utils/names'
 import Arrivals from '../components/Arrivals'
+import DoorCode from '../components/DoorCode'
 
 // Checking people in at the door. Where they go is planned under Planlegging.
 export default function Innsjekk() {
@@ -15,11 +15,8 @@ export default function Innsjekk() {
   const role = selectedEvent?.viewer_role
   const canSeeInnsjekk = hasAdminAccess(role) || role === 'checkin_staff'
 
-  const [userCode, setUserCode] = useState('')
   const [innsjekkMessage, setInnsjekkMessage] = useState('')
   const [innsjekkError, setInnsjekkError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
   const [users, setUsers] = useState<User[]>([])
   const [search, setSearch] = useState('')
   const [checkingInId, setCheckingInId] = useState<number | null>(null)
@@ -29,13 +26,6 @@ export default function Innsjekk() {
   useEffect(() => {
     if (canSeeInnsjekk) api.users().then(setUsers).catch(() => {})
   }, [canSeeInnsjekk])
-
-  // The canvas only exists once the event is loaded, so draw it then.
-  useEffect(() => {
-    if (selectedEvent?.checkin_mode === 'event_qr' && canvasRef.current) {
-      QRCode.toCanvas(canvasRef.current, selectedEvent.code, { width: 260, margin: 1 }).catch(() => {})
-    }
-  }, [selectedEvent])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
   if (!canSeeInnsjekk) return <Navigate to="/planlegging" replace />
@@ -64,24 +54,6 @@ export default function Innsjekk() {
     }
   }
 
-  const handleCodeCheckin = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!userCode.trim()) return
-    setSubmitting(true)
-    setInnsjekkError('')
-    setInnsjekkMessage('')
-    try {
-      const result = await api.checkinByCode(selectedEvent.id, userCode.trim())
-      setInnsjekkMessage(`${displayName(result.user)}: ${result.message}`)
-      setCheckins((n) => n + 1)
-      setUserCode('')
-    } catch (err) {
-      setInnsjekkError(err instanceof ApiError ? err.message : 'Kunne ikke sjekke inn.')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
   return (
     <div>
       <PageHeader title="Innsjekk" subtitle={selectedEvent.title} />
@@ -92,12 +64,8 @@ export default function Innsjekk() {
           {innsjekkMessage && <p className="mb-4 text-sm text-green-800">{innsjekkMessage}</p>}
 
           <p className="mb-6 text-sm text-ink-600">
-            {selectedEvent.checkin_mode === 'personal_qr'
-              ? 'Personlig QR — en ansvarlig skanner hver frivillig sin egen kode.'
-              : 'Delt QR — de frivillige skanner én delt kode selv.'}{' '}
-            <Link to="/arrangement" className="font-medium text-green-800 underline">
-              Endre innsjekk-modus i Arrangement
-            </Link>
+            De frivillige sjekker seg inn ved å skanne koden under, så vakten velges ut fra klokka og påmeldingene
+            deres. Her kan du sjekke inn dem som ikke har telefon.
           </p>
 
           <Card className="mb-6 max-w-md">
@@ -143,32 +111,7 @@ export default function Innsjekk() {
             />
           </div>
 
-          {selectedEvent.checkin_mode === 'personal_qr' ? (
-            <Card className="max-w-md">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">Skann personlig QR</h2>
-              <form onSubmit={handleCodeCheckin} className="flex flex-col gap-3">
-                <div>
-                  <Label>Kode (skann eller skriv inn)</Label>
-                  <Input
-                    value={userCode}
-                    onChange={(e) => setUserCode(e.target.value)}
-                    placeholder="f.eks. fra en håndholdt skanner"
-                  />
-                </div>
-                <Button type="submit" disabled={submitting}>
-                  {submitting ? 'Sjekker inn …' : 'Sjekk inn'}
-                </Button>
-              </form>
-            </Card>
-          ) : (
-            <Card className="max-w-md text-center">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">Delt innsjekk-kode</h2>
-              <p className="mb-4 text-sm text-ink-600">
-                Vis denne på en skjerm ved inngangen — de frivillige skanner den selv i appen.
-              </p>
-              <canvas ref={canvasRef} className="mx-auto" />
-            </Card>
-          )}
+          <DoorCode eventId={selectedEvent.id} />
         </>
       )}
 

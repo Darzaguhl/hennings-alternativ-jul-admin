@@ -39,8 +39,6 @@ export interface User {
 
 export type ViewerRole = 'owner' | 'admin' | 'checkin_staff' | 'shift_leader' | 'volunteer' | null
 
-export type CheckinMode = 'personal_qr' | 'event_qr'
-
 // Who besides admins can read post-event ratings: 'own' = a leader sees only
 // the ratings they gave; 'team' = also fellow leaders' ratings on their vakter.
 export type RatingVisibility = 'own' | 'team'
@@ -50,14 +48,14 @@ export interface Event {
   title: string
   description: string
   date: string | null
-  code: string
   is_active: boolean
   signup_opens_at: string | null
   signup_closes_at: string | null
   signups_open: boolean
-  checkin_mode: CheckinMode
   // Off: checked in and placed counts as at the station. On: a check-in at the station too («på plass»).
   station_checkin: boolean
+  // On: the code shown at the door changes every half minute. Off: one fixed code that can be printed.
+  checkin_code_rotates: boolean
   rating_visibility: RatingVisibility
   // Signup rules (null = no limit); see the Vakter page.
   max_oppgaver_per_vakt: number | null
@@ -728,4 +726,12 @@ export interface Staffing {
   skills: { id: number; name: string; color: string; priority: Priority; rank: number }[]
   standards: StaffingStandard[]
   can_edit: boolean
+}
+
+// The code shown at the door. `expires_in` is null for a fixed code.
+export interface DoorCodeReply {
+  code: string
+  rotates: boolean
+  expires_in: number | null
+  step_seconds: number | null
 }
