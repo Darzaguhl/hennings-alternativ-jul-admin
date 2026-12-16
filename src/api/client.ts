@@ -265,6 +265,7 @@ export const api = {
 
   me: () => request<User>('/api/users/me/'),
   users: () => request<User[]>('/api/users/'),
+  eraseUser: (userId: number) => request<void>(`/api/users/${userId}/erase/`, { method: 'POST' }),
   deleteUser: (userId: number) => request<void>(`/api/users/${userId}/`, { method: 'DELETE' }),
   userProfile: (userId: number) => request<VolunteerProfile>(`/api/users/${userId}/profile/`),
   standing: (userId: number) => request<Standing>(`/api/standings/${userId}/`),
