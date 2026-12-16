@@ -50,6 +50,8 @@ export interface Event {
   signup_closes_at: string | null
   signups_open: boolean
   checkin_mode: CheckinMode
+  // Off: checked in and placed counts as at the station. On: a check-in at the station too («på plass»).
+  station_checkin: boolean
   rating_visibility: RatingVisibility
   // Signup rules (null = no limit); see the Vakter page.
   max_oppgaver_per_vakt: number | null
@@ -569,4 +571,35 @@ export interface Suggestion {
   placements: { user: number; name: string; slot: number; slot_name: string; why: string }[]
   left: { user: number; name: string; wishes: string[] }[]
   short: { slot: number; name: string; missing: number }[]
+}
+
+// The vakt that is running now, station by station.
+export interface LiveStation {
+  id: number
+  name: string
+  color: string
+  min: number | null
+  max: number | null
+  leaders: string[]
+  mine: boolean
+  planned: number
+  arrived: number
+  on_station: number
+  // Only for staff, and for a leader's own oppgaver.
+  people?: { id: number; name: string; arrived: boolean; on_station: boolean }[]
+}
+
+export interface Live {
+  shift: { id: number; title: string; date: string; start_time: string; end_time: string }
+  explicit: boolean
+  expected: number
+  arrived: number
+  on_station: number
+  unplaced_arrived: { id: number; name: string }[]
+  stations: LiveStation[]
+}
+
+export interface LiveResponse {
+  shifts: { id: number; title: string; date: string }[]
+  live: Live | null
 }
