@@ -3,6 +3,7 @@ import type {
   ArrivalVakt,
   Assignment,
   DoorCodeReply,
+  DoorScreen,
   Board,
   Commendation,
   Rating,
@@ -448,6 +449,15 @@ export const api = {
     }),
 
   checkinCode: (eventId: number) => request<DoorCodeReply>(`/api/events/${eventId}/checkin-code/`),
+  doorScreens: (eventId: number) => request<DoorScreen[]>(`/api/events/${eventId}/door-screens/`),
+  // The secret in the answer is shown once and not kept.
+  createDoorScreen: (eventId: number, label: string, hours: number) =>
+    request<{ id: number; label: string; token: string; expires_at: string }>(`/api/events/${eventId}/door-screens/`, {
+      method: 'POST',
+      body: { label, hours },
+    }),
+  disconnectDoorScreen: (eventId: number, screenId: number) =>
+    request<void>(`/api/events/${eventId}/door-screens/${screenId}/`, { method: 'DELETE' }),
   // A new code now; every older one stops working.
   refreshCheckinCode: (eventId: number) =>
     request<DoorCodeReply>(`/api/events/${eventId}/checkin-code/refresh/`, { method: 'POST' }),
