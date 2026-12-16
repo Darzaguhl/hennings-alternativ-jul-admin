@@ -9,14 +9,21 @@ import { hasAdminAccess, isOwner } from '../utils/roles'
 const roleLabel: Record<MembershipRole, string> = {
   owner: 'Eier',
   admin: 'Admin',
-  checkin_staff: 'Innsjekk i døra',
+  checkin_staff: 'Koordinator',
 }
 
+// Every kind of access, highest first, and where each one is given. The first three are the ones in
+// the dropdowns below; the last two are not given on this page.
 const levels = [
-  ['Eier', 'Alt, også å gi og fjerne admin og eier.'],
-  ['Admin', 'Setter opp arrangementet, ser alle frivillige og planlegger vaktene.'],
-  ['Oppgaveleder', 'Ser sitt eget lag, og kan ta uplasserte inn i sin oppgave.'],
-  ['Frivillig', 'Alle andre. Melder seg på og ser sine egne vakter.'],
+  ['Eier', 'Alt, også å gi og fjerne admin og eier.', 'Gis her'],
+  ['Admin', 'Setter opp arrangementet, ser alle frivillige og planlegger vaktene.', 'Gis her'],
+  [
+    'Koordinator',
+    'Har oversikten under arrangementet: sjekker folk inn, plasserer dem og ser alle frivillige og Live. Kan ikke endre oppsettet.',
+    'Gis her',
+  ],
+  ['Oppgaveleder', 'Ser sitt eget lag, og kan ta uplasserte inn i sin oppgave.', 'Velges per oppgave under Vakter'],
+  ['Frivillig', 'Alle andre. Melder seg på og ser sine egne vakter.', 'Alle andre'],
 ]
 
 const sectionTitle = 'mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600'
@@ -132,7 +139,7 @@ export default function Roller() {
           <option value="admin">Admin</option>
         </>
       )}
-      <option value="checkin_staff">Innsjekk i døra</option>
+      <option value="checkin_staff">Koordinator</option>
     </>
   )
 
@@ -193,11 +200,12 @@ export default function Roller() {
       <ErrorText>{error}</ErrorText>
 
       <Card className="mb-4">
-        <dl className="grid gap-x-6 gap-y-3 md:grid-cols-4">
-          {levels.map(([name, can]) => (
+        <dl className="grid gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-5">
+          {levels.map(([name, can, how]) => (
             <div key={name}>
               <dt className="text-sm font-semibold text-ink-900">{name}</dt>
               <dd className="text-xs text-ink-600">{can}</dd>
+              <dd className={`mt-1 text-xs font-medium ${how === 'Gis her' ? 'text-green-800' : 'text-ink-400'}`}>{how}</dd>
             </div>
           ))}
         </dl>
@@ -206,7 +214,7 @@ export default function Roller() {
       <div className="mb-2 grid gap-4 md:grid-cols-2">
         <Card>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">
-            Gi tilgang til eksisterende bruker
+            Gi en eksisterende bruker tilgang
           </h2>
           <div className="flex flex-col gap-3">
             <div>
@@ -332,9 +340,9 @@ export default function Roller() {
           </section>
 
           <section>
-            <h2 className={sectionTitle}>Innsjekk i døra</h2>
+            <h2 className={sectionTitle}>Koordinatorer</h2>
             <p className="mb-2 text-xs text-ink-600">
-              En tilgang, ikke en rolle: kan sjekke folk inn, plassere dem og se alle de frivillige.
+              Gis her, men er ikke et nivå mellom oppgaveleder og admin: har oversikten under arrangementet, sjekker folk inn, plasserer dem og ser alle de frivillige.
             </p>
             <div className="flex flex-col gap-2">
               {door.map(memberRow)}
