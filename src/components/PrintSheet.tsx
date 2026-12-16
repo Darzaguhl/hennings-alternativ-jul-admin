@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
 import type { Board } from '../types'
+import { colourOf } from '../utils/tagColours'
 
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -41,7 +42,8 @@ export default function PrintSheet({ board }: { board: Board }) {
         return (
           <section key={slot.id} className="mb-5 break-inside-avoid">
             <h2 className="border-b-2 border-ink-900 pb-0.5 text-base font-semibold">
-              {slot.name} — {slot.placed}
+              {slot.name}
+              {colourOf(slot.color) ? ` (${colourOf(slot.color)?.label.toLowerCase()} lapp)` : ''} — {slot.placed}
               {slot.max !== null ? ` av ${slot.max}` : ''}
               {slot.min !== null && slot.placed < slot.min ? ` (mangler ${slot.min - slot.placed})` : ''}
             </h2>

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Skill } from '../types'
-import { Button, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
+import ColourDot from '../components/ColourDot'
+import { Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
+import { TAG_COLOURS } from '../utils/tagColours'
 
 // Names are unique; the server's refusal of a duplicate is in English.
 const nameError = (err: unknown, fallback: string) => {
@@ -67,6 +69,16 @@ export default function Oppgaver() {
     }
   }
 
+  const setColour = async (skill: Skill, color: string) => {
+    setError('')
+    try {
+      const updated = await api.updateSkill(skill.id, { color })
+      setSkills((prev) => prev.map((s) => (s.id === skill.id ? updated : s)))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Kunne ikke endre fargen.')
+    }
+  }
+
   const toggleFillsFirst = async (skill: Skill) => {
     setError('')
     try {
@@ -101,6 +113,10 @@ export default function Oppgaver() {
         <p className="mt-2 text-sm text-ink-600">
           En oppgave merket «Hva som helst» vises sist i påmeldingen, kan ikke kombineres med bestemte oppgaver på samme
           vakt, og de som velger den plasseres under Planlegging eller får en oppgave når de møter opp.
+        </p>
+        <p className="mt-2 text-sm text-ink-600">
+          Navnelappfargen vises på planleggingen og på utskriften, så den som deler ut lappene ser hvilken farge hver
+          oppgave har. Vertskap er hvit, og hvit kan brukes til alt.
         </p>
         <p className="mt-2 text-sm text-ink-600">
           En oppgave merket «Fylles først» (f.eks. Helse, Sikkerhet og kjøkken) fylles først når planleggingen foreslår
@@ -148,7 +164,23 @@ export default function Oppgaver() {
                 </form>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                  <span className="min-w-0 flex-1 basis-40 font-medium text-ink-900">{skill.name}</span>
+                  <span className="flex min-w-0 flex-1 basis-40 items-center gap-2 font-medium text-ink-900">
+                    <ColourDot colour={skill.color} />
+                    <span>{skill.name}</span>
+                  </span>
+                  <Select
+                    aria-label={`Navnelappfarge for ${skill.name}`}
+                    value={skill.color}
+                    onChange={(e) => setColour(skill, e.target.value)}
+                    className="!w-auto !py-1 !text-xs"
+                  >
+                    <option value="">Ingen farge</option>
+                    {TAG_COLOURS.map((c) => (
+                      <option key={c.key} value={c.key}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </Select>
                   <label className="flex flex-shrink-0 items-center gap-2 text-sm text-ink-600">
                     <input type="checkbox" checked={skill.fills_first} onChange={() => toggleFillsFirst(skill)} />
                     Fylles først

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Board, BoardPerson, BoardSlot, Shift, Suggestion, VaktProgress } from '../types'
+import ColourDot from '../components/ColourDot'
 import PrintSheet from '../components/PrintSheet'
 import SuggestionPanel from '../components/SuggestionPanel'
 import VaktPicker from '../components/VaktPicker'
@@ -294,6 +295,7 @@ export default function Planlegging() {
           {suggestion && (
             <SuggestionPanel
               suggestion={suggestion}
+              colours={new Map(board.slots.map((s) => [s.id, s.color]))}
               busy={busy}
               onAccept={acceptSuggestion}
               onCancel={() => setSuggestion(null)}
@@ -451,7 +453,10 @@ function SlotHeader({ slot, editable, onSaved }: { slot: BoardSlot; editable: bo
   return (
     <div className="border-b border-cream-200 pb-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="truncate font-semibold text-green-900">{slot.name}</h2>
+        <h2 className="flex min-w-0 items-center gap-1.5 truncate font-semibold text-green-900">
+          <ColourDot colour={slot.color} />
+          <span className="truncate">{slot.name}</span>
+        </h2>
         <span className="flex-shrink-0 font-semibold tabular-nums text-ink-900">
           {slot.placed}
           {slot.max !== null ? ` / ${slot.max}` : ''}

@@ -1,20 +1,24 @@
 import type { Suggestion } from '../types'
+import ColourDot from './ColourDot'
 import { Badge, Button, Card } from './ui'
 
 // What planning would do, to look over before anything is saved.
 export default function SuggestionPanel({
   suggestion,
+  colours,
   busy,
   onAccept,
   onCancel,
 }: {
   suggestion: Suggestion
+  colours: Map<number, string>
   busy: boolean
   onAccept: () => void
   onCancel: () => void
 }) {
   const bySlot = new Map<string, Suggestion['placements']>()
   for (const p of suggestion.placements) bySlot.set(p.slot_name, [...(bySlot.get(p.slot_name) ?? []), p])
+  const colourOfSlot = (name: string) => colours.get(suggestion.placements.find((p) => p.slot_name === name)?.slot ?? -1) ?? ''
   const unwanted = suggestion.placements.filter((p) => p.why === 'ikke ønsket').length
   const total = suggestion.placements.length
 
@@ -57,7 +61,8 @@ export default function SuggestionPanel({
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[...bySlot].map(([slot, people]) => (
             <div key={slot}>
-              <h3 className="text-sm font-semibold text-ink-900">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
+                <ColourDot colour={colourOfSlot(slot)} />
                 {slot} <span className="font-normal text-ink-600">({people.length})</span>
               </h3>
               <ul className="mt-1 text-sm text-ink-700">
