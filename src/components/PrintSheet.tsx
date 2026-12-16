@@ -12,7 +12,14 @@ export default function PrintSheet({ board }: { board: Board }) {
   const placed = (slot: number) => board.people.filter((p) => p.slot === slot)
   const unplaced = board.people.filter((p) => p.slot === null)
   const note = (p: Board['people'][number]) =>
-    [p.years > 0 && `${p.years} år`, p.experience_notes].filter(Boolean).join(' · ')
+    [
+      p.years > 0 && `${p.years} år`,
+      p.in_a_row > (board.max_in_a_row ?? 2) && `${p.in_a_row} vakter på rad`,
+      ...p.clashes.map((c) => `krasjer med ${c}`),
+      p.experience_notes,
+    ]
+      .filter(Boolean)
+      .join(' · ')
 
   const table = (people: Board['people']) => (
     <table className="w-full border-collapse text-sm">

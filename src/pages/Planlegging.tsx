@@ -5,6 +5,7 @@ import { api, ApiError } from '../api/client'
 import type { Board, BoardPerson, BoardSlot, Shift, Suggestion, VaktProgress } from '../types'
 import ColourDot from '../components/ColourDot'
 import PrintSheet from '../components/PrintSheet'
+import StrainBadges from '../components/StrainBadges'
 import SuggestionPanel from '../components/SuggestionPanel'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select } from '../components/ui'
@@ -241,6 +242,7 @@ export default function Planlegging() {
             person.wishes.length > 0 &&
             !person.wishes.includes(names.get(person.slot) ?? '') && <Badge tone="warning">utenfor ønske</Badge>
           )}
+          <StrainBadges inARow={person.in_a_row} clashes={person.clashes} max={board?.max_in_a_row ?? null} />
           {person.years > 0 && <Badge tone="success">{person.years} år</Badge>}
           {person.has_experience !== null && (
             <Badge tone={person.has_experience ? 'success' : 'warning'}>{person.has_experience ? 'erfaren' : 'uerfaren'}</Badge>
