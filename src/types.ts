@@ -9,6 +9,8 @@ export interface Skill {
   // How much a vakt depends on it. Critical ones are filled first, may take people who didn't ask,
   // and are the last to give people away.
   priority: Priority
+  // The order within the same priority: 1 is filled first and is the last to give people away.
+  rank: number
   // Name tag colour, as a key from utils/tagColours; empty = none chosen.
   color: string
 }
@@ -80,7 +82,6 @@ export interface Shift {
   start_time: string
   end_time: string
   capacity: number | null
-  min_capacity: number | null
   criticality: Criticality
   // How busy the vakt is: sets the minimum and wanted number per oppgave.
   profile: Profile
@@ -90,7 +91,6 @@ export interface Shift {
   // ones, etc.).
   vakt_number: number | null
   is_critical: boolean
-  is_understaffed: boolean
   created_by: User
   // True when the viewer leads any oppgave on this vakt.
   is_led_by_viewer: boolean
@@ -238,7 +238,8 @@ export interface ArrivalVakt {
   title: string
   start_time: string
   end_time: string
-  min_capacity: number | null
+  // The sum of the oppgaver's minimums on the vakt.
+  minimum: number
   expected: number
   arrived: number
   missing: { user: number; email: string; name: string; oppgaver: string[] }[]
@@ -248,12 +249,16 @@ export interface ShiftMetric {
   id: number
   title: string
   criticality: Criticality
+  profile: Profile
   capacity: number | null
-  min_capacity: number | null
   signup_count: number
   assigned_count: number
   is_full: boolean
-  is_understaffed: boolean
+  // The sum of the oppgaver's minimums, and how the vakt stands against them counting those placed.
+  minimum: number
+  level: VaktStanding['level']
+  short: number
+  short_critical: number
 }
 
 export interface EventMetrics {
@@ -619,6 +624,7 @@ export interface LiveStation {
   min: number | null
   target: number | null
   priority: Priority
+  rank: number
   // How many it is short of its minimum, counting those who are there now.
   short: number
   max: number | null
@@ -644,7 +650,7 @@ export interface LiveStation {
 // then less important ones that would go under it (below_minimum).
 export interface HelpSuggestions {
   waiting: number
-  stations: { id: number; name: string; color: string; priority: Priority; present: number; spare: number; below_minimum: boolean }[]
+  stations: { id: number; name: string; color: string; priority: Priority; rank: number; present: number; spare: number; below_minimum: boolean }[]
 }
 
 // «Hent hjelp»: a leader has asked for more people on an oppgave.
@@ -719,7 +725,7 @@ export interface StaffingStandard {
 export interface Staffing {
   profiles: { key: Profile; label: string }[]
   priorities: { key: Priority; label: string }[]
-  skills: { id: number; name: string; color: string; priority: Priority }[]
+  skills: { id: number; name: string; color: string; priority: Priority; rank: number }[]
   standards: StaffingStandard[]
   can_edit: boolean
 }

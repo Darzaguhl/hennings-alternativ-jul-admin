@@ -188,7 +188,9 @@ export default function Live() {
 
 // The oppgaver the vakt depends on most come first.
 const byPriority = (stations: LiveStation[]) =>
-  [...stations].sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority))
+  [...stations].sort(
+    (a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority) || a.rank - b.rank,
+  )
 
 function Figure({ label, value, note }: { label: string; value: number; note?: string }) {
   return (

@@ -16,7 +16,6 @@ interface ShiftFormState {
   start_time: string
   end_time: string
   capacity: string
-  min_capacity: string
   criticality: Criticality
   profile: Profile
   vakt_number: string
@@ -28,7 +27,6 @@ const emptyForm: ShiftFormState = {
   start_time: '',
   end_time: '',
   capacity: '',
-  min_capacity: '',
   criticality: 'normal',
   profile: 'medium',
   vakt_number: '',
@@ -40,7 +38,6 @@ const toFormState = (shift: Shift): ShiftFormState => ({
   start_time: shift.start_time.slice(0, 5),
   end_time: shift.end_time.slice(0, 5),
   capacity: shift.capacity?.toString() ?? '',
-  min_capacity: shift.min_capacity?.toString() ?? '',
   criticality: shift.criticality,
   profile: shift.profile,
   vakt_number: shift.vakt_number?.toString() ?? '',
@@ -304,7 +301,6 @@ export default function Vakter() {
       start_time: form.start_time,
       end_time: form.end_time,
       capacity: form.capacity === '' ? null : Number(form.capacity),
-      min_capacity: form.min_capacity === '' ? null : Number(form.min_capacity),
       criticality: form.criticality,
       profile: form.profile,
       vakt_number: form.vakt_number === '' ? null : Number(form.vakt_number),
@@ -424,7 +420,6 @@ export default function Vakter() {
                           <span className="font-medium text-ink-900">{shift.title}</span>
                           {shift.vakt_number !== null && <Badge tone="neutral">#{shift.vakt_number}</Badge>}
                           {shift.criticality === 'critical' && <Badge tone="critical">Krever erfaring</Badge>}
-                          {shift.is_understaffed && <Badge tone="warning">Underbemannet</Badge>}
                           {shift.is_full && <Badge tone="success">Fullt</Badge>}
                           {isAdmin ? (
                             <Select
@@ -549,16 +544,6 @@ export default function Vakter() {
                     placeholder="Ubegrenset"
                     value={form.capacity}
                     onChange={(e) => setForm({ ...form, capacity: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <Label>Min. bemanning</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    placeholder="Ingen krav"
-                    value={form.min_capacity}
-                    onChange={(e) => setForm({ ...form, min_capacity: e.target.value })}
                   />
                 </div>
                 <div>

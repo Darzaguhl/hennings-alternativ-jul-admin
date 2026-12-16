@@ -55,7 +55,9 @@ export default function Bemanning() {
   const skills = useMemo(() => {
     if (!data) return []
     const rank = (p: Priority) => PRIORITY_ORDER.indexOf(p)
-    return [...data.skills].sort((a, b) => rank(a.priority) - rank(b.priority) || a.name.localeCompare(b.name, 'nb'))
+    return [...data.skills].sort(
+      (a, b) => rank(a.priority) - rank(b.priority) || a.rank - b.rank || a.name.localeCompare(b.name, 'nb'),
+    )
   }, [data])
 
   if (!selectedEvent) return <p className="text-ink-600">Velg et arrangement først.</p>

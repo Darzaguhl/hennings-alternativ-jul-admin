@@ -6,6 +6,7 @@ import { api, ApiError } from '../api/client'
 import type { EventMetrics, OppgaveSlot, Shift } from '../types'
 import { Badge, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
 import { displayToIsoDate, isoToDisplayDate } from '../utils/dates'
+import { standingText, standingTone } from '../utils/staffing'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -185,13 +186,13 @@ export default function Dashboard() {
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-ink-900">{s.title}</span>
                         {s.criticality === 'critical' && <Badge tone="critical">Krever erfaring</Badge>}
-                        {s.is_understaffed && <Badge tone="warning">Underbemannet</Badge>}
+                        {s.level !== 'ok' && <Badge tone={standingTone(s)}>{standingText(s)}</Badge>}
                         {s.is_full && <Badge tone="success">Fullt</Badge>}
                       </div>
                       <span className="text-sm text-ink-600">
                         {s.assigned_count}
                         {s.capacity !== null ? ` / ${s.capacity}` : ''} tildelt
-                        {s.min_capacity !== null ? ` · min ${s.min_capacity}` : ''}
+                        {s.minimum > 0 ? ` · min ${s.minimum}` : ''}
                       </span>
                     </div>
                   ))}

@@ -90,6 +90,19 @@ export default function Oppgaver() {
     }
   }
 
+  // The order within a priority, saved when the field is left. 1 comes first.
+  const setRank = async (skill: Skill, text: string) => {
+    const rank = Math.floor(Number(text))
+    if (!(rank >= 1 && rank <= 999) || rank === skill.rank) return
+    setError('')
+    try {
+      const updated = await api.updateSkill(skill.id, { rank })
+      setSkills((prev) => prev.map((s) => (s.id === skill.id ? updated : s)))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Kunne ikke oppdatere oppgaven.')
+    }
+  }
+
   const handleDelete = async (skill: Skill) => {
     if (!confirm(`Slette oppgaven «${skill.name}»?`)) return
     try {
@@ -120,7 +133,8 @@ export default function Oppgaver() {
           oppgave har. Vertskap er hvit, og hvit kan brukes til alt.
         </p>
         <p className="mt-2 text-sm text-ink-600">
-          Prioriteten sier hvor mye en vakt er avhengig av oppgaven. En kritisk oppgave (f.eks. Helse, Sikkerhet og
+          Prioriteten sier hvor mye en vakt er avhengig av oppgaven. Rekkefølgen (1 først) avgjør hvem som går først
+          innenfor samme prioritet: oppgaven med lavest tall fylles først og gir fra seg folk sist. En kritisk oppgave (f.eks. Helse, Sikkerhet og
           kjøkken) fylles først når planleggingen foreslår plassering, kan få folk som ikke har bedt om den, og er den
           siste som gir fra seg folk når en leder henter hjelp. Hvor mange som trengs, settes under Bemanning.
         </p>
@@ -195,6 +209,19 @@ export default function Oppgaver() {
                       </option>
                     ))}
                   </Select>
+                  <label className="flex flex-shrink-0 items-center gap-2 text-sm text-ink-600">
+                    Rekkefølge
+                    <input
+                      key={`${skill.id}-${skill.rank}`}
+                      type="number"
+                      min={1}
+                      max={999}
+                      defaultValue={skill.rank}
+                      aria-label={`Rekkefølge for ${skill.name}`}
+                      onBlur={(e) => setRank(skill, e.target.value)}
+                      className="w-16 rounded-md border border-cream-300 bg-white px-2 py-1 text-right text-sm"
+                    />
+                  </label>
                   <label className="flex flex-shrink-0 items-center gap-2 text-sm text-ink-600">
                     <input type="checkbox" checked={skill.is_flexible} onChange={() => toggleFlexible(skill)} />
                     Hva som helst

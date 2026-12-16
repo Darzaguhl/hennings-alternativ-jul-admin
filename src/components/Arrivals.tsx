@@ -69,9 +69,9 @@ export default function Arrivals({
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {v.missing.length > 0 && <Badge tone="warning">Mangler {v.missing.length}</Badge>}
                 {v.expected > 0 && v.missing.length === 0 && <Badge tone="success">Alle har møtt</Badge>}
-                {v.min_capacity !== null && v.arrived < v.min_capacity && (
+                {v.minimum > 0 && v.arrived < v.minimum && (
                   <Badge tone="critical">
-                    {v.min_capacity - v.arrived} under minimum ({v.min_capacity})
+                    {v.minimum - v.arrived} under minimum ({v.minimum})
                   </Badge>
                 )}
               </div>
