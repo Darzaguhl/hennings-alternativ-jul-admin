@@ -19,7 +19,6 @@ import Oppgaver from './pages/Oppgaver'
 import Lager from './pages/Lager'
 import Team from './pages/Team'
 import Oppmote from './pages/Oppmote'
-import Innlogging from './pages/Innlogging'
 import Givere from './pages/Givere'
 import Matplan from './pages/Matplan'
 import AcceptInvite from './pages/AcceptInvite'
@@ -58,7 +57,6 @@ export default function App() {
               <Route path="vurderinger" element={<Navigate to="/team" replace />} />
               <Route path="standing" element={<Navigate to="/frivillige" replace />} />
               <Route path="oppmote" element={<Oppmote />} />
-              <Route path="innlogging" element={<Innlogging />} />
               <Route path="givere" element={<Givere />} />
               <Route path="matplan" element={<Matplan />} />
             </Route>

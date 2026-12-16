@@ -376,14 +376,6 @@ export interface AttendanceDay {
   people: AttendancePerson[]
 }
 
-// A Google/Microsoft account linked to the signed-in user (backend
-// SocialIdentity). Linking never changes what the user may do.
-export interface SocialIdentity {
-  provider: 'google' | 'microsoft'
-  email: string
-  created_at: string
-}
-
 // ---- Donor / food CRM (admin-only; see backend api/crm.py) ------------------
 // Note: model fields (quantities, prices) arrive as decimal *strings*, while
 // computed numbers (forecast, summary) arrive as plain numbers -- always wrap
