@@ -53,3 +53,14 @@ input[type="number"]::-webkit-inner-spin-button {
 input[type="number"] {
   appearance: textfield;
 }
+
+/* A vakt's printed list (components/PrintSheet): print only that, on plain paper. */
+@media print {
+  body > *:not(.print-sheet) {
+    display: none !important;
+  }
+  .print-sheet {
+    display: block !important;
+    color: #000;
+  }
+}

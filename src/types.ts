@@ -3,6 +3,8 @@ export interface Skill {
   name: string
   // "Hva som helst": helps with anything; waits in the pool at check-in.
   is_flexible: boolean
+  // Planning fills these first, and may place people on them who didn't ask.
+  fills_first: boolean
 }
 
 export interface User {
@@ -556,4 +558,11 @@ export interface VaktProgress {
   people: number
   unplaced: number
   short: number
+}
+
+// A proposed placement of the unplaced on one vakt. Nothing is saved until accepted.
+export interface Suggestion {
+  placements: { user: number; name: string; slot: number; slot_name: string; why: string }[]
+  left: { user: number; name: string; wishes: string[] }[]
+  short: { slot: number; name: string; missing: number }[]
 }
