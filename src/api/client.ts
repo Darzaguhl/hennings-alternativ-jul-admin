@@ -340,6 +340,15 @@ export const api = {
   board: (shiftId: number) => request<Board>(`/api/shifts/${shiftId}/board/`),
   live: (eventId: number, shiftId?: number) =>
     request<LiveResponse>(`/api/events/${eventId}/live/`, { params: shiftId ? { shift: shiftId } : undefined }),
+  askForHelp: (eventId: number, slot: number, needed: number, note: string) =>
+    request<{ id: number }>(`/api/events/${eventId}/help/`, { method: 'POST', body: { slot, needed, note } }),
+  sendHelp: (eventId: number, requestId: number, userId: number) =>
+    request<{ sent: number; open: boolean }>(`/api/events/${eventId}/help/${requestId}/send/`, {
+      method: 'POST',
+      body: { user_id: userId },
+    }),
+  closeHelp: (eventId: number, requestId: number) =>
+    request<{ open: boolean }>(`/api/events/${eventId}/help/${requestId}/close/`, { method: 'POST' }),
   markOnStation: (shiftId: number, userIds: number[], on: boolean) =>
     request<{ updated: number }>(`/api/shifts/${shiftId}/on-station/`, { method: 'POST', body: { user_ids: userIds, on } }),
   suggest: (shiftId: number) => request<Suggestion>(`/api/shifts/${shiftId}/suggest/`),
