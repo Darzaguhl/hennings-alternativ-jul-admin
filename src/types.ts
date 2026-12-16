@@ -5,6 +5,8 @@ export interface Skill {
   is_flexible: boolean
   // Planning fills these first, and may place people on them who didn't ask.
   fills_first: boolean
+  // Name tag colour, as a key from utils/tagColours; empty = none chosen.
+  color: string
 }
 
 export interface User {
@@ -522,6 +524,8 @@ export interface VolunteerProfile {
 export interface BoardSlot {
   id: number
   name: string
+  // Name tag colour key (see utils/tagColours); empty when none is chosen.
+  color: string
   min: number | null
   max: number | null
   placed: number
