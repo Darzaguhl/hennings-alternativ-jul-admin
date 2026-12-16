@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
-import type { Board, BoardPerson, BoardSlot, Shift, VaktProgress } from '../types'
+import type { Board, BoardPerson, BoardSlot, Shift, Suggestion, VaktProgress } from '../types'
+import PrintSheet from '../components/PrintSheet'
+import SuggestionPanel from '../components/SuggestionPanel'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
@@ -37,6 +39,7 @@ export default function Planlegging() {
   const [filter, setFilter] = useState('all')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null)
   const dragged = useRef<number[]>([])
   // Only the newest request may fill the board.
   const latest = useRef(0)
@@ -109,6 +112,7 @@ export default function Planlegging() {
     latest.current += 1
     setBoard(null)
     setSelected(new Set())
+    setSuggestion(null)
     setError('')
     setShiftId(id)
   }
@@ -123,6 +127,37 @@ export default function Planlegging() {
     } catch (err) {
       setError(message(err, 'Kunne ikke flytte.'))
     } finally {
+      await load()
+      setBusy(false)
+    }
+  }
+
+  const suggestPlacement = async () => {
+    if (shiftId === null) return
+    setBusy(true)
+    setError('')
+    try {
+      setSuggestion(await api.suggest(shiftId))
+    } catch (err) {
+      setError(message(err, 'Kunne ikke lage et forslag.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const acceptSuggestion = async () => {
+    if (shiftId === null || !suggestion) return
+    setBusy(true)
+    setError('')
+    try {
+      await api.applySuggestion(
+        shiftId,
+        suggestion.placements.map((p) => ({ user_id: p.user, slot: p.slot })),
+      )
+    } catch (err) {
+      setError(message(err, 'Kunne ikke bruke forslaget.'))
+    } finally {
+      setSuggestion(null)
       await load()
       setBusy(false)
     }
@@ -237,11 +272,34 @@ export default function Planlegging() {
 
       {board && (
         <>
-          <p className="mb-3 text-sm text-ink-600">
-            <strong className="text-ink-900">{board.total}</strong> på vakten ·{' '}
-            <strong className="text-ink-900">{board.total - board.unplaced}</strong> plassert ·{' '}
-            <strong className="text-ink-900">{board.unplaced}</strong> uplassert
-          </p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-ink-600">
+              <strong className="text-ink-900">{board.total}</strong> på vakten ·{' '}
+              <strong className="text-ink-900">{board.total - board.unplaced}</strong> plassert ·{' '}
+              <strong className="text-ink-900">{board.unplaced}</strong> uplassert
+            </p>
+            <div className="flex gap-2">
+              {board.can_place_anyone && board.unplaced > 0 && !suggestion && (
+                <Button onClick={suggestPlacement} disabled={busy} className="!py-1.5 !text-xs">
+                  Foreslå plassering
+                </Button>
+              )}
+              <Button variant="secondary" onClick={() => window.print()} className="!py-1.5 !text-xs">
+                Skriv ut
+              </Button>
+            </div>
+          </div>
+
+          {suggestion && (
+            <SuggestionPanel
+              suggestion={suggestion}
+              busy={busy}
+              onAccept={acceptSuggestion}
+              onCancel={() => setSuggestion(null)}
+            />
+          )}
+
+          <PrintSheet board={board} />
 
           {board.slots.length === 0 && (
             <Card className="mb-4">

@@ -32,6 +32,7 @@ import type {
   Shift,
   ShiftConflict,
   Skill,
+  Suggestion,
   User,
   VaktProgress,
   VolunteerImportReport,
@@ -329,6 +330,9 @@ export const api = {
     }),
   planning: (eventId: number) => request<VaktProgress[]>(`/api/events/${eventId}/planning/`),
   board: (shiftId: number) => request<Board>(`/api/shifts/${shiftId}/board/`),
+  suggest: (shiftId: number) => request<Suggestion>(`/api/shifts/${shiftId}/suggest/`),
+  applySuggestion: (shiftId: number, placements: { user_id: number; slot: number }[]) =>
+    request<{ placed: number }>(`/api/shifts/${shiftId}/apply-suggestion/`, { method: 'POST', body: { placements } }),
   place: (shiftId: number, userIds: number[], slot: number | null) =>
     request<{ placed: number; removed: number }>(`/api/shifts/${shiftId}/place/`, {
       method: 'POST',

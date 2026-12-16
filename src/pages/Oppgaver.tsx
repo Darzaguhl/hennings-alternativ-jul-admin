@@ -67,6 +67,16 @@ export default function Oppgaver() {
     }
   }
 
+  const toggleFillsFirst = async (skill: Skill) => {
+    setError('')
+    try {
+      const updated = await api.updateSkill(skill.id, { fills_first: !skill.fills_first })
+      setSkills((prev) => prev.map((s) => (s.id === skill.id ? updated : s)))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Kunne ikke oppdatere oppgaven.')
+    }
+  }
+
   const handleDelete = async (skill: Skill) => {
     if (!confirm(`Slette oppgaven «${skill.name}»?`)) return
     try {
@@ -91,6 +101,10 @@ export default function Oppgaver() {
         <p className="mt-2 text-sm text-ink-600">
           En oppgave merket «Hva som helst» vises sist i påmeldingen, kan ikke kombineres med bestemte oppgaver på samme
           vakt, og de som velger den plasseres under Planlegging eller får en oppgave når de møter opp.
+        </p>
+        <p className="mt-2 text-sm text-ink-600">
+          En oppgave merket «Fylles først» (f.eks. Helse, Sikkerhet og kjøkken) fylles først når planleggingen foreslår
+          plassering, og kan få folk som ikke har bedt om den.
         </p>
       </Card>
 
@@ -135,6 +149,10 @@ export default function Oppgaver() {
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                   <span className="min-w-0 flex-1 basis-40 font-medium text-ink-900">{skill.name}</span>
+                  <label className="flex flex-shrink-0 items-center gap-2 text-sm text-ink-600">
+                    <input type="checkbox" checked={skill.fills_first} onChange={() => toggleFillsFirst(skill)} />
+                    Fylles først
+                  </label>
                   <label className="flex flex-shrink-0 items-center gap-2 text-sm text-ink-600">
                     <input type="checkbox" checked={skill.is_flexible} onChange={() => toggleFlexible(skill)} />
                     Hva som helst
