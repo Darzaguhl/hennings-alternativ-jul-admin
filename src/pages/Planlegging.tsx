@@ -10,6 +10,7 @@ import SuggestionPanel from '../components/SuggestionPanel'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
+import { PRIORITY_LABEL, PROFILE_LABEL, priorityTone, standingText, standingTone } from '../utils/staffing'
 
 const REFRESH_MS = 30_000
 
@@ -282,6 +283,10 @@ export default function Planlegging() {
               <strong className="text-ink-900">{board.total - board.unplaced}</strong> plassert ·{' '}
               <strong className="text-ink-900">{board.unplaced}</strong> uplassert
             </p>
+            <span className="flex items-center gap-1.5">
+              <Badge tone="neutral">{PROFILE_LABEL[board.shift.profile]} bemanning</Badge>
+              <Badge tone={standingTone(board.standing)}>{standingText(board.standing)}</Badge>
+            </span>
             <div className="flex gap-2">
               {board.can_place_anyone && board.unplaced > 0 && !suggestion && (
                 <Button onClick={suggestPlacement} disabled={busy} className="!py-1.5 !text-xs">
@@ -364,7 +369,7 @@ export default function Planlegging() {
                 return (
                   <Card key={slot.id} className="min-w-0 !p-3">
                     <div {...(board.can_place_anyone || slot.mine ? dropProps(slot.id) : {})}>
-                      <SlotHeader key={`${slot.id}-${slot.min}-${slot.max}`} slot={slot} editable={isAdmin} onSaved={load} />
+                      <SlotHeader key={`${slot.id}-${slot.min_own}-${slot.max}`} slot={slot} editable={isAdmin} onSaved={load} />
                       <ul className="mt-2 max-h-72 overflow-y-auto">
                         {members.map(row)}
                         {members.length === 0 && (
@@ -433,7 +438,7 @@ export default function Planlegging() {
 // An oppgave's numbers. An admin can change what's needed and what fits.
 function SlotHeader({ slot, editable, onSaved }: { slot: BoardSlot; editable: boolean; onSaved: () => void }) {
   const [open, setOpen] = useState(false)
-  const [min, setMin] = useState(slot.min?.toString() ?? '')
+  const [min, setMin] = useState(slot.min_own?.toString() ?? '')
   const [max, setMax] = useState(slot.max?.toString() ?? '')
   const [error, setError] = useState('')
   const short = slot.min !== null ? slot.min - slot.placed : 0
@@ -465,8 +470,10 @@ function SlotHeader({ slot, editable, onSaved }: { slot: BoardSlot; editable: bo
         </span>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        {short > 0 && <Badge tone="critical">mangler {short}</Badge>}
+        {short > 0 && <Badge tone={slot.priority === 'critical' ? 'critical' : 'warning'}>mangler {short}</Badge>}
         {slot.min !== null && short <= 0 && <Badge tone="success">minst {slot.min} ✓</Badge>}
+        {slot.priority !== 'important' && <Badge tone={priorityTone(slot.priority)}>{PRIORITY_LABEL[slot.priority]}</Badge>}
+        {slot.target !== null && slot.target > (slot.min ?? 0) && <span className="text-xs text-ink-400">mål {slot.target}</span>}
         {slot.max !== null && slot.placed >= slot.max && <Badge tone="neutral">full</Badge>}
         {editable && (
           <button type="button" className="text-xs text-green-800 underline" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -479,7 +486,13 @@ function SlotHeader({ slot, editable, onSaved }: { slot: BoardSlot; editable: bo
         <div className="mt-2 flex items-end gap-2">
           <label className="text-xs text-ink-600">
             Minst
-            <Input type="number" min={0} value={min} onChange={(e) => setMin(e.target.value)} />
+            <Input
+              type="number"
+              min={0}
+              placeholder={slot.min !== null ? `${slot.min} (profil)` : ''}
+              value={min}
+              onChange={(e) => setMin(e.target.value)}
+            />
           </label>
           <label className="text-xs text-ink-600">
             Maks

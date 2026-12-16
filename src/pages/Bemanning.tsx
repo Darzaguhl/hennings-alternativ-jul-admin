@@ -1,0 +1,253 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEvents } from '../context/EventContext'
+import { api, ApiError } from '../api/client'
+import type { Priority, Profile, Staffing, StaffingStandard } from '../types'
+import ColourDot from '../components/ColourDot'
+import { Badge, Button, Card, ErrorText, PageHeader, Select } from '../components/ui'
+import { PRIORITY_LABEL, PRIORITY_ORDER, PROFILE_LABEL, priorityTone } from '../utils/staffing'
+
+const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
+
+const PROFILES: Profile[] = ['low', 'medium', 'high']
+
+// One oppgave on one profile, as typed. Numbers are text while they are being edited.
+interface Row {
+  minimum: string
+  target: string
+  // '' = the oppgave's own priority.
+  priority: Priority | ''
+}
+
+const key = (profile: Profile, skill: number) => `${profile}:${skill}`
+const number = (text: string) => Math.max(0, Math.floor(Number(text) || 0))
+
+// What each oppgave needs on a vakt that is Lav, Middels or Høy: the fewest people it can
+// still function on, the number wanted, and how much the vakt depends on it. A vakt gets
+// its profile under Vakter.
+export default function Bemanning() {
+  const { selectedEvent } = useEvents()
+  const eventId = selectedEvent?.id
+  const [data, setData] = useState<Staffing | null>(null)
+  const [rows, setRows] = useState<Record<string, Row>>({})
+  const [profile, setProfile] = useState<Profile>('medium')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  const accept = useCallback((d: Staffing) => {
+    setData(d)
+    const next: Record<string, Row> = {}
+    for (const std of d.standards) {
+      next[key(std.profile, std.skill)] = {
+        minimum: String(std.minimum),
+        target: String(std.target),
+        priority: std.priority ?? '',
+      }
+    }
+    setRows(next)
+  }, [])
+
+  useEffect(() => {
+    if (eventId === undefined) return
+    api.staffing(eventId).then(accept).catch((err) => setError(message(err, 'Kunne ikke laste.')))
+  }, [eventId, accept])
+
+  const skills = useMemo(() => {
+    if (!data) return []
+    const rank = (p: Priority) => PRIORITY_ORDER.indexOf(p)
+    return [...data.skills].sort((a, b) => rank(a.priority) - rank(b.priority) || a.name.localeCompare(b.name, 'nb'))
+  }, [data])
+
+  if (!selectedEvent) return <p className="text-ink-600">Velg et arrangement først.</p>
+  if (!data) return error ? <ErrorText>{error}</ErrorText> : <p className="text-ink-600">Laster …</p>
+
+  const canEdit = data.can_edit
+  const get = (p: Profile, skill: number): Row => rows[key(p, skill)] ?? { minimum: '', target: '', priority: '' }
+  const set = (p: Profile, skill: number, change: Partial<Row>) => {
+    setSaved(false)
+    setRows((prev) => ({ ...prev, [key(p, skill)]: { ...get(p, skill), ...change } }))
+  }
+
+  // The wanted number is never counted as lower than the minimum, as the server does.
+  const total = (p: Profile, field: 'minimum' | 'target') =>
+    skills.reduce((sum, s) => {
+      const row = get(p, s.id)
+      return sum + (field === 'minimum' ? number(row.minimum) : Math.max(number(row.target), number(row.minimum)))
+    }, 0)
+
+  // Nothing typed for an oppgave on this profile means no requirement, so it isn't saved.
+  const filled = (p: Profile) => skills.filter((s) => get(p, s.id).minimum !== '' || get(p, s.id).target !== '')
+  const wrong = (p: Profile) => filled(p).filter((s) => number(get(p, s.id).target) < number(get(p, s.id).minimum))
+
+  const save = async () => {
+    if (eventId === undefined) return
+    setError('')
+    setSaved(false)
+    setSaving(true)
+    try {
+      const standards: StaffingStandard[] = PROFILES.flatMap((p) =>
+        filled(p).map((s) => {
+          const row = get(p, s.id)
+          const minimum = number(row.minimum)
+          return {
+            profile: p,
+            skill: s.id,
+            minimum,
+            target: Math.max(number(row.target), minimum),
+            priority: row.priority || null,
+          }
+        }),
+      )
+      accept(await api.saveStaffing(eventId, standards))
+      setSaved(true)
+    } catch (err) {
+      setError(message(err, 'Kunne ikke lagre.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const input = 'w-16 rounded-md border border-cream-300 bg-white px-2 py-1 text-right text-sm disabled:bg-cream-100'
+
+  return (
+    <div>
+      <PageHeader title="Bemanning" subtitle="Hvor mange hver oppgave trenger, etter hvor travel vakten er" />
+      <ErrorText>{error}</ErrorText>
+
+      <Card className="mb-6">
+        <p className="text-sm text-ink-600">
+          Hver vakt har en profil: <strong>Lav</strong>, <strong>Middels</strong> eller <strong>Høy</strong> (settes
+          under Vakter). Her står hva hver oppgave trenger på en vakt med den profilen. <strong>Minimum</strong> er det
+          færreste oppgaven kan fungere med, <strong>Mål</strong> er det ønskede antallet.
+        </p>
+        <p className="mt-2 text-sm text-ink-600">
+          <strong>Prioritet</strong> sier hva som kan stå igjen på minimum og hva som må dekkes først. En vakt som mangler
+          folk i en kritisk oppgave vises som «mangler kritisk». Lar du prioriteten stå på «Som oppgaven», brukes den
+          som er satt under Oppgaver. Et tall satt på selve vakten (under Vakter eller Planlegging) går foran minimum her.
+        </p>
+      </Card>
+
+      <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Profil">
+        {PROFILES.map((p) => (
+          <button
+            key={p}
+            role="tab"
+            aria-selected={profile === p}
+            onClick={() => setProfile(p)}
+            className={`rounded-lg border px-4 py-1.5 text-sm font-semibold ${
+              profile === p ? 'border-green-700 bg-green-700 text-white' : 'border-cream-300 bg-white text-ink-700'
+            }`}
+          >
+            {PROFILE_LABEL[p]}
+            <span className="ml-2 text-xs font-normal opacity-80">
+              {total(p, 'minimum')} / {total(p, 'target')}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <Card className="overflow-x-auto !p-0">
+        <table className="w-full min-w-[34rem] text-sm">
+          <thead>
+            <tr className="border-b border-cream-200 bg-cream-50 text-left text-xs font-semibold text-ink-700">
+              <th className="px-4 py-2">Oppgave</th>
+              <th className="px-2 py-2">Prioritet</th>
+              <th className="px-2 py-2 text-right">Minimum</th>
+              <th className="px-2 py-2 pr-4 text-right">Mål</th>
+            </tr>
+          </thead>
+          <tbody>
+            {skills.map((skill) => {
+              const row = get(profile, skill.id)
+              const effective = row.priority || skill.priority
+              const bad = number(row.target) < number(row.minimum) && (row.minimum !== '' || row.target !== '')
+              return (
+                <tr key={skill.id} className="border-b border-cream-100 last:border-0">
+                  <td className="px-4 py-2">
+                    <span className="flex items-center gap-2 font-medium text-ink-900">
+                      <ColourDot colour={skill.color} />
+                      {skill.name}
+                    </span>
+                  </td>
+                  <td className="px-2 py-2">
+                    {canEdit ? (
+                      <Select
+                        aria-label={`Prioritet for ${skill.name} på ${PROFILE_LABEL[profile]}`}
+                        value={row.priority}
+                        onChange={(e) => set(profile, skill.id, { priority: e.target.value as Priority | '' })}
+                        className="!w-auto !py-1 !text-xs"
+                      >
+                        <option value="">Som oppgaven ({PRIORITY_LABEL[skill.priority]})</option>
+                        {PRIORITY_ORDER.map((p) => (
+                          <option key={p} value={p}>
+                            {PRIORITY_LABEL[p]}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : (
+                      <Badge tone={priorityTone(effective)}>{PRIORITY_LABEL[effective]}</Badge>
+                    )}
+                  </td>
+                  <td className="px-2 py-2 text-right">
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      aria-label={`Minimum for ${skill.name} på ${PROFILE_LABEL[profile]}`}
+                      value={row.minimum}
+                      disabled={!canEdit}
+                      onChange={(e) => set(profile, skill.id, { minimum: e.target.value })}
+                      className={input}
+                    />
+                  </td>
+                  <td className="px-2 py-2 pr-4 text-right">
+                    <input
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      aria-label={`Mål for ${skill.name} på ${PROFILE_LABEL[profile]}`}
+                      value={row.target}
+                      disabled={!canEdit}
+                      onChange={(e) => set(profile, skill.id, { target: e.target.value })}
+                      className={`${input} ${bad ? '!border-red-600' : ''}`}
+                    />
+                  </td>
+                </tr>
+              )
+            })}
+            {skills.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-4 py-4 text-ink-600">
+                  Ingen oppgaver er lagt til ennå.
+                </td>
+              </tr>
+            )}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-cream-200 bg-cream-50 font-semibold text-ink-900">
+              <td className="px-4 py-2" colSpan={2}>
+                Til sammen på en {PROFILE_LABEL[profile].toLowerCase()} vakt
+              </td>
+              <td className="px-2 py-2 text-right">{total(profile, 'minimum')}</td>
+              <td className="px-2 py-2 pr-4 text-right">{total(profile, 'target')}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </Card>
+
+      {canEdit ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button onClick={save} disabled={saving || PROFILES.some((p) => wrong(p).length > 0)}>
+            {saving ? 'Lagrer …' : 'Lagre alle tre profilene'}
+          </Button>
+          {PROFILES.some((p) => wrong(p).length > 0) && (
+            <span className="text-sm text-red-600">Målet kan ikke være lavere enn minimum.</span>
+          )}
+          {saved && <span className="text-sm text-green-800">Lagret.</span>}
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-ink-600">Bare en administrator kan endre dette.</p>
+      )}
+    </div>
+  )
+}
