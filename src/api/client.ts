@@ -9,7 +9,6 @@ import type {
   Rating,
   RatingLevel,
   AttendanceDay,
-  SocialIdentity,
   CrmImportReport,
   CrmSummary,
   Donor,
@@ -190,7 +189,7 @@ export const api = {
       return body as { access: string; refresh: string }
     }),
 
-  // Which of Google/Microsoft are switched on, plus their public client IDs.
+  // Whether the Azure sign-in is switched on, plus its public client ID and sign-in address.
   // Unauthenticated; any failure just means "no social sign-in".
   socialProviders: (): Promise<SocialProviders> =>
     fetch(`${API_BASE_URL}/api/auth/social/providers/`)
@@ -210,14 +209,6 @@ export const api = {
       if (!res.ok) throw new ApiError(res.status, body, extractErrorMessage(body))
       return body as { access: string; refresh: string }
     }),
-  socialIdentities: () => request<SocialIdentity[]>('/api/auth/social/identities/'),
-  linkSocialIdentity: (provider: string, idToken: string) =>
-    request<SocialIdentity[]>('/api/auth/social/identities/', {
-      method: 'POST',
-      body: { provider, id_token: idToken },
-    }),
-  unlinkSocialIdentity: (provider: string) =>
-    request<void>(`/api/auth/social/identities/${provider}/`, { method: 'DELETE' }),
 
   // ---- Donor / food CRM ----
   donors: (params: { search?: string; relationship?: string } = {}) => request<Donor[]>('/api/donors/', { params }),
