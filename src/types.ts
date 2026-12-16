@@ -735,3 +735,18 @@ export interface DoorCodeReply {
   expires_in: number | null
   step_seconds: number | null
 }
+
+// A screen at the entrance that shows the check-in code, opened with its own secret link.
+export interface DoorScreen {
+  id: number
+  label: string
+  created_at: string
+  expires_at: string
+  last_seen_at: string | null
+}
+
+// What a screen at the entrance is sent.
+export interface DoorScreenFeed extends DoorCodeReply {
+  event: { title: string }
+  screen_expires_at: string
+}

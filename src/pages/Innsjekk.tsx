@@ -8,6 +8,7 @@ import { hasAdminAccess } from '../utils/roles'
 import { displayName } from '../utils/names'
 import Arrivals from '../components/Arrivals'
 import DoorCode from '../components/DoorCode'
+import DoorScreens from '../components/DoorScreens'
 
 // Checking people in at the door. Where they go is planned under Planlegging.
 export default function Innsjekk() {
@@ -112,6 +113,7 @@ export default function Innsjekk() {
           </div>
 
           <DoorCode eventId={selectedEvent.id} />
+          <DoorScreens eventId={selectedEvent.id} />
         </>
       )}
 

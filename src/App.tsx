@@ -23,6 +23,7 @@ import Innlogging from './pages/Innlogging'
 import Givere from './pages/Givere'
 import Matplan from './pages/Matplan'
 import AcceptInvite from './pages/AcceptInvite'
+import Skjerm from './pages/Skjerm'
 
 export default function App() {
   return (
@@ -31,6 +32,8 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/accept-invite" element={<AcceptInvite />} />
+          {/* The screen at the entrance: its own secret link, nobody signed in. */}
+          <Route path="/skjerm" element={<Skjerm />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route index element={<Dashboard />} />
