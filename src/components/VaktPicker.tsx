@@ -7,7 +7,7 @@ const shortTitle = (title: string) => title.split(/\s[–-]\s/)[0]
 const asDate = (iso: string) => new Date(`${iso}T12:00:00`)
 const shortDate = (iso: string) =>
   `${asDate(iso).toLocaleDateString('no-NO', { weekday: 'short' })} ${asDate(iso).getDate()}.${asDate(iso).getMonth() + 1}.`
-const longDate = (iso: string) => asDate(iso).toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' })
+const longDate = (iso: string) => asDate(iso).toLocaleDateString('no-NO', { weekday: 'short', day: 'numeric', month: 'short' })
 
 // Done means everyone has a place and every oppgave has enough.
 const isDone = (p: VaktProgress | undefined) => !!p && p.people > 0 && p.unplaced === 0 && p.short === 0
@@ -87,21 +87,21 @@ export default function VaktPicker({
         ref={open ? current : undefined}
         type="button"
         aria-pressed={open}
-        title={open ? undefined : `${s.title} · ${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`}
+        title={`${s.title} · ${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`}
         onClick={() => onPick(s.id)}
-        className={`flex flex-col rounded-lg border px-1.5 py-1.5 text-left ${sizing} ${
+        // The same height open or closed, so choosing a vakt never moves the rows below it.
+        className={`flex h-[5.5rem] flex-col overflow-hidden rounded-lg border px-1.5 py-1.5 text-left ${sizing} ${
           finished ? 'border-green-700 bg-green-700 text-cream-50' : 'border-cream-200 bg-white text-ink-900'
         } ${open ? 'px-2.5 ring-2 ring-gold-500 ring-offset-1' : ''}`}
       >
         {open ? (
           <>
-            <span className="text-sm font-semibold leading-snug">{s.title}</span>
-            <span className={`text-xs ${soft}`}>{longDate(s.date)}</span>
+            <span className="line-clamp-2 text-sm font-semibold leading-snug">{s.title}</span>
             <span className={`text-xs ${soft}`}>
-              {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+              {longDate(s.date)} · {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
             </span>
             {p && (
-              <span className="mt-1 text-xs font-semibold">
+              <span className="line-clamp-2 text-xs font-semibold">
                 {p.people} påmeldt
                 {p.unplaced > 0 && ` · ${p.unplaced} uplassert`}
                 {p.short > 0 && ` · mangler ${p.short}`}
