@@ -215,6 +215,9 @@ export interface VolunteerImportReport {
   unknown_vakter: Record<string, number>
   skipped: { row: number; reason: string }[]
   ignored_columns: string[]
+  // People who break the rule on vakter in a row, or are on two that clash.
+  rule_breaks: { name: string; reason: string }[]
+  rule_breaks_total: number
 }
 
 export interface ArrivalVakt {
@@ -538,6 +541,10 @@ export interface BoardSlot {
 
 export interface BoardPerson {
   id: number
+  // How many vakter in a row they are on counting this one, and the vakter they
+  // have that clash with it.
+  in_a_row: number
+  clashes: string[]
   name: string
   wishes: string[]
   flexible: boolean
@@ -553,6 +560,8 @@ export interface Board {
   shift: { id: number; title: string; date: string; start_time: string; end_time: string }
   slots: BoardSlot[]
   people: BoardPerson[]
+  // The most vakter in a row the event allows; null = no limit.
+  max_in_a_row: number | null
   total: number
   unplaced: number
   can_place_anyone: boolean
@@ -586,12 +595,20 @@ export interface LiveStation {
   arrived: number
   on_station: number
   // Only for staff, and for a leader's own oppgaver.
-  people?: { id: number; name: string; arrived: boolean; on_station: boolean }[]
+  people?: {
+    id: number
+    name: string
+    arrived: boolean
+    on_station: boolean
+    in_a_row: number
+    clashes: string[]
+  }[]
 }
 
 export interface Live {
   shift: { id: number; title: string; date: string; start_time: string; end_time: string }
   explicit: boolean
+  max_in_a_row: number | null
   expected: number
   arrived: number
   on_station: number

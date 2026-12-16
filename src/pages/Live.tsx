@@ -4,6 +4,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Live as LiveData, LiveResponse, LiveStation } from '../types'
 import ColourDot from '../components/ColourDot'
+import StrainBadges from '../components/StrainBadges'
 import { Badge, Button, Card, ErrorText, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 
@@ -126,6 +127,7 @@ export default function Live() {
                 key={station.id}
                 station={station}
                 explicit={explicit}
+                maxInARow={live.max_in_a_row}
                 busy={busy}
                 onMark={(userId, on) => mark(live.shift.id, userId, on)}
               />
@@ -163,11 +165,13 @@ function Figure({ label, value, note }: { label: string; value: number; note?: s
 function Station({
   station,
   explicit,
+  maxInARow,
   busy,
   onMark,
 }: {
   station: LiveStation
   explicit: boolean
+  maxInARow: number | null
   busy: boolean
   onMark: (userId: number, on: boolean) => void
 }) {
@@ -208,7 +212,8 @@ function Station({
           {station.people.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 border-t border-cream-200 py-1.5 first:border-t-0">
               <span className="min-w-0 truncate text-sm text-ink-900">{p.name}</span>
-              <span className="flex flex-shrink-0 items-center gap-1.5">
+              <span className="flex flex-shrink-0 flex-wrap items-center justify-end gap-1.5">
+                <StrainBadges inARow={p.in_a_row} clashes={p.clashes} max={maxInARow} />
                 {p.on_station ? (
                   <Badge tone="success">på plass</Badge>
                 ) : p.arrived ? (
