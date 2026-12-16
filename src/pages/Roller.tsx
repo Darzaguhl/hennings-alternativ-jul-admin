@@ -9,7 +9,7 @@ import { hasAdminAccess, isOwner } from '../utils/roles'
 const roleLabel: Record<MembershipRole, string> = {
   owner: 'Eier',
   admin: 'Admin',
-  checkin_staff: 'Innsjekk i døra',
+  checkin_staff: 'Koordinator',
 }
 
 // Every kind of access, highest first, and where each one is given. The first three are the ones in
@@ -18,8 +18,8 @@ const levels = [
   ['Eier', 'Alt, også å gi og fjerne admin og eier.', 'Gis her'],
   ['Admin', 'Setter opp arrangementet, ser alle frivillige og planlegger vaktene.', 'Gis her'],
   [
-    'Innsjekk i døra',
-    'Sjekker folk inn, plasserer dem og ser alle frivillige og Live. Kan ikke endre oppsettet.',
+    'Koordinator',
+    'Har oversikten under arrangementet: sjekker folk inn, plasserer dem og ser alle frivillige og Live. Kan ikke endre oppsettet.',
     'Gis her',
   ],
   ['Oppgaveleder', 'Ser sitt eget lag, og kan ta uplasserte inn i sin oppgave.', 'Velges per oppgave under Vakter'],
@@ -139,7 +139,7 @@ export default function Roller() {
           <option value="admin">Admin</option>
         </>
       )}
-      <option value="checkin_staff">Innsjekk i døra</option>
+      <option value="checkin_staff">Koordinator</option>
     </>
   )
 
@@ -340,9 +340,9 @@ export default function Roller() {
           </section>
 
           <section>
-            <h2 className={sectionTitle}>Innsjekk i døra</h2>
+            <h2 className={sectionTitle}>Koordinatorer</h2>
             <p className="mb-2 text-xs text-ink-600">
-              Gis her, men er ikke et nivå mellom oppgaveleder og admin: kan sjekke folk inn, plassere dem og se alle de frivillige.
+              Gis her, men er ikke et nivå mellom oppgaveleder og admin: har oversikten under arrangementet, sjekker folk inn, plasserer dem og ser alle de frivillige.
             </p>
             <div className="flex flex-col gap-2">
               {door.map(memberRow)}
