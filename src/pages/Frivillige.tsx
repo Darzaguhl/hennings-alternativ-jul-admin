@@ -121,7 +121,7 @@ export default function Frivillige() {
     const name = displayName(user)
     if (
       !confirm(
-        `Er du sikker på at du vil slette ${name}? Dette fjerner brukeren og all påmeldings- og innsjekk-historikk permanent. Dette kan ikke angres.`
+        `Er du sikker på at du vil slette ${name}? Dette fjerner brukeren og all påmeldings- og innsjekk-historikk permanent, også i tallene. Skal en frivillig bare slettes etter ønske (GDPR), bruk «Slett personopplysninger» på personens side i stedet. Dette kan ikke angres.`
       )
     ) {
       return

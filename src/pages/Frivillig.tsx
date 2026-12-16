@@ -120,6 +120,7 @@ export default function Frivillig() {
         {isAdmin && (
           <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
             <Internal userId={person.id} />
+            <Erase userId={person.id} name={displayName(person)} onErased={() => navigate('/frivillige')} />
           </div>
         )}
       </div>
@@ -220,6 +221,47 @@ function EventHistory({ event }: { event: ProfileEvent }) {
           </ul>
         </div>
       )}
+    </Card>
+  )
+}
+
+// A volunteer asking to be deleted (the app's «Slett konto» does the same by itself).
+// Name, contact details, notes, ratings and sign-ins go; who turned up and where they were
+// placed stays, without a name, so the numbers hold.
+function Erase({ userId, name, onErased }: { userId: number; name: string; onErased: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const erase = async () => {
+    if (
+      !confirm(
+        `Slette personopplysningene til ${name}? Navn, kontaktopplysninger, notater og vurderinger fjernes for godt. ` +
+          'Oppmøte og plasseringer blir stående uten navn. Dette kan ikke angres.',
+      )
+    ) {
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await api.eraseUser(userId)
+      onErased()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message || 'Kunne ikke slette.' : 'Kunne ikke slette.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <h2 className="mb-1 text-lg font-semibold text-green-900">Slett personopplysninger</h2>
+      <p className="mb-3 text-sm text-ink-600">
+        Når en frivillig ber om å bli slettet (GDPR). Oppmøte og plasseringer beholdes uten navn, så tallene holder.
+      </p>
+      <ErrorText>{error}</ErrorText>
+      <Button variant="danger" disabled={busy} onClick={erase}>
+        {busy ? 'Sletter …' : 'Slett personopplysningene'}
+      </Button>
     </Card>
   )
 }
