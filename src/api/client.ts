@@ -33,6 +33,8 @@ import type {
   ShiftConflict,
   Skill,
   LeaderGrid,
+  Staffing,
+  StaffingStandard,
   LiveResponse,
   Suggestion,
   User,
@@ -331,6 +333,9 @@ export const api = {
       body: { shift: shiftId, skill: skillId, capacity },
     }),
   planning: (eventId: number) => request<VaktProgress[]>(`/api/events/${eventId}/planning/`),
+  staffing: (eventId: number) => request<Staffing>(`/api/events/${eventId}/staffing/`),
+  saveStaffing: (eventId: number, standards: StaffingStandard[]) =>
+    request<Staffing>(`/api/events/${eventId}/staffing/`, { method: 'PUT', body: { standards } }),
   leaderGrid: (eventId: number) => request<LeaderGrid>(`/api/events/${eventId}/leader-grid/`),
   board: (shiftId: number) => request<Board>(`/api/shifts/${shiftId}/board/`),
   live: (eventId: number, shiftId?: number) =>

@@ -15,6 +15,7 @@ const isDone = (p: VaktProgress | undefined) => !!p && p.people > 0 && p.unplace
 const status = (p: VaktProgress | undefined) => {
   if (!p) return ''
   if (p.unplaced > 0) return `${p.unplaced} uplassert`
+  if (p.short_critical > 0) return `${p.short_critical} mangler kritisk`
   if (p.short > 0) return `mangler ${p.short}`
   return p.people > 0 ? '✓ ferdig' : 'ingen ennå'
 }
@@ -104,7 +105,7 @@ export default function VaktPicker({
               <span className="line-clamp-2 text-xs font-semibold">
                 {p.people} påmeldt
                 {p.unplaced > 0 && ` · ${p.unplaced} uplassert`}
-                {p.short > 0 && ` · mangler ${p.short}`}
+                {p.short_critical > 0 ? ` · ${p.short_critical} mangler kritisk` : p.short > 0 && ` · mangler ${p.short}`}
                 {finished && ' · ✓ ferdig'}
               </span>
             )}

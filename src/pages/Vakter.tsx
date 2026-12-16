@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
-import type { Criticality, OppgaveSlot, Shift, ShiftConflict, Skill, User } from '../types'
+import type { Criticality, OppgaveSlot, Profile, Shift, ShiftConflict, Skill, User } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 import SignupRules from '../components/SignupRules'
 import SlotLeaders from '../components/SlotLeaders'
 import { displayName } from '../utils/names'
 import { displayToIsoDate, isoToDisplayDate } from '../utils/dates'
+import { PROFILE_LABEL } from '../utils/staffing'
 
 interface ShiftFormState {
   title: string
@@ -17,6 +18,7 @@ interface ShiftFormState {
   capacity: string
   min_capacity: string
   criticality: Criticality
+  profile: Profile
   vakt_number: string
 }
 
@@ -28,6 +30,7 @@ const emptyForm: ShiftFormState = {
   capacity: '',
   min_capacity: '',
   criticality: 'normal',
+  profile: 'medium',
   vakt_number: '',
 }
 
@@ -39,6 +42,7 @@ const toFormState = (shift: Shift): ShiftFormState => ({
   capacity: shift.capacity?.toString() ?? '',
   min_capacity: shift.min_capacity?.toString() ?? '',
   criticality: shift.criticality,
+  profile: shift.profile,
   vakt_number: shift.vakt_number?.toString() ?? '',
 })
 
@@ -114,6 +118,17 @@ export default function Vakter() {
   // Which event the lists belong to: the rules card stays mounted (and open)
   // while the same event reloads, e.g. after its rules are saved.
   const [loadedEventId, setLoadedEventId] = useState<number | null>(null)
+
+  // The profile is set from the list, so a whole row of vakter can be done without opening each one.
+  const setProfile = async (shift: Shift, profile: Profile) => {
+    setError('')
+    try {
+      const updated = await api.updateShift(shift.id, { profile })
+      setShifts((prev) => prev.map((s) => (s.id === shift.id ? { ...s, profile: updated.profile } : s)))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Kunne ikke endre profilen.')
+    }
+  }
 
   const load = () => {
     if (!selectedEvent) return
@@ -291,6 +306,7 @@ export default function Vakter() {
       capacity: form.capacity === '' ? null : Number(form.capacity),
       min_capacity: form.min_capacity === '' ? null : Number(form.min_capacity),
       criticality: form.criticality,
+      profile: form.profile,
       vakt_number: form.vakt_number === '' ? null : Number(form.vakt_number),
     }
     try {
@@ -410,6 +426,22 @@ export default function Vakter() {
                           {shift.criticality === 'critical' && <Badge tone="critical">Krever erfaring</Badge>}
                           {shift.is_understaffed && <Badge tone="warning">Underbemannet</Badge>}
                           {shift.is_full && <Badge tone="success">Fullt</Badge>}
+                          {isAdmin ? (
+                            <Select
+                              aria-label={`Profil for ${shift.title}`}
+                              value={shift.profile}
+                              onChange={(e) => setProfile(shift, e.target.value as Profile)}
+                              className="!w-auto !py-0.5 !text-xs"
+                            >
+                              {(['low', 'medium', 'high'] as Profile[]).map((p) => (
+                                <option key={p} value={p}>
+                                  {PROFILE_LABEL[p]} bemanning
+                                </option>
+                              ))}
+                            </Select>
+                          ) : (
+                            <Badge tone="neutral">{PROFILE_LABEL[shift.profile]} bemanning</Badge>
+                          )}
                         </div>
                         <p className="mt-0.5 text-sm text-ink-600">
                           {formatDate(shift.date)} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
@@ -537,6 +569,19 @@ export default function Vakter() {
                   >
                     <option value="normal">Nei</option>
                     <option value="critical">Ja</option>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Profil</Label>
+                  <Select
+                    value={form.profile}
+                    onChange={(e) => setForm({ ...form, profile: e.target.value as Profile })}
+                  >
+                    {(['low', 'medium', 'high'] as Profile[]).map((p) => (
+                      <option key={p} value={p}>
+                        {PROFILE_LABEL[p]}
+                      </option>
+                    ))}
                   </Select>
                 </div>
               </div>

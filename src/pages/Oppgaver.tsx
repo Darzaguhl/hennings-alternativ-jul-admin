@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { Skill } from '../types'
+import type { Priority, Skill } from '../types'
 import ColourDot from '../components/ColourDot'
 import { Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { TAG_COLOURS } from '../utils/tagColours'
+import { PRIORITY_LABEL, PRIORITY_ORDER } from '../utils/staffing'
 
 // Names are unique; the server's refusal of a duplicate is in English.
 const nameError = (err: unknown, fallback: string) => {
@@ -79,10 +80,10 @@ export default function Oppgaver() {
     }
   }
 
-  const toggleFillsFirst = async (skill: Skill) => {
+  const setPriority = async (skill: Skill, priority: Priority) => {
     setError('')
     try {
-      const updated = await api.updateSkill(skill.id, { fills_first: !skill.fills_first })
+      const updated = await api.updateSkill(skill.id, { priority })
       setSkills((prev) => prev.map((s) => (s.id === skill.id ? updated : s)))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Kunne ikke oppdatere oppgaven.')
@@ -119,8 +120,9 @@ export default function Oppgaver() {
           oppgave har. Vertskap er hvit, og hvit kan brukes til alt.
         </p>
         <p className="mt-2 text-sm text-ink-600">
-          En oppgave merket «Fylles først» (f.eks. Helse, Sikkerhet og kjøkken) fylles først når planleggingen foreslår
-          plassering, og kan få folk som ikke har bedt om den.
+          Prioriteten sier hvor mye en vakt er avhengig av oppgaven. En kritisk oppgave (f.eks. Helse, Sikkerhet og
+          kjøkken) fylles først når planleggingen foreslår plassering, kan få folk som ikke har bedt om den, og er den
+          siste som gir fra seg folk når en leder henter hjelp. Hvor mange som trengs, settes under Bemanning.
         </p>
       </Card>
 
@@ -181,10 +183,18 @@ export default function Oppgaver() {
                       </option>
                     ))}
                   </Select>
-                  <label className="flex flex-shrink-0 items-center gap-2 text-sm text-ink-600">
-                    <input type="checkbox" checked={skill.fills_first} onChange={() => toggleFillsFirst(skill)} />
-                    Fylles først
-                  </label>
+                  <Select
+                    aria-label={`Prioritet for ${skill.name}`}
+                    value={skill.priority}
+                    onChange={(e) => setPriority(skill, e.target.value as Priority)}
+                    className="!w-auto !py-1 !text-xs"
+                  >
+                    {PRIORITY_ORDER.map((p) => (
+                      <option key={p} value={p}>
+                        {PRIORITY_LABEL[p]}
+                      </option>
+                    ))}
+                  </Select>
                   <label className="flex flex-shrink-0 items-center gap-2 text-sm text-ink-600">
                     <input type="checkbox" checked={skill.is_flexible} onChange={() => toggleFlexible(skill)} />
                     Hva som helst

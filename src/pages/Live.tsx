@@ -7,6 +7,14 @@ import ColourDot from '../components/ColourDot'
 import StrainBadges from '../components/StrainBadges'
 import { Badge, Button, Card, ErrorText, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
+import {
+  PRIORITY_LABEL,
+  PRIORITY_ORDER,
+  PROFILE_LABEL,
+  priorityTone,
+  standingText,
+  standingTone,
+} from '../utils/staffing'
 
 const REFRESH_MS = 15_000
 
@@ -106,6 +114,8 @@ export default function Live() {
             <span className="text-sm text-ink-600">
               {live.shift.start_time.slice(0, 5)}–{live.shift.end_time.slice(0, 5)}
             </span>
+            <Badge tone="neutral">{PROFILE_LABEL[live.shift.profile]} bemanning</Badge>
+            <Badge tone={standingTone(live.standing)}>{standingText(live.standing)}</Badge>
           </div>
 
           <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -122,7 +132,7 @@ export default function Live() {
           </p>
 
           <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {live.stations.map((station) => (
+            {byPriority(live.stations).map((station) => (
               <Station
                 key={station.id}
                 station={station}
@@ -152,6 +162,10 @@ export default function Live() {
   )
 }
 
+// The oppgaver the vakt depends on most come first.
+const byPriority = (stations: LiveStation[]) =>
+  [...stations].sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority))
+
 function Figure({ label, value, note }: { label: string; value: number; note?: string }) {
   return (
     <Card className="!p-3">
@@ -177,7 +191,7 @@ function Station({
 }) {
   const needed = Math.max(station.min ?? 0, station.planned)
   const share = (n: number) => (needed > 0 ? `${Math.min((n / needed) * 100, 100)}%` : '0%')
-  const missing = station.min !== null ? station.min - station.on_station : 0
+  const missing = station.short
 
   return (
     <Card className="min-w-0 !p-3">
@@ -201,7 +215,13 @@ function Station({
         </div>
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-        {missing > 0 && <Badge tone="critical">mangler {missing}</Badge>}
+        {missing > 0 && <Badge tone={station.priority === 'critical' ? 'critical' : 'warning'}>mangler {missing}</Badge>}
+        {station.priority !== 'important' && (
+          <Badge tone={priorityTone(station.priority)}>{PRIORITY_LABEL[station.priority]}</Badge>
+        )}
+        {station.target !== null && station.target > (station.min ?? 0) && (
+          <span className="text-xs text-ink-400">mål {station.target}</span>
+        )}
         {station.planned - station.arrived > 0 && <Badge tone="warning">{station.planned - station.arrived} ikke møtt</Badge>}
         {missing <= 0 && station.min !== null && <Badge tone="success">minst {station.min} ✓</Badge>}
       </div>

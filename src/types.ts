@@ -1,10 +1,14 @@
+export type Priority = 'critical' | 'important' | 'reducible'
+export type Profile = 'low' | 'medium' | 'high'
+
 export interface Skill {
   id: number
   name: string
   // "Hva som helst": helps with anything; waits in the pool at check-in.
   is_flexible: boolean
-  // Planning fills these first, and may place people on them who didn't ask.
-  fills_first: boolean
+  // How much a vakt depends on it. Critical ones are filled first, may take people who didn't ask,
+  // and are the last to give people away.
+  priority: Priority
   // Name tag colour, as a key from utils/tagColours; empty = none chosen.
   color: string
 }
@@ -78,6 +82,8 @@ export interface Shift {
   capacity: number | null
   min_capacity: number | null
   criticality: Criticality
+  // How busy the vakt is: sets the minimum and wanted number per oppgave.
+  profile: Profile
   // The vakt's number, if it's one of the main numbered vakter (e.g. 5
   // for "Vakt 5") -- used for the X1 vaktleder eligibility rule (>=2 of
   // vakt 5-10). null for non-numbered vakter (lettered prep/teardown
@@ -112,6 +118,11 @@ export interface OppgaveSlot {
   skill_name: string
   is_flexible: boolean
   capacity: number | null
+  // The slot's own minimum, which wins over the profile's.
+  min_count: number | null
+  // What the vakt's profile asks of this oppgave.
+  profile_minimum: number | null
+  profile_target: number | null
   signup_count: number
   assigned_count: number
   is_full: boolean
@@ -534,6 +545,10 @@ export interface BoardSlot {
   // Name tag colour key (see utils/tagColours); empty when none is chosen.
   color: string
   min: number | null
+  // Set on this vakt by hand; wins over the profile's minimum.
+  min_own: number | null
+  target: number | null
+  priority: Priority
   max: number | null
   placed: number
   leaders: string[]
@@ -558,8 +573,17 @@ export interface BoardPerson {
   slot: number | null
 }
 
+// How a vakt stands against the minimum of its oppgaver. «critical»: a critical oppgave is below its
+// minimum; «short»: only others are; «ok»: every minimum is covered.
+export interface VaktStanding {
+  level: 'ok' | 'short' | 'critical'
+  short: number
+  short_critical: number
+}
+
 export interface Board {
-  shift: { id: number; title: string; date: string; start_time: string; end_time: string }
+  shift: { id: number; title: string; date: string; start_time: string; end_time: string; profile: Profile }
+  standing: VaktStanding
   slots: BoardSlot[]
   people: BoardPerson[]
   // The most vakter in a row the event allows; null = no limit.
@@ -575,6 +599,9 @@ export interface VaktProgress {
   people: number
   unplaced: number
   short: number
+  short_critical: number
+  level: VaktStanding['level']
+  profile: Profile
 }
 
 // A proposed placement of the unplaced on one vakt. Nothing is saved until accepted.
@@ -590,6 +617,10 @@ export interface LiveStation {
   name: string
   color: string
   min: number | null
+  target: number | null
+  priority: Priority
+  // How many it is short of its minimum, counting those who are there now.
+  short: number
   max: number | null
   leaders: string[]
   mine: boolean
@@ -608,7 +639,8 @@ export interface LiveStation {
 }
 
 export interface Live {
-  shift: { id: number; title: string; date: string; start_time: string; end_time: string }
+  shift: { id: number; title: string; date: string; start_time: string; end_time: string; profile: Profile }
+  standing: VaktStanding
   explicit: boolean
   max_in_a_row: number | null
   expected: number
@@ -642,5 +674,23 @@ export interface LeaderGrid {
     cells: { shift: number; oppgaver: string[]; run: number }[]
   }[]
   warn_in_a_row: number | null
+  can_edit: boolean
+}
+
+// What each oppgave needs on a vakt of each profile.
+export interface StaffingStandard {
+  profile: Profile
+  skill: number
+  minimum: number
+  target: number
+  // null = the oppgave's own priority.
+  priority: Priority | null
+}
+
+export interface Staffing {
+  profiles: { key: Profile; label: string }[]
+  priorities: { key: Priority; label: string }[]
+  skills: { id: number; name: string; color: string; priority: Priority }[]
+  standards: StaffingStandard[]
   can_edit: boolean
 }
