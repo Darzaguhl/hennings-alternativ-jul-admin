@@ -575,7 +575,7 @@ export interface BoardPerson {
 
 // How a vakt stands against the minimum of its oppgaver. «critical»: a critical oppgave is below its
 // minimum; «short»: only others are; «ok»: every minimum is covered.
-export interface Standing {
+export interface VaktStanding {
   level: 'ok' | 'short' | 'critical'
   short: number
   short_critical: number
@@ -583,7 +583,7 @@ export interface Standing {
 
 export interface Board {
   shift: { id: number; title: string; date: string; start_time: string; end_time: string; profile: Profile }
-  standing: Standing
+  standing: VaktStanding
   slots: BoardSlot[]
   people: BoardPerson[]
   // The most vakter in a row the event allows; null = no limit.
@@ -600,7 +600,7 @@ export interface VaktProgress {
   unplaced: number
   short: number
   short_critical: number
-  level: Standing['level']
+  level: VaktStanding['level']
   profile: Profile
 }
 
@@ -640,7 +640,7 @@ export interface LiveStation {
 
 export interface Live {
   shift: { id: number; title: string; date: string; start_time: string; end_time: string; profile: Profile }
-  standing: Standing
+  standing: VaktStanding
   explicit: boolean
   max_in_a_row: number | null
   expected: number
