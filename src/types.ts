@@ -795,3 +795,35 @@ export interface AISettings {
   tasks: { name: string; title: string; description: string; data_sent: string[] }[]
   usage_30_days: Record<string, { runs: number; failed: number; input_tokens: number; output_tokens: number }>
 }
+
+export interface TodoItem {
+  key: 'help' | 'short_critical' | 'feedback' | 'unplaced' | 'short' | 'unpublished' | 'no_leader'
+  count: number
+  severity: 'urgent' | 'normal'
+  /** The first vakt it is about, to open it directly. */
+  vakt: number | null
+}
+
+export interface TodoVakt {
+  id: number
+  title: string
+  date: string
+  start_time: string
+  end_time: string
+  level: 'ok' | 'short' | 'critical'
+  short: number
+  short_critical: number
+  placed: number
+  minimum: number
+  target: number
+  unplaced: number
+  unpublished: number
+  no_leader: number
+  open_help: number
+}
+
+export interface Todo {
+  items: TodoItem[]
+  vakter: TodoVakt[]
+  scope: 'all' | 'own'
+}

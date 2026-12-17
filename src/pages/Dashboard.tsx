@@ -4,6 +4,7 @@ import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Toolt
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { EventMetrics, OppgaveSlot, Shift } from '../types'
+import TodoPanel from '../components/TodoPanel'
 import { Badge, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
 import { displayToIsoDate, isoToDisplayDate } from '../utils/dates'
 import { standingText, standingTone } from '../utils/staffing'
@@ -101,30 +102,34 @@ export default function Dashboard() {
 
   return (
     <div>
-      <PageHeader
-        title="Oversikt"
-        subtitle={selectedEvent.title}
-        action={
-          <div className="w-40">
-            <Label>Dato</Label>
-            {/* Plain text, not <input type="date"> -- see utils/dates.ts
-                for why the native widget shows the wrong digit order for
-                a visitor whose browser language isn't Norwegian. */}
-            <Input
-              type="text"
-              placeholder="DD.MM.ÅÅÅÅ"
-              value={dateText}
-              onChange={(e) => {
-                const text = e.target.value
-                setDateText(text)
-                const iso = displayToIsoDate(text)
-                if (iso) setDate(iso)
-              }}
-              onBlur={() => setDateText(isoToDisplayDate(date))}
-            />
-          </div>
-        }
-      />
+      <PageHeader title="Oversikt" subtitle={selectedEvent.title} />
+
+      <TodoPanel eventId={selectedEvent.id} />
+
+      <div className="mb-4 flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-green-900">Statistikk</h2>
+          <p className="text-sm text-ink-600">Hvordan en dag gikk eller går. Velg dato.</p>
+        </div>
+        <div className="w-40">
+          <Label>Dato</Label>
+          {/* Plain text, not <input type="date"> -- see utils/dates.ts
+              for why the native widget shows the wrong digit order for
+              a visitor whose browser language isn't Norwegian. */}
+          <Input
+            type="text"
+            placeholder="DD.MM.ÅÅÅÅ"
+            value={dateText}
+            onChange={(e) => {
+              const text = e.target.value
+              setDateText(text)
+              const iso = displayToIsoDate(text)
+              if (iso) setDate(iso)
+            }}
+            onBlur={() => setDateText(isoToDisplayDate(date))}
+          />
+        </div>
+      </div>
 
       <ErrorText>{error}</ErrorText>
 

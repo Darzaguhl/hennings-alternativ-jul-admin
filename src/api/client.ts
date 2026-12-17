@@ -34,6 +34,7 @@ import type {
   OppgaveHistoryEntry,
   OppgaveSlot,
   PlacementsUnpublished,
+  Todo,
   Shift,
   ShiftConflict,
   Skill,
@@ -341,6 +342,7 @@ export const api = {
       `/api/events/${eventId}/placements/publish/`,
       { method: 'POST' },
     ),
+  todo: (eventId: number) => request<Todo>(`/api/events/${eventId}/todo/`),
   feedback: (eventId: number, all = false) =>
     request<FeedbackList>(`/api/events/${eventId}/feedback/${all ? '?status=all' : ''}`),
   handleFeedback: (eventId: number, id: number, status: 'new' | 'handled' | 'dismissed', note = '') =>

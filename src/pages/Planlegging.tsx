@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Board, BoardPerson, BoardSlot, Shift, Suggestion, VaktProgress } from '../types'
@@ -35,6 +35,9 @@ export default function Planlegging() {
   const isAdmin = hasAdminAccess(role)
   const canPlan = isAdmin || role === 'checkin_staff' || role === 'shift_leader'
 
+  // «?vakt=ID» opens that vakt (the links on Oversikt).
+  const [params] = useSearchParams()
+  const wantedVakt = Number(params.get('vakt')) || null
   const [shifts, setShifts] = useState<Shift[] | null>(null)
   const [shiftId, setShiftId] = useState<number | null>(null)
   const [board, setBoard] = useState<Board | null>(null)
@@ -64,13 +67,13 @@ export default function Planlegging() {
           .filter((s) => role !== 'shift_leader' || s.is_led_by_viewer)
           .sort((a, b) => `${a.date} ${a.start_time}`.localeCompare(`${b.date} ${b.start_time}`))
         setShifts(mine)
-        setShiftId(defaultShift(mine))
+        setShiftId(mine.some((s) => s.id === wantedVakt) ? wantedVakt : defaultShift(mine))
       })
       .catch((err) => !cancelled && setError(message(err, 'Kunne ikke laste vaktene.')))
     return () => {
       cancelled = true
     }
-  }, [selectedEvent, canPlan, role])
+  }, [selectedEvent, canPlan, role, wantedVakt])
 
   // Every vakt's status, for the overview. Without it the cards just stay plain.
   const eventId = selectedEvent?.id
