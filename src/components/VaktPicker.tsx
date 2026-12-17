@@ -106,6 +106,7 @@ export default function VaktPicker({
                 {p.people} påmeldt
                 {p.unplaced > 0 && ` · ${p.unplaced} uplassert`}
                 {p.short_critical > 0 ? ` · ${p.short_critical} mangler kritisk` : p.short > 0 && ` · mangler ${p.short}`}
+                {p.unpublished > 0 && ` · ${p.unpublished} ikke publisert`}
                 {finished && ' · ✓ ferdig'}
               </span>
             )}

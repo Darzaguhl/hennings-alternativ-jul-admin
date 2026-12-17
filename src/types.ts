@@ -597,6 +597,8 @@ export interface VaktProgress {
   short_critical: number
   level: VaktStanding['level']
   profile: Profile
+  // People whose placement on this vakt hasn't been published to them yet.
+  unpublished: number
 }
 
 // A proposed placement of the unplaced on one vakt. Nothing is saved until accepted.
@@ -741,4 +743,13 @@ export interface DoorScreen {
 export interface DoorScreenFeed extends DoorCodeReply {
   event: { title: string }
   screen_expires_at: string
+}
+
+// What «Publiser» would tell people now, since the plan was last published.
+export interface PlacementsUnpublished {
+  new: number
+  changed: number
+  removed: number
+  people: number
+  last_published_at: string | null
 }

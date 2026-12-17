@@ -30,6 +30,7 @@ import type {
   MembershipRole,
   OppgaveHistoryEntry,
   OppgaveSlot,
+  PlacementsUnpublished,
   Shift,
   ShiftConflict,
   Skill,
@@ -330,6 +331,13 @@ export const api = {
   staffing: (eventId: number) => request<Staffing>(`/api/events/${eventId}/staffing/`),
   saveStaffing: (eventId: number, standards: StaffingStandard[]) =>
     request<Staffing>(`/api/events/${eventId}/staffing/`, { method: 'PUT', body: { standards } }),
+  unpublishedPlacements: (eventId: number) =>
+    request<PlacementsUnpublished>(`/api/events/${eventId}/placements/unpublished/`),
+  publishPlacements: (eventId: number) =>
+    request<{ new: number; changed: number; removed: number; people: number }>(
+      `/api/events/${eventId}/placements/publish/`,
+      { method: 'POST' },
+    ),
   leaderGrid: (eventId: number) => request<LeaderGrid>(`/api/events/${eventId}/leader-grid/`),
   board: (shiftId: number) => request<Board>(`/api/shifts/${shiftId}/board/`),
   live: (eventId: number, shiftId?: number) =>
