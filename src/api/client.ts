@@ -35,6 +35,9 @@ import type {
   PlacementsUnpublished,
   Ready,
   Todo,
+  WorkPackage,
+  WorkPackageInput,
+  WorkTask,
   Shift,
   ShiftConflict,
   Skill,
@@ -343,6 +346,23 @@ export const api = {
     ),
   ready: (eventId: number) => request<Ready>(`/api/events/${eventId}/ready/`),
   todo: (eventId: number) => request<Todo>(`/api/events/${eventId}/todo/`),
+  workPackages: (eventId: number, shiftId?: number) =>
+    request<WorkPackage[]>('/api/work-packages/', { params: { event: eventId, shift: shiftId } }),
+  workPackage: (id: number) => request<WorkPackage>(`/api/work-packages/${id}/`),
+  createWorkPackage: (data: WorkPackageInput) => request<WorkPackage>('/api/work-packages/', { method: 'POST', body: data }),
+  updateWorkPackage: (id: number, data: Partial<WorkPackageInput>) =>
+    request<WorkPackage>(`/api/work-packages/${id}/`, { method: 'PATCH', body: data }),
+  deleteWorkPackage: (id: number) => request<void>(`/api/work-packages/${id}/`, { method: 'DELETE' }),
+  addWorkTask: (packageId: number, title: string, instructions = '') =>
+    request<WorkTask>(`/api/work-packages/${packageId}/tasks/`, { method: 'POST', body: { title, instructions } }),
+  updateWorkTask: (id: number, data: Partial<{ title: string; instructions: string; position: number; done: boolean }>) =>
+    request<WorkTask>(`/api/work-tasks/${id}/`, { method: 'PATCH', body: data }),
+  deleteWorkTask: (id: number) => request<void>(`/api/work-tasks/${id}/`, { method: 'DELETE' }),
+  copyWorkPackages: (eventId: number, fromEvent: number) =>
+    request<{ copied: number; skipped: number }>(`/api/events/${eventId}/work-packages/copy/`, {
+      method: 'POST',
+      body: { from_event: fromEvent },
+    }),
   feedback: (eventId: number, all = false) =>
     request<FeedbackList>(`/api/events/${eventId}/feedback/${all ? '?status=all' : ''}`),
   handleFeedback: (eventId: number, id: number, status: 'new' | 'handled' | 'dismissed', note = '') =>

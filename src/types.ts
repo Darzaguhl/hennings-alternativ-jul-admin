@@ -813,3 +813,62 @@ export interface Ready {
   required_done: number
   over: boolean
 }
+
+// Arbeidspakker: practical jobs that are part of the vakter and can span several of them.
+export interface WorkTask {
+  id: number
+  package: number
+  title: string
+  instructions: string
+  position: number
+  done: boolean
+  done_at: string | null
+  done_by_name: string | null
+}
+
+export interface WorkShift {
+  id: number
+  title: string
+  date: string
+  start_time: string
+  end_time: string
+}
+
+export interface WorkPackage {
+  id: number
+  event: number
+  /** The vakter it runs over, soonest first. */
+  shifts: WorkShift[]
+  skill: number | null
+  skill_name: string | null
+  skill_color: string
+  area: string
+  title: string
+  description: string
+  owner: { id: number; name: string } | null
+  /** The owner, else the leaders of its oppgave. */
+  responsible: { id: number; name: string }[]
+  due_time: string | null
+  due_at: string | null
+  position: number
+  tasks: WorkTask[]
+  done_count: number
+  task_count: number
+  status: 'open' | 'in_progress' | 'done'
+  late: boolean
+  unowned: boolean
+  can_edit: boolean
+  can_tick: boolean
+}
+
+export interface WorkPackageInput {
+  shift_ids: number[]
+  skill: number | null
+  area: string
+  title: string
+  description: string
+  owner: number | null
+  due_time: string | null
+  /** On create only: one title per task. */
+  tasks?: string[]
+}
