@@ -139,6 +139,11 @@ src/
   `pages/MatServOppsett.tsx` edits kitchens, dishes and serving stations. The menu section «Mat & lager» is now
   called «Varebeholdning» (Matplan, Givere, Lager) so it doesn't clash with MatServ.
 
+- **Name tags (`components/NameTags.tsx`).** «Skriv ut navnelapper» on Planlegging prints the selected vakt's tags,
+  one page per oppgave in that oppgave's colour (text black or white by contrast), alphabetical, two across and
+  five down on an A4. They use `short_name` from the board, never the full name. `index.css` has the print rules;
+  which of the list or the tags prints is set on `<body data-print="…">` just before `window.print()`.
+
 ## Deploy
 
 Render Static Site. Build command: `npm install && npm run build`. Publish
