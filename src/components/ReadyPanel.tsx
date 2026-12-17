@@ -65,6 +65,10 @@ const LINES: Record<ReadyItem['key'], (i: ReadyItem) => Line> = {
     i.status === 'ok'
       ? { text: 'Påmeldingen er åpen' }
       : { text: 'Påmeldingen er stengt', to: '/arrangement', action: 'Endre' },
+  work: (i) =>
+    i.status === 'ok'
+      ? { text: 'Arbeidspakker er laget (praktiske jobber som opprigg og oppsett)' }
+      : { text: 'Ingen arbeidspakker ennå: praktiske jobber som opprigg og oppsett', to: '/arbeidspakker', action: 'Lag' },
   coordinator: (i) =>
     i.status === 'ok'
       ? { text: 'En Koordinator er utpekt' }
