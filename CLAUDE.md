@@ -68,10 +68,17 @@ src/
     ui.tsx                          Shared primitives: Card, PageHeader,
                                      Button, Input, Select, Label, Badge,
                                      ErrorText — see Conventions
-  pages/                       One file per route: Dashboard, Vakter,
-                                Frivillige, Pool, Innsjekk, Roller,
-                                Arrangement, Historikk, Oppgaver, Login,
-                                AcceptInvite
+  nav.ts                       The menu: sections and their tabs, and who
+                                 sees each (one place decides)
+  pages/                       One file per route. Oversikt (Dashboard),
+                                Historikk; Planlegging, Ledere; Live;
+                                Innsjekk, Oppmote, Skjerm (public door
+                                screen); Frivillige, Frivillig, Team;
+                                Matplan, Givere, Lager; Arrangement,
+                                Vakter, Oppgaver (staffing numbers + the
+                                catalogue), Roller; Login, AcceptInvite.
+                                Oversikt is the live strip, the to-do list,
+                                the vakt list and the readiness checklist
   utils/roles.ts               hasAdminAccess()/isOwner() — role-gating
                                 helpers, see Conventions
   types.ts                     TypeScript types mirroring backend

@@ -30,7 +30,7 @@ const LINES: Record<ReadyItem['key'], (i: ReadyItem) => Line> = {
       ? { text: 'Bemanning er satt (minimum og mål per oppgave)' }
       : {
           text: 'Bemanning mangler: uten den vet ikke systemet når en vakt er dekket',
-          to: '/bemanning',
+          to: '/oppgaver',
           action: 'Sett opp',
         },
   leaders: (i) =>
