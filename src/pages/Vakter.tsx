@@ -105,8 +105,6 @@ export default function Vakter() {
   const [newSlotCapacity, setNewSlotCapacity] = useState('')
   const [slotSaving, setSlotSaving] = useState(false)
   const [dateText, setDateText] = useState('')
-  const [editingSlotId, setEditingSlotId] = useState<number | null>(null)
-  const [editingSlotCapacity, setEditingSlotCapacity] = useState('')
 
   const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
   // Which event the lists belong to: the rules card stays mounted (and open)
@@ -183,32 +181,6 @@ export default function Vakter() {
     }
   }
 
-  const startEditSlot = (slot: OppgaveSlot) => {
-    setEditingSlotId(slot.id)
-    setEditingSlotCapacity(slot.capacity?.toString() ?? '')
-  }
-
-  const cancelEditSlot = () => {
-    setEditingSlotId(null)
-    setEditingSlotCapacity('')
-  }
-
-  const handleUpdateSlotCapacity = async (slot: OppgaveSlot) => {
-    setSlotSaving(true)
-    setError('')
-    try {
-      const updated = await api.updateOppgaveSlot(slot.id, {
-        capacity: editingSlotCapacity === '' ? null : Number(editingSlotCapacity),
-      })
-      setSlots((prev) => prev.map((s) => (s.id === slot.id ? updated : s)))
-      cancelEditSlot()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Kunne ikke oppdatere oppgaven.')
-    } finally {
-      setSlotSaving(false)
-    }
-  }
-
   const handleAddConflict = async () => {
     if (!selectedEvent || !newConflictA || !newConflictB || newConflictA === newConflictB) return
     setConflictSaving(true)
@@ -239,7 +211,6 @@ export default function Vakter() {
     setForm(emptyForm)
     setSlots([])
     setDateText('')
-    setEditingSlotId(null)
     setEditingId('new')
   }
 
@@ -249,7 +220,6 @@ export default function Vakter() {
     setNewSlotSkill('')
     setNewSlotCapacity('')
     setDateText(isoToDisplayDate(shift.date))
-    setEditingSlotId(null)
     loadSlots(shift.id)
   }
 
@@ -569,66 +539,33 @@ export default function Vakter() {
                   ) : (
                     <>
                       {slots.length > 0 && (
+                        <p className="mb-2 text-xs text-ink-400">
+                          Antall per oppgave (minst og maks) endres under{' '}
+                          <Link to={`/planlegging?vakt=${editingId}`} className="font-semibold text-green-800 underline">
+                            Planlegging
+                          </Link>
+                          .
+                        </p>
+                      )}
+                      {slots.length > 0 && (
                         <div className="mb-3 flex flex-col gap-1.5">
                           {slots.map((slot) => (
                             <div key={slot.id} className="rounded-lg bg-cream-50 px-3 py-2">
                               <div className="flex items-center justify-between">
                                 <span className="flex flex-wrap items-center text-sm text-ink-900">
                                   {slot.skill_name}
-                                  {editingSlotId === slot.id ? (
-                                    <input
-                                      type="number"
-                                      min={0}
-                                      placeholder="Ubegrenset"
-                                      value={editingSlotCapacity}
-                                      onChange={(e) => setEditingSlotCapacity(e.target.value)}
-                                      className="ml-2 w-24 rounded-md border border-cream-200 px-2 py-0.5 text-xs"
-                                      autoFocus
-                                    />
-                                  ) : (
-                                    <span className="ml-2 text-xs text-ink-600">
-                                      {slot.assigned_count}
-                                      {slot.capacity !== null ? `/${slot.capacity}` : ''} tildelt · {slot.signup_count} interesserte
-                                    </span>
-                                  )}
+                                  <span className="ml-2 text-xs text-ink-600">
+                                    {slot.assigned_count}
+                                    {slot.capacity !== null ? `/${slot.capacity}` : ''} tildelt · {slot.signup_count} interesserte
+                                  </span>
                                 </span>
-                                <div className="flex flex-shrink-0 gap-1.5">
-                                  {editingSlotId === slot.id ? (
-                                    <>
-                                      <Button
-                                        variant="secondary"
-                                        onClick={cancelEditSlot}
-                                        className="!px-3 !py-1.5 !text-xs"
-                                      >
-                                        Avbryt
-                                      </Button>
-                                      <Button
-                                        onClick={() => handleUpdateSlotCapacity(slot)}
-                                        disabled={slotSaving}
-                                        className="!px-3 !py-1.5 !text-xs"
-                                      >
-                                        {slotSaving ? 'Lagrer …' : 'Lagre'}
-                                      </Button>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Button
-                                        variant="secondary"
-                                        onClick={() => startEditSlot(slot)}
-                                        className="!px-3 !py-1.5 !text-xs"
-                                      >
-                                        Rediger
-                                      </Button>
-                                      <Button
-                                        variant="danger"
-                                        onClick={() => handleDeleteSlot(slot)}
-                                        className="!px-3 !py-1.5 !text-xs"
-                                      >
-                                        Slett
-                                      </Button>
-                                    </>
-                                  )}
-                                </div>
+                                <Button
+                                  variant="danger"
+                                  onClick={() => handleDeleteSlot(slot)}
+                                  className="!px-3 !py-1.5 !text-xs flex-shrink-0"
+                                >
+                                  Slett
+                                </Button>
                               </div>
                               <div className="mt-1 flex items-start justify-between gap-2">
                                 <p className="text-xs text-ink-600">

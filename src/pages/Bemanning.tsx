@@ -125,7 +125,7 @@ export default function Bemanning() {
         <p className="mt-2 text-sm text-ink-600">
           <strong>Prioritet</strong> sier hva som kan stå igjen på minimum og hva som må dekkes først. En vakt som mangler
           folk i en kritisk oppgave vises som «mangler kritisk». Lar du prioriteten stå på «Som oppgaven», brukes den
-          som er satt under Oppgaver. Et tall satt på selve vakten (under Vakter eller Planlegging) går foran minimum her.
+          som er satt under Oppgaver. Et tall satt for en enkelt vakt (under Planlegging, «Endre antall») går foran minimum her.
         </p>
       </Card>
 
