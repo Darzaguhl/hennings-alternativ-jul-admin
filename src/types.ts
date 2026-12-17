@@ -13,6 +13,8 @@ export interface Skill {
   rank: number
   // Name tag colour, as a key from utils/tagColours; empty = none chosen.
   color: string
+  // What the volunteers on it should know and do; shown on «Min plan» once they are placed.
+  instructions: string
 }
 
 export interface User {

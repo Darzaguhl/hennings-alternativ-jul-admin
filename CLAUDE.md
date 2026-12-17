@@ -76,7 +76,9 @@ src/
                                 screen); Frivillige, Frivillig, Team;
                                 Matplan, Givere, Lager; Arrangement,
                                 Vakter, Oppgaver (staffing numbers + the
-                                catalogue), Roller; Login, AcceptInvite.
+                                catalogue, with each oppgave's instruction
+                                text for the volunteers), Roller; Login,
+                                AcceptInvite.
                                 Oversikt is the live strip, the to-do list,
                                 the vakt list and the readiness checklist
   utils/roles.ts               hasAdminAccess()/isOwner() — role-gating
