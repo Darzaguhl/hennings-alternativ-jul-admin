@@ -131,6 +131,12 @@ src/
   there. `PublishBar` shows what each invented person would have got, with their «Min plan» link, instead of
   "sent".
 
+- **MatServ.** `pages/MatSkjerm.tsx` is the tablet (route `/matskjerm#<token>`, outside the login, like `/skjerm`);
+  it polls every 4 s, shows a «Mistet kontakten» warning when it can't reach the server, and the kitchen's can
+  beep (sound must be switched on by a tap). `pages/MatServ.tsx` is staff's live view and the tablet links;
+  `pages/MatServOppsett.tsx` edits kitchens, dishes and serving stations. The menu section «Mat & lager» is now
+  called «Varebeholdning» (Matplan, Givere, Lager) so it doesn't clash with MatServ.
+
 ## Deploy
 
 Render Static Site. Build command: `npm install && npm run build`. Publish

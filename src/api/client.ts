@@ -24,6 +24,10 @@ import type {
   StandingOverrideLevel,
   Event,
   PracticeLink,
+  MatLayout,
+  MatOrder,
+  MatOverview,
+  MatRole,
   Invite,
   InventoryCategory,
   InventoryItem,
@@ -497,6 +501,21 @@ export const api = {
     }),
   disconnectDoorScreen: (eventId: number, screenId: number) =>
     request<void>(`/api/events/${eventId}/door-screens/${screenId}/`, { method: 'DELETE' }),
+  // MatServ: the layout, the open orders and the screens, for staff.
+  matserv: (eventId: number) => request<MatOverview>(`/api/events/${eventId}/matserv/`),
+  saveMatLayout: (eventId: number, layout: MatLayout) =>
+    request<MatLayout>(`/api/events/${eventId}/matserv/layout/`, { method: 'PUT', body: layout }),
+  loadMatDemo: (eventId: number) => request<MatLayout>(`/api/events/${eventId}/matserv/demo/`, { method: 'POST' }),
+  // The secret in the answer is shown once and not kept.
+  createMatScreen: (eventId: number, body: { role: MatRole; station?: number; kitchen?: number; label: string; hours: number }) =>
+    request<{ id: number; title: string; role: MatRole; token: string; expires_at: string }>(
+      `/api/events/${eventId}/matserv/screens/`,
+      { method: 'POST', body },
+    ),
+  disconnectMatScreen: (eventId: number, screenId: number) =>
+    request<void>(`/api/events/${eventId}/matserv/screens/${screenId}/`, { method: 'DELETE' }),
+  matOrderAction: (eventId: number, orderId: number, what: 'cancel' | 'ready' | 'deliver') =>
+    request<MatOrder>(`/api/events/${eventId}/matserv/orders/${orderId}/${what}/`, { method: 'POST' }),
   // A new code now; every older one stops working.
   refreshCheckinCode: (eventId: number) =>
     request<DoorCodeReply>(`/api/events/${eventId}/checkin-code/refresh/`, { method: 'POST' }),

@@ -23,6 +23,9 @@ import Givere from './pages/Givere'
 import Matplan from './pages/Matplan'
 import AcceptInvite from './pages/AcceptInvite'
 import Skjerm from './pages/Skjerm'
+import MatSkjerm from './pages/MatSkjerm'
+import MatServ from './pages/MatServ'
+import MatServOppsett from './pages/MatServOppsett'
 
 export default function App() {
   return (
@@ -33,6 +36,7 @@ export default function App() {
           <Route path="/accept-invite" element={<AcceptInvite />} />
           {/* The screen at the entrance: its own secret link, nobody signed in. */}
           <Route path="/skjerm" element={<Skjerm />} />
+          <Route path="/matskjerm" element={<MatSkjerm />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route index element={<Dashboard />} />
@@ -55,6 +59,8 @@ export default function App() {
               <Route path="oppmote" element={<Oppmote />} />
               <Route path="givere" element={<Givere />} />
               <Route path="matplan" element={<Matplan />} />
+              <Route path="matserv" element={<MatServ />} />
+              <Route path="matserv/oppsett" element={<MatServOppsett />} />
             </Route>
           </Route>
           {/* Catches anything that doesn't match above -- notably
