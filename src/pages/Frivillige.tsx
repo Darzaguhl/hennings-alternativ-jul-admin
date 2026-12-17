@@ -56,7 +56,7 @@ export default function Frivillige() {
     setLoading(true)
     setError('')
     Promise.all([
-      api.users(),
+      api.users(selectedEvent.is_rehearsal),
       api.shifts(selectedEvent.id),
       // X1SignupViewSet scopes non-admins to their own signups only, so
       // fetching it for a plain checkin_staff/shift_leader viewer would

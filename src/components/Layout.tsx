@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventContext'
 import { visibleSections } from '../nav'
+import RehearsalBanner from './RehearsalBanner'
 
 const itemClass = (active: boolean) =>
   `block whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
@@ -45,6 +46,7 @@ export default function Layout() {
               <option key={ev.id} value={ev.id}>
                 {ev.title}
                 {ev.is_active ? ' (aktiv)' : ''}
+                {ev.is_rehearsal ? ' (øvelse)' : ''}
               </option>
             ))}
           </select>
@@ -92,6 +94,7 @@ export default function Layout() {
             ))}
           </nav>
         )}
+        <RehearsalBanner />
         <Outlet />
       </main>
     </div>

@@ -23,6 +23,7 @@ import type {
   StandingLevel,
   StandingOverrideLevel,
   Event,
+  PracticeLink,
   Invite,
   InventoryCategory,
   InventoryItem,
@@ -265,7 +266,8 @@ export const api = {
   arrivals: (eventId: number) => request<{ date: string; vakter: ArrivalVakt[] }>(`/api/events/${eventId}/arrivals/`),
 
   me: () => request<User>('/api/users/me/'),
-  users: () => request<User[]>('/api/users/'),
+  // The invented people of an øvelse are left out unless the event being looked at is that øvelse.
+  users: (rehearsal = false) => request<User[]>('/api/users/', { params: rehearsal ? { rehearsal: 1 } : undefined }),
   eraseUser: (userId: number) => request<void>(`/api/users/${userId}/erase/`, { method: 'POST' }),
   deleteUser: (userId: number) => request<void>(`/api/users/${userId}/`, { method: 'DELETE' }),
   userProfile: (userId: number) => request<VolunteerProfile>(`/api/users/${userId}/profile/`),
@@ -281,6 +283,8 @@ export const api = {
   createEvent: (data: Partial<Event>) => request<Event>('/api/events/', { method: 'POST', body: data }),
   updateEvent: (id: number, data: Partial<Event>) =>
     request<Event>(`/api/events/${id}/`, { method: 'PATCH', body: data }),
+  startRehearsal: () => request<Event>('/api/events/rehearsal/', { method: 'POST' }),
+  restartRehearsal: (id: number) => request<Event>(`/api/events/${id}/rehearsal/restart/`, { method: 'POST' }),
   deleteEvent: (id: number) => request<void>(`/api/events/${id}/`, { method: 'DELETE' }),
   activateEvent: (id: number) => request<Event>(`/api/events/${id}/activate/`, { method: 'POST' }),
   deactivateEvent: (id: number) => request<Event>(`/api/events/${id}/deactivate/`, { method: 'POST' }),
@@ -340,7 +344,7 @@ export const api = {
   unpublishedPlacements: (eventId: number) =>
     request<PlacementsUnpublished>(`/api/events/${eventId}/placements/unpublished/`),
   publishPlacements: (eventId: number) =>
-    request<{ new: number; changed: number; removed: number; people: number }>(
+    request<{ new: number; changed: number; removed: number; people: number; practice_links?: PracticeLink[] }>(
       `/api/events/${eventId}/placements/publish/`,
       { method: 'POST' },
     ),

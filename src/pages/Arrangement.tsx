@@ -209,10 +209,14 @@ export default function Arrangement() {
                 </span>
                 <span className="text-xs text-ink-400">{eventYearLabel(event)}</span>
               </button>
-              <Badge tone={event.is_active ? 'success' : 'neutral'}>{event.is_active ? 'Aktiv' : 'Inaktiv'}</Badge>
+              {event.is_rehearsal ? (
+                <Badge tone="warning">Øvelse</Badge>
+              ) : (
+                <Badge tone={event.is_active ? 'success' : 'neutral'}>{event.is_active ? 'Aktiv' : 'Inaktiv'}</Badge>
+              )}
               {viewerIsOwner && (
                 <div className="flex items-center gap-2">
-                  {event.is_active ? (
+                  {event.is_rehearsal ? null : event.is_active ? (
                     <Button
                       variant="secondary"
                       className="!px-3 !py-1.5 !text-xs"
@@ -249,6 +253,14 @@ export default function Arrangement() {
           aktivere, deaktivere eller slette et arrangement.
         </p>
       </Card>
+
+      <RehearsalCard
+        existing={events.find((e) => e.is_rehearsal)}
+        onOpen={(id) => {
+          selectEvent(id)
+        }}
+        onStarted={handleCreated}
+      />
 
       <Card className="mb-8 max-w-lg">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">Detaljer</h2>
@@ -348,6 +360,54 @@ export default function Arrangement() {
         <NewEventCard onCreated={handleCreated} />
       </div>
     </div>
+  )
+}
+
+// «Øvelse»: a practice event on invented people, to try planning, publishing, check-in and the rest before the real days.
+function RehearsalCard({
+  existing,
+  onOpen,
+  onStarted,
+}: {
+  existing: Event | undefined
+  onOpen: (id: number) => void
+  onStarted: (id: number) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const start = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const made = await api.startRehearsal()
+      onStarted(made.id)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message || 'Kunne ikke starte øvelsen.' : 'Kunne ikke starte øvelsen.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card className="mb-8 max-w-lg">
+      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Øvelse</h2>
+      <p className="mb-3 text-sm text-ink-600">
+        Prøv hele opplegget på oppdiktede frivillige før de ekte dagene: planlegge, publisere, sjekke inn, «Hent hjelp» og
+        arbeidspakker. Ingenting sendes til noen, og nettsiden og appen viser aldri øvelsen. Den lages rundt tiden nå, så
+        en vakt er nettopp over, en pågår og resten kommer. Dere kan starte på nytt så ofte dere vil.
+      </p>
+      {existing ? (
+        <Button variant="secondary" onClick={() => onOpen(existing.id)}>
+          Gå til øvelsen
+        </Button>
+      ) : (
+        <Button onClick={start} disabled={busy}>
+          {busy ? 'Lager øvelsen …' : 'Start en øvelse'}
+        </Button>
+      )}
+      <ErrorText>{error}</ErrorText>
+    </Card>
   )
 }
 

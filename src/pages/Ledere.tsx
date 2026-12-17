@@ -64,8 +64,8 @@ export default function Ledere() {
 
   useEffect(() => {
     if (!isAdmin) return
-    api.users().then(setUsers).catch(() => setUsers([]))
-  }, [isAdmin])
+    api.users(selectedEvent?.is_rehearsal).then(setUsers).catch(() => setUsers([]))
+  }, [isAdmin, selectedEvent?.is_rehearsal])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
   if (!canSee) {

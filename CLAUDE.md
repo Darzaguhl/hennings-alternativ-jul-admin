@@ -124,6 +124,13 @@ src/
   `config.js` file per-environment. Changing it requires a rebuild, not
   just editing a deployed file. See Gotchas for the local-dev implication.
 
+- **Øvelse.** `Event.is_rehearsal` is a practice event on invented people (backend `api/rehearsal.py`). It is
+  started and found under Arrangement («Øvelse» card), is labelled «(øvelse)» in the event picker, and shows
+  `RehearsalBanner` (start over / end / back to the real event) on every page while selected. Pass
+  `selectedEvent.is_rehearsal` to `api.users()` wherever a roster is listed, so the invented people show only
+  there. `PublishBar` shows what each invented person would have got, with their «Min plan» link, instead of
+  "sent".
+
 ## Deploy
 
 Render Static Site. Build command: `npm install && npm run build`. Publish
