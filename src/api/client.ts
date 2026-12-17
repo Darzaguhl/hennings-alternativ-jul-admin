@@ -1,9 +1,12 @@
 import type { SocialProviders } from '../auth/social'
 import type {
+  AISettings,
   ArrivalVakt,
   Assignment,
   DoorCodeReply,
   DoorScreen,
+  FeedbackItem,
+  FeedbackList,
   Board,
   Commendation,
   Rating,
@@ -338,6 +341,17 @@ export const api = {
       `/api/events/${eventId}/placements/publish/`,
       { method: 'POST' },
     ),
+  feedback: (eventId: number, all = false) =>
+    request<FeedbackList>(`/api/events/${eventId}/feedback/${all ? '?status=all' : ''}`),
+  handleFeedback: (eventId: number, id: number, status: 'new' | 'handled' | 'dismissed', note = '') =>
+    request<FeedbackItem>(`/api/events/${eventId}/feedback/${id}/handle/`, { method: 'POST', body: { status, note } }),
+  aiSettings: (eventId: number) => request<AISettings>(`/api/events/${eventId}/ai/`),
+  saveAiSettings: (eventId: number, body: { provider: string; model: string; base_url: string }) =>
+    request<AISettings>(`/api/events/${eventId}/ai/`, { method: 'PUT', body }),
+  testAi: (eventId: number) =>
+    request<{ ok: boolean; model?: string; ms?: number; message?: string }>(`/api/events/${eventId}/ai/test/`, {
+      method: 'POST',
+    }),
   leaderGrid: (eventId: number) => request<LeaderGrid>(`/api/events/${eventId}/leader-grid/`),
   board: (shiftId: number) => request<Board>(`/api/shifts/${shiftId}/board/`),
   live: (eventId: number, shiftId?: number) =>

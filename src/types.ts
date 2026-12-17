@@ -753,3 +753,45 @@ export interface PlacementsUnpublished {
   people: number
   last_published_at: string | null
 }
+
+export interface FeedbackItem {
+  id: number
+  created_at: string
+  status: 'new' | 'handled' | 'dismissed'
+  message: string
+  volunteer: { id: number; name: string }
+  shift: { id: number; title: string; date: string }
+  oppgave: string | null
+  ai: {
+    status: 'pending' | 'done' | 'failed' | 'off'
+    category: string
+    urgency: string
+    summary: string
+    suggestion: string
+    wished_oppgave: string
+  }
+  handled_note: string
+}
+
+export interface FeedbackList {
+  items: FeedbackItem[]
+  open: number
+}
+
+export interface AIProviderInfo {
+  key: string
+  label: string
+  default_model: string
+  needs_base_url: boolean
+  configured: boolean
+  api_key_variable: string
+}
+
+export interface AISettings {
+  provider: string
+  model: string
+  base_url: string
+  providers: AIProviderInfo[]
+  tasks: { name: string; title: string; description: string; data_sent: string[] }[]
+  usage_30_days: Record<string, { runs: number; failed: number; input_tokens: number; output_tokens: number }>
+}
