@@ -25,8 +25,8 @@ export default function Innsjekk() {
   const [checkins, setCheckins] = useState(0)
 
   useEffect(() => {
-    if (canSeeInnsjekk) api.users().then(setUsers).catch(() => {})
-  }, [canSeeInnsjekk])
+    if (canSeeInnsjekk) api.users(selectedEvent?.is_rehearsal).then(setUsers).catch(() => {})
+  }, [canSeeInnsjekk, selectedEvent?.is_rehearsal])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
   if (!canSeeInnsjekk) return <Navigate to="/planlegging" replace />

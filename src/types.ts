@@ -49,6 +49,8 @@ export interface Event {
   description: string
   date: string | null
   is_active: boolean
+  // An øvelse: a practice event with invented volunteers. Never active, nothing is sent from it.
+  is_rehearsal: boolean
   signup_opens_at: string | null
   signup_closes_at: string | null
   signups_open: boolean
@@ -709,6 +711,13 @@ export interface DoorScreen {
 export interface DoorScreenFeed extends DoorCodeReply {
   event: { title: string }
   screen_expires_at: string
+}
+
+// What publishing an øvelse showed instead of sending: each invented person's message and «Min plan» link.
+export interface PracticeLink {
+  name: string
+  link: string | null
+  lines: string[]
 }
 
 // What «Publiser» would tell people now, since the plan was last published.
