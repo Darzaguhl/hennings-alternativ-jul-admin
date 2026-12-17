@@ -7,6 +7,7 @@ import ColourDot from '../components/ColourDot'
 import PrintSheet from '../components/PrintSheet'
 import StrainBadges from '../components/StrainBadges'
 import SuggestionPanel from '../components/SuggestionPanel'
+import PublishBar from '../components/PublishBar'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
@@ -257,6 +258,10 @@ export default function Planlegging() {
   return (
     <div>
       <PageHeader title="Planlegging" subtitle="Plasser de påmeldte i oppgaver, vakt for vakt" />
+
+      {(isAdmin || role === 'checkin_staff') && selectedEvent && (
+        <PublishBar eventId={selectedEvent.id} version={progress} onPublished={loadProgress} />
+      )}
 
       {shifts === null ? (
         !error && <p className="text-ink-600">Laster …</p>
