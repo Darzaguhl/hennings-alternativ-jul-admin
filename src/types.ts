@@ -827,3 +827,23 @@ export interface Todo {
   vakter: TodoVakt[]
   scope: 'all' | 'own'
 }
+
+export interface ReadyItem {
+  key: 'active' | 'vakter' | 'staffing' | 'leaders' | 'placed' | 'published' | 'email' | 'signup' | 'coordinator' | 'door' | 'ai'
+  status: 'ok' | 'todo' | 'info' | 'warn'
+  required: boolean
+  count?: number
+  without_oppgaver?: number
+  unplaced?: number
+  people?: number
+  any_placed?: boolean
+  has_key?: boolean
+  test_sender?: boolean
+}
+
+export interface Ready {
+  items: ReadyItem[]
+  required_total: number
+  required_done: number
+  over: boolean
+}
