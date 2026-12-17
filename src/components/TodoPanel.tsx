@@ -20,6 +20,11 @@ const ITEM: Record<TodoItem['key'], (i: TodoItem) => { text: string; to: string;
     to: vaktLink(i.vakt),
     action: 'Planlegg',
   }),
+  work_late: (i) => ({
+    text: `${plural(i.count, 'arbeidspakke er', 'arbeidspakker er')} forsinket`,
+    to: '/arbeidspakker?status=late',
+    action: 'Se',
+  }),
   feedback: (i) => ({
     text: `${plural(i.count, 'tilbakemelding', 'tilbakemeldinger')} fra frivillige å lese${i.severity === 'urgent' ? ' (noe haster)' : ''}`,
     to: '/planlegging',
@@ -41,6 +46,11 @@ const ITEM: Record<TodoItem['key'], (i: TodoItem) => { text: string; to: string;
     to: vaktLink(i.vakt),
     action: 'Publiser',
   }),
+  work_unowned: (i) => ({
+    text: `${plural(i.count, 'arbeidspakke mangler', 'arbeidspakker mangler')} ansvarlig`,
+    to: '/arbeidspakker?status=unowned',
+    action: 'Sett ansvarlig',
+  }),
   no_leader: (i) => ({
     text: `${plural(i.count, 'oppgave mangler', 'oppgaver mangler')} leder`,
     to: '/ledere',
@@ -56,6 +66,11 @@ function VaktRow({ vakt }: { vakt: TodoVakt }) {
     vakt.unplaced > 0 && <Badge key="unplaced" tone="warning">{vakt.unplaced} ikke plassert</Badge>,
     vakt.unpublished > 0 && <Badge key="unpublished" tone="neutral">{vakt.unpublished} ikke publisert</Badge>,
     vakt.no_leader > 0 && <Badge key="leader" tone="neutral">{vakt.no_leader} uten leder</Badge>,
+    vakt.work_open > 0 && (
+      <Badge key="work" tone="neutral">
+        {plural(vakt.work_open, 'åpen arbeidspakke', 'åpne arbeidspakker')}
+      </Badge>
+    ),
   ].filter(Boolean)
   return (
     <Link

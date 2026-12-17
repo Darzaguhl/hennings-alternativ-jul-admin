@@ -763,7 +763,7 @@ export interface AISettings {
 }
 
 export interface TodoItem {
-  key: 'help' | 'short_critical' | 'feedback' | 'unplaced' | 'short' | 'unpublished' | 'no_leader'
+  key: 'help' | 'short_critical' | 'work_late' | 'feedback' | 'unplaced' | 'short' | 'unpublished' | 'no_leader' | 'work_unowned'
   count: number
   severity: 'urgent' | 'normal'
   /** The first vakt it is about, to open it directly. */
@@ -786,6 +786,9 @@ export interface TodoVakt {
   unpublished: number
   no_leader: number
   open_help: number
+  /** Arbeidspakker that run over this vakt (the ones the viewer may read), and how many are not done. */
+  work_open: number
+  work_total: number
 }
 
 export interface Todo {
@@ -795,7 +798,7 @@ export interface Todo {
 }
 
 export interface ReadyItem {
-  key: 'active' | 'vakter' | 'staffing' | 'leaders' | 'placed' | 'published' | 'email' | 'signup' | 'coordinator' | 'door' | 'ai'
+  key: 'active' | 'vakter' | 'staffing' | 'leaders' | 'placed' | 'published' | 'email' | 'signup' | 'work' | 'coordinator' | 'door' | 'ai'
   status: 'ok' | 'todo' | 'info' | 'warn'
   required: boolean
   count?: number

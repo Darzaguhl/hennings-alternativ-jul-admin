@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { LeaderGrid, Shift, Skill, WorkPackage } from '../types'
@@ -12,6 +13,7 @@ type Filter = 'all' | 'open' | 'in_progress' | 'done' | 'late' | 'unowned'
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
 const byTime = (a: Shift, b: Shift) => `${a.date} ${a.start_time}`.localeCompare(`${b.date} ${b.start_time}`)
 const NO_AREA = 'Uten overområde'
+const FILTERS: Filter[] = ['all', 'open', 'in_progress', 'done', 'late', 'unowned']
 
 const matches = (pkg: WorkPackage, filter: Filter) =>
   filter === 'all' ||
@@ -32,8 +34,10 @@ export default function Arbeidspakker() {
   const [skills, setSkills] = useState<Skill[]>([])
   const [grid, setGrid] = useState<LeaderGrid | null>(null)
   const [error, setError] = useState('')
-  const [shiftFilter, setShiftFilter] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
+  // «?status=late» and «?vakt=ID» open the page already filtered (the links on Oversikt).
+  const [params] = useSearchParams()
+  const [shiftFilter, setShiftFilter] = useState(params.get('vakt') ?? '')
+  const [filter, setFilter] = useState<Filter>(FILTERS.find((f) => f === params.get('status')) ?? 'all')
   const [search, setSearch] = useState('')
   const [form, setForm] = useState<{ pkg: WorkPackage | null } | null>(null)
   const [copyFrom, setCopyFrom] = useState('')
@@ -51,11 +55,14 @@ export default function Arbeidspakker() {
       .catch((err) => setError(message(err, 'Kunne ikke laste arbeidspakkene.')))
   }, [eventId])
 
+  // A different event starts with no vakt chosen; the first load keeps what the link asked for.
+  const loadedFor = useRef<number | undefined>(undefined)
   useEffect(() => {
     setPackages(null)
-    setShiftFilter('')
+    if (loadedFor.current !== undefined && loadedFor.current !== eventId) setShiftFilter('')
+    loadedFor.current = eventId
     load()
-  }, [load])
+  }, [load, eventId])
 
   // Which oppgaver a leader may make packages for: the ones they lead somewhere. Staff: any, and the whole vakt.
   const allowedSkills = useMemo(() => {
