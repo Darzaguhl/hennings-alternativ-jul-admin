@@ -884,3 +884,57 @@ export interface WorkPackageInput {
   /** On create only: one title per task. */
   tasks?: string[]
 }
+
+// MatServ: refills of food while it is served (see backend api/matserv.py).
+export type MatRole = 'serving' | 'kitchen' | 'runner'
+export type MatStatus = 'ordered' | 'ready' | 'delivered' | 'cancelled'
+
+export interface MatLayout {
+  kitchens: { id: number | string; name: string }[]
+  dishes: { id: number | string; name: string; kitchen: number | string }[]
+  stations: { id: number | string; name: string; dishes: (number | string)[] }[]
+}
+
+export interface MatOrder {
+  id: number
+  dish: string
+  dish_id: number
+  station: string
+  station_id: number
+  kitchen: string
+  kitchen_id: number
+  status: MatStatus
+  urgent: boolean
+  created_at: string
+  ready_at: string | null
+  delivered_at: string | null
+  waiting_seconds: number
+}
+
+export interface MatScreenInfo {
+  id: number
+  role: MatRole
+  label: string
+  title: string
+  created_at: string
+  expires_at: string
+  last_seen_at: string | null
+}
+
+export interface MatOverview {
+  layout: MatLayout
+  open: MatOrder[]
+  delivered: MatOrder[]
+  screens: MatScreenInfo[]
+}
+
+// What a tablet is shown, by role.
+export interface MatFeed {
+  role: MatRole
+  event: { title: string }
+  name: string
+  screen_expires_at: string
+  dishes?: { id: number; name: string; order: { id: number; status: MatStatus; urgent: boolean; waiting_seconds: number } | null }[]
+  orders?: MatOrder[]
+  coming?: number
+}

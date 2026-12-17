@@ -73,11 +73,19 @@ const SECTIONS: SectionDef[] = [
   },
   {
     key: 'mat',
-    label: 'Mat & lager',
+    label: 'Varebeholdning',
     tabs: [
       { path: '/matplan', label: 'Matplan', show: admin },
       { path: '/givere', label: 'Givere', show: admin },
       { path: '/lager', label: 'Lager', show: admin },
+    ],
+  },
+  {
+    key: 'matserv',
+    label: 'MatServ',
+    tabs: [
+      { path: '/matserv', label: 'Nå', show: checkin },
+      { path: '/matserv/oppsett', label: 'Oppsett', show: admin },
     ],
   },
   {
