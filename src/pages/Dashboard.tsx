@@ -4,6 +4,7 @@ import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Toolt
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { EventMetrics, OppgaveSlot, Shift } from '../types'
+import ReadyPanel from '../components/ReadyPanel'
 import TodoPanel from '../components/TodoPanel'
 import { Badge, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
 import { displayToIsoDate, isoToDisplayDate } from '../utils/dates'
@@ -105,6 +106,8 @@ export default function Dashboard() {
       <PageHeader title="Oversikt" subtitle={selectedEvent.title} />
 
       <TodoPanel eventId={selectedEvent.id} />
+
+      <ReadyPanel eventId={selectedEvent.id} />
 
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
