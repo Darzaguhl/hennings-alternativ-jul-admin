@@ -23,7 +23,6 @@ import type {
   StandingLevel,
   StandingOverrideLevel,
   Event,
-  EventMetrics,
   Invite,
   InventoryCategory,
   InventoryItem,
@@ -276,7 +275,6 @@ export const api = {
     }),
 
   events: () => request<Event[]>('/api/events/'),
-  event: (id: number) => request<Event>(`/api/events/${id}/`),
   createEvent: (data: Partial<Event>) => request<Event>('/api/events/', { method: 'POST', body: data }),
   updateEvent: (id: number, data: Partial<Event>) =>
     request<Event>(`/api/events/${id}/`, { method: 'PATCH', body: data }),
@@ -489,8 +487,6 @@ export const api = {
       body: { user_id: userId, date, shift_id: shiftId },
     }),
 
-  metrics: (eventId: number, date?: string) =>
-    request<EventMetrics>(`/api/events/${eventId}/metrics/`, { params: { date } }),
 
   oppgaveHistory: () => request<OppgaveHistoryEntry[]>('/api/metrics/oppgave-history/'),
 }
