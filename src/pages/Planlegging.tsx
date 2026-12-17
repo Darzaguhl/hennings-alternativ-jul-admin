@@ -5,6 +5,7 @@ import { api, ApiError } from '../api/client'
 import type { Board, BoardPerson, BoardSlot, Shift, Suggestion, VaktProgress } from '../types'
 import ColourDot from '../components/ColourDot'
 import PrintSheet from '../components/PrintSheet'
+import NameTags from '../components/NameTags'
 import StrainBadges from '../components/StrainBadges'
 import SuggestionPanel from '../components/SuggestionPanel'
 import FeedbackQueue from '../components/FeedbackQueue'
@@ -29,6 +30,17 @@ const defaultShift = (shifts: Shift[]) => {
 }
 
 // Where each person goes on each vakt, decided before they arrive.
+// Print the list or the name tags: which one is set on <body> for the print stylesheet (index.css) and cleared after.
+const printWhat = (what: 'list' | 'tags') => {
+  document.body.dataset.print = what
+  const clear = () => {
+    delete document.body.dataset.print
+    window.removeEventListener('afterprint', clear)
+  }
+  window.addEventListener('afterprint', clear)
+  window.print()
+}
+
 export default function Planlegging() {
   const { selectedEvent } = useEvents()
   const role = selectedEvent?.viewer_role
@@ -303,8 +315,11 @@ export default function Planlegging() {
                   Foreslå plassering
                 </Button>
               )}
-              <Button variant="secondary" onClick={() => window.print()} className="!py-1.5 !text-xs">
+              <Button variant="secondary" onClick={() => printWhat('list')} className="!py-1.5 !text-xs">
                 Skriv ut
+              </Button>
+              <Button variant="secondary" onClick={() => printWhat('tags')} className="!py-1.5 !text-xs">
+                Skriv ut navnelapper
               </Button>
             </div>
           </div>
@@ -320,6 +335,7 @@ export default function Planlegging() {
           )}
 
           <PrintSheet board={board} />
+          <NameTags board={board} />
 
           {board.slots.length === 0 && (
             <Card className="mb-4">

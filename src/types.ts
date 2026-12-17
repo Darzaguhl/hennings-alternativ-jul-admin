@@ -528,6 +528,9 @@ export interface BoardPerson {
   in_a_row: number
   clashes: string[]
   name: string
+  // As much of the last name as it takes to tell people with the same first name apart, worked out across the whole
+  // event: for name tags and printed lists.
+  short_name: string
   wishes: string[]
   flexible: boolean
   experience_notes: string
