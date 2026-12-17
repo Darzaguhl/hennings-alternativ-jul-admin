@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Priority, Skill } from '../types'
 import ColourDot from './ColourDot'
-import { Button, Card, ErrorText, Input, Label, Select } from './ui'
+import { Badge, Button, Card, ErrorText, Input, Label, Select } from './ui'
 import { TAG_COLOURS } from '../utils/tagColours'
 import { PRIORITY_LABEL, PRIORITY_ORDER } from '../utils/staffing'
 
@@ -240,11 +240,78 @@ export default function OppgaveCatalogue() {
                   </div>
                 </div>
               )}
+              {renaming?.id !== skill.id && (
+                <InstructionEditor
+                  skill={skill}
+                  onSaved={(updated) => setSkills((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))}
+                />
+              )}
             </Card>
           ))}
           {skills.length === 0 && <p className="text-ink-600">Ingen oppgaver er lagt til ennå.</p>}
         </div>
       )}
     </div>
+  )
+}
+
+const INSTRUCTION_MAX = 2000
+
+// What a volunteer placed on this oppgave should know and do. It shows on «Min plan» once they have been told they
+// are placed. Anyone with their link can read it, so no phone numbers or other personal details.
+function InstructionEditor({ skill, onSaved }: { skill: Skill; onSaved: (skill: Skill) => void }) {
+  const [text, setText] = useState(skill.instructions)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const changed = text !== skill.instructions
+
+  const save = async () => {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const updated = await api.updateSkill(skill.id, { instructions: text.trim() })
+      onSaved(updated)
+      setText(updated.instructions)
+      setMessage('Lagret.')
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message || 'Kunne ikke lagre.' : 'Kunne ikke lagre.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <details className="mt-3 border-t border-cream-200 pt-3">
+      <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink-700">
+        Instruks til de frivillige
+        {skill.instructions ? <Badge tone="success">skrevet</Badge> : <Badge tone="neutral">ikke skrevet</Badge>}
+      </summary>
+      <div className="mt-2">
+        <textarea
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setMessage('')
+          }}
+          rows={5}
+          maxLength={INSTRUCTION_MAX}
+          aria-label={`Instruks for ${skill.name}`}
+          placeholder="Hva skal de gjøre, hvor møter de opp, hva må de ta med? Ingen telefonnumre eller personopplysninger."
+          className="w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Button onClick={save} disabled={busy || !changed} className="!px-3 !py-1.5 !text-xs">
+            {busy ? 'Lagrer …' : 'Lagre instruks'}
+          </Button>
+          <span className="text-xs text-ink-400">
+            {text.length} av {INSTRUCTION_MAX} tegn. De ser dette på «Min plan» etter at de er satt opp.
+          </span>
+          {message && <span className="text-sm text-green-800">{message}</span>}
+        </div>
+        <ErrorText>{error}</ErrorText>
+      </div>
+    </details>
   )
 }
