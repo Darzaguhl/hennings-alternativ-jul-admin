@@ -85,8 +85,7 @@ const SECTIONS: SectionDef[] = [
     tabs: [
       { path: '/arrangement', label: 'Arrangement', show: admin },
       { path: '/vakter', label: 'Vakter', show: everyone },
-      { path: '/oppgaver', label: 'Oppgaver', show: admin },
-      { path: '/bemanning', label: 'Bemanning', show: pool },
+      { path: '/oppgaver', label: 'Oppgaver', show: pool },
       { path: '/roller', label: 'Roller', show: admin },
     ],
   },

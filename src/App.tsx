@@ -9,7 +9,6 @@ import Roller from './pages/Roller'
 import Innsjekk from './pages/Innsjekk'
 import Live from './pages/Live'
 import Ledere from './pages/Ledere'
-import Bemanning from './pages/Bemanning'
 import Planlegging from './pages/Planlegging'
 import Arrangement from './pages/Arrangement'
 import Frivillige from './pages/Frivillige'
@@ -42,7 +41,8 @@ export default function App() {
               <Route path="innsjekk" element={<Innsjekk />} />
               <Route path="planlegging" element={<Planlegging />} />
               <Route path="ledere" element={<Ledere />} />
-              <Route path="bemanning" element={<Bemanning />} />
+              {/* Bemanning became a section of Oppgaver. */}
+              <Route path="bemanning" element={<Navigate to="/oppgaver" replace />} />
               <Route path="live" element={<Live />} />
               <Route path="roller" element={<Roller />} />
               <Route path="arrangement" element={<Arrangement />} />

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Priority, Profile, Staffing, StaffingStandard } from '../types'
-import ColourDot from '../components/ColourDot'
-import { Badge, Button, Card, ErrorText, PageHeader, Select } from '../components/ui'
+import ColourDot from './ColourDot'
+import { Badge, Button, Card, ErrorText, Select } from './ui'
 import { PRIORITY_LABEL, PRIORITY_ORDER, PROFILE_LABEL, priorityTone } from '../utils/staffing'
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
@@ -24,7 +24,7 @@ const number = (text: string) => Math.max(0, Math.floor(Number(text) || 0))
 // What each oppgave needs on a vakt that is Lav, Middels or Høy: the fewest people it can
 // still function on, the number wanted, and how much the vakt depends on it. A vakt gets
 // its profile under Vakter.
-export default function Bemanning() {
+export default function StaffingProfiles() {
   const { selectedEvent } = useEvents()
   const eventId = selectedEvent?.id
   const [data, setData] = useState<Staffing | null>(null)
@@ -113,7 +113,6 @@ export default function Bemanning() {
 
   return (
     <div>
-      <PageHeader title="Bemanning" subtitle="Hvor mange hver oppgave trenger, etter hvor travel vakten er" />
       <ErrorText>{error}</ErrorText>
 
       <Card className="mb-6">
@@ -125,7 +124,7 @@ export default function Bemanning() {
         <p className="mt-2 text-sm text-ink-600">
           <strong>Prioritet</strong> sier hva som kan stå igjen på minimum og hva som må dekkes først. En vakt som mangler
           folk i en kritisk oppgave vises som «mangler kritisk». Lar du prioriteten stå på «Som oppgaven», brukes den
-          som er satt under Oppgaver. Et tall satt for en enkelt vakt (under Planlegging, «Endre antall») går foran minimum her.
+          som er satt i listen over oppgaver under. Et tall satt for en enkelt vakt (under Planlegging, «Endre antall») går foran minimum her.
         </p>
       </Card>
 
