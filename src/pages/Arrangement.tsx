@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Event } from '../types'
+import AISettings from '../components/AISettings'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
 
@@ -327,6 +328,8 @@ export default function Arrangement() {
           {selectedEvent.station_checkin ? 'Slå av' : 'Slå på'}
         </Button>
       </Card>
+
+      {hasAdminAccess(selectedEvent.viewer_role) && <AISettings eventId={selectedEvent.id} />}
 
       <Card className="mb-8 max-w-lg">
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Hvem ser vurderinger</h2>

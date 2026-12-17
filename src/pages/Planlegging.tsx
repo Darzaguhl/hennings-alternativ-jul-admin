@@ -7,6 +7,7 @@ import ColourDot from '../components/ColourDot'
 import PrintSheet from '../components/PrintSheet'
 import StrainBadges from '../components/StrainBadges'
 import SuggestionPanel from '../components/SuggestionPanel'
+import FeedbackQueue from '../components/FeedbackQueue'
 import PublishBar from '../components/PublishBar'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select } from '../components/ui'
@@ -262,6 +263,7 @@ export default function Planlegging() {
       {(isAdmin || role === 'checkin_staff') && selectedEvent && (
         <PublishBar eventId={selectedEvent.id} version={progress} onPublished={loadProgress} />
       )}
+      {canPlan && selectedEvent && <FeedbackQueue eventId={selectedEvent.id} version={progress} />}
 
       {shifts === null ? (
         !error && <p className="text-ink-600">Laster …</p>
