@@ -5,7 +5,7 @@
 // MM/DD/YYYY regardless. Plain text inputs using these helpers to
 // display/parse DD.MM.ÅÅÅÅ sidestep that, at the cost of the native
 // calendar/scroll widgets. Shared across pages that need a date field
-// (Vakter, Oversikt) so the parsing rules can't drift between them.
+// so the parsing rules can't drift between them.
 export const isoToDisplayDate = (iso: string) => {
   if (!iso) return ''
   const [y, m, d] = iso.split('-')

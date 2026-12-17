@@ -195,16 +195,6 @@ export interface InvitePreview {
   is_usable: boolean
 }
 
-export interface ShiftSignup {
-  id: number
-  shift: Shift
-  oppgave_slot: OppgaveSlot
-  user: User
-  has_relevant_experience: boolean | null
-  experience_notes: string
-  created_at: string
-}
-
 export interface Assignment {
   id: number
   shift: Shift
@@ -241,30 +231,6 @@ export interface ArrivalVakt {
   expected: number
   arrived: number
   missing: { user: number; email: string; name: string; oppgaver: string[] }[]
-}
-
-export interface ShiftMetric {
-  id: number
-  title: string
-  criticality: Criticality
-  profile: Profile
-  capacity: number | null
-  signup_count: number
-  assigned_count: number
-  is_full: boolean
-  // The sum of the oppgaver's minimums, and how the vakt stands against them counting those placed.
-  minimum: number
-  level: VaktStanding['level']
-  short: number
-  short_critical: number
-}
-
-export interface EventMetrics {
-  date: string
-  checked_in: number
-  assigned: number
-  in_pool: number
-  shifts: ShiftMetric[]
 }
 
 export interface OppgaveHistoryYear {

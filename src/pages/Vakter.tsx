@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useEvents } from '../context/EventContext'
+import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api/client'
-import type { Criticality, OppgaveSlot, Profile, Shift, ShiftConflict, Skill, User } from '../types'
+import type { Criticality, OppgaveSlot, Profile, Shift, ShiftConflict, Skill } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 import SignupRules from '../components/SignupRules'
-import SlotLeaders from '../components/SlotLeaders'
 import { displayName } from '../utils/names'
 import { displayToIsoDate, isoToDisplayDate } from '../utils/dates'
 import { PROFILE_LABEL } from '../utils/staffing'
@@ -87,7 +87,6 @@ const isValidDisplayTime = (display: string) => {
 export default function Vakter() {
   const { selectedEvent } = useEvents()
   const [shifts, setShifts] = useState<Shift[]>([])
-  const [users, setUsers] = useState<User[]>([])
   const [conflicts, setConflicts] = useState<ShiftConflict[]>([])
   const [skills, setSkills] = useState<Skill[]>([])
   const [loading, setLoading] = useState(true)
@@ -101,9 +100,7 @@ export default function Vakter() {
   const [slots, setSlots] = useState<OppgaveSlot[]>([])
   const [slotsLoading, setSlotsLoading] = useState(false)
   const [newSlotSkill, setNewSlotSkill] = useState('')
-  // Which oppgave's leader picker is open, and every oppgave on the event so
-  // the list can show who leads what.
-  const [leadersOpenFor, setLeadersOpenFor] = useState<number | null>(null)
+  // Every oppgave on the event, so the list can show who leads what.
   const [eventSlots, setEventSlots] = useState<OppgaveSlot[]>([])
   const [newSlotCapacity, setNewSlotCapacity] = useState('')
   const [slotSaving, setSlotSaving] = useState(false)
@@ -134,15 +131,13 @@ export default function Vakter() {
     const eventId = selectedEvent.id
     Promise.all([
       api.shifts(selectedEvent.id),
-      isAdmin ? api.users() : Promise.resolve([]),
       api.shiftConflicts(selectedEvent.id).catch(() => []),
       api.skills(),
       api.oppgaveSlots({ event: eventId }).catch(() => []),
     ])
-      .then(([s, u, c, sk, sl]) => {
+      .then(([s, c, sk, sl]) => {
         setEventSlots(sl)
         setShifts([...s].sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time)))
-        setUsers(u)
         setConflicts(c)
         setSkills(sk)
         setLoadedEventId(eventId)
@@ -214,21 +209,6 @@ export default function Vakter() {
     }
   }
 
-  const handleSetLeaders = async (slot: OppgaveSlot, leaderIds: number[]) => {
-    setSlotSaving(true)
-    setError('')
-    try {
-      const updated = await api.updateOppgaveSlot(slot.id, { leader_ids: leaderIds })
-      const replace = (list: OppgaveSlot[]) => list.map((s) => (s.id === slot.id ? updated : s))
-      setSlots(replace)
-      setEventSlots(replace)
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Kunne ikke lagre lederne.')
-    } finally {
-      setSlotSaving(false)
-    }
-  }
-
   const handleAddConflict = async () => {
     if (!selectedEvent || !newConflictA || !newConflictB || newConflictA === newConflictB) return
     setConflictSaving(true)
@@ -258,7 +238,6 @@ export default function Vakter() {
   const openCreate = () => {
     setForm(emptyForm)
     setSlots([])
-    setLeadersOpenFor(null)
     setDateText('')
     setEditingSlotId(null)
     setEditingId('new')
@@ -269,7 +248,6 @@ export default function Vakter() {
     setEditingId(shift.id)
     setNewSlotSkill('')
     setNewSlotCapacity('')
-    setLeadersOpenFor(null)
     setDateText(isoToDisplayDate(shift.date))
     setEditingSlotId(null)
     loadSlots(shift.id)
@@ -656,23 +634,11 @@ export default function Vakter() {
                                 <p className="text-xs text-ink-600">
                                   {slot.leaders.length ? `Ledere: ${slot.leaders.map(displayName).join(', ')}` : 'Ingen leder'}
                                 </p>
-                                <button
-                                  type="button"
-                                  className="flex-shrink-0 text-xs font-semibold text-green-800 underline"
-                                  aria-expanded={leadersOpenFor === slot.id}
-                                  onClick={() => setLeadersOpenFor(leadersOpenFor === slot.id ? null : slot.id)}
-                                >
-                                  {leadersOpenFor === slot.id ? 'Ferdig' : 'Velg ledere'}
-                                </button>
+                                {/* Leaders are set in one place only: the grid under Ledere. */}
+                                <Link to="/ledere" className="flex-shrink-0 text-xs font-semibold text-green-800 underline">
+                                  Endre under Ledere
+                                </Link>
                               </div>
-                              {leadersOpenFor === slot.id && (
-                                <SlotLeaders
-                                  leaders={slot.leaders}
-                                  users={users}
-                                  busy={slotSaving}
-                                  onChange={(ids) => handleSetLeaders(slot, ids)}
-                                />
-                              )}
                             </div>
                           ))}
                         </div>

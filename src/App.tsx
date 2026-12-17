@@ -44,18 +44,12 @@ export default function App() {
               <Route path="ledere" element={<Ledere />} />
               <Route path="bemanning" element={<Bemanning />} />
               <Route path="live" element={<Live />} />
-              {/* The pool became the planning board. */}
-              <Route path="pool" element={<Navigate to="/planlegging" replace />} />
               <Route path="roller" element={<Roller />} />
               <Route path="arrangement" element={<Arrangement />} />
               <Route path="historikk" element={<Historikk />} />
               <Route path="oppgaver" element={<Oppgaver />} />
               <Route path="lager" element={<Lager />} />
               <Route path="team" element={<Team />} />
-              {/* Old addresses of pages that were merged into others. */}
-              <Route path="fremhevinger" element={<Navigate to="/team" replace />} />
-              <Route path="vurderinger" element={<Navigate to="/team" replace />} />
-              <Route path="standing" element={<Navigate to="/frivillige" replace />} />
               <Route path="oppmote" element={<Oppmote />} />
               <Route path="givere" element={<Givere />} />
               <Route path="matplan" element={<Matplan />} />
