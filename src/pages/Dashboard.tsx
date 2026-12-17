@@ -4,6 +4,7 @@ import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Toolt
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { EventMetrics, OppgaveSlot, Shift } from '../types'
+import LiveStrip from '../components/LiveStrip'
 import ReadyPanel from '../components/ReadyPanel'
 import TodoPanel from '../components/TodoPanel'
 import { Badge, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
@@ -104,6 +105,8 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader title="Oversikt" subtitle={selectedEvent.title} />
+
+      <LiveStrip eventId={selectedEvent.id} />
 
       <TodoPanel eventId={selectedEvent.id} />
 
