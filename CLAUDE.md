@@ -94,8 +94,10 @@ src/
 
 - **All API access goes through `api.*` in `src/api/client.ts`**, not ad
   hoc `fetch`. Its `request()` wrapper attaches the bearer token, and on a
-  401 calls `refreshAccessToken()` (deduped via a shared in-flight promise
-  so concurrent 401s don't each fire their own refresh) and retries once.
+  401 calls `refreshAccessToken()` (one at a time: a shared in-flight promise,
+  plus a browser lock across tabs) and retries once. The server replaces the
+  refresh token every time, so both tokens must be saved. Only a refused
+  renewal signs the person out; a network or server error throws instead.
   Add new endpoints as a new `api.*` method there, following the existing
   ones' shape, rather than calling `fetch` directly from a page/component.
 - **Provider nesting matters**: `EventProvider` is mounted *inside*

@@ -118,25 +118,41 @@ const extractErrorMessage = (body: unknown): string => {
 
 let refreshPromise: Promise<string | null> | null = null
 
-const refreshAccessToken = async (): Promise<string | null> => {
+// Renews the access token. Returns null only when the session is over (nothing to renew with, or the server
+// refused it); a network or server problem throws instead, so it never signs anyone out. The server gives a
+// new refresh token every time and refuses the old one, so both have to be saved.
+const renewTokens = async (failedAccess: string | null): Promise<string | null> => {
+  // Another request or tab may have renewed while this one was waiting.
+  const renewedElsewhere = () => {
+    const access = tokenStore.getAccess()
+    return access && access !== failedAccess ? access : null
+  }
+  if (renewedElsewhere()) return renewedElsewhere()
   const refresh = tokenStore.getRefresh()
   if (!refresh) return null
+  const res = await fetch(`${API_BASE_URL}/api/token/refresh/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh }),
+  })
+  if (res.status === 401) return renewedElsewhere()
+  if (!res.ok) throw new ApiError(res.status, null, 'Fikk ikke kontakt med serveren. Prøv igjen.')
+  const data = (await res.json()) as { access: string; refresh?: string }
+  // Signed out (or in as someone else) while we waited: don't bring the old session back.
+  if (tokenStore.getRefresh() !== refresh) return tokenStore.getAccess()
+  tokenStore.set(data.access, data.refresh ?? refresh)
+  return data.access
+}
+
+// One renewal at a time: shared between requests in this tab, and locked across tabs where the browser can.
+const refreshAccessToken = (failedAccess: string | null): Promise<string | null> => {
   if (!refreshPromise) {
-    refreshPromise = fetch(`${API_BASE_URL}/api/token/refresh/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh }),
+    const renew = () => renewTokens(failedAccess)
+    refreshPromise = (
+      navigator.locks ? Promise.resolve(navigator.locks.request('haj-admin-token', renew)) : renew()
+    ).finally(() => {
+      refreshPromise = null
     })
-      .then(async (res) => {
-        if (!res.ok) return null
-        const data = (await res.json()) as { access: string }
-        tokenStore.setAccess(data.access)
-        return data.access
-      })
-      .catch(() => null)
-      .finally(() => {
-        refreshPromise = null
-      })
   }
   return refreshPromise
 }
@@ -173,7 +189,7 @@ async function request<T>(path: string, options: RequestOptions = {}, retry = tr
   })
 
   if (res.status === 401 && retry) {
-    const newAccess = await refreshAccessToken()
+    const newAccess = await refreshAccessToken(access)
     if (newAccess) return request<T>(path, options, false)
     tokenStore.clear()
     onSessionExpired?.()
