@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MatFeed, MatOrder } from '../types'
+import { fetchWithin } from '../utils/fetchWithin'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string
+// A tablet must notice a dead connection quickly and try again.
+const WAIT_MS = 15_000
 const POLL_MS = 4000
 // While there are orders nobody has answered, the kitchen's tablet repeats its sound this often.
 const REMIND_MS = 2 * 60 * 1000
@@ -30,7 +33,7 @@ export default function MatSkjerm() {
 
   const call = useCallback(
     async (path: string, body?: unknown) => {
-      const response = await fetch(`${API_BASE_URL}/api/matserv/screen/${path}`, {
+      const response = await fetchWithin(WAIT_MS, `${API_BASE_URL}/api/matserv/screen/${path}`, {
         method: body === undefined && !path.includes('orders/') && path !== 'order/' ? 'GET' : 'POST',
         headers: { Authorization: `MatScreen ${token}`, 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -192,6 +195,11 @@ export default function MatSkjerm() {
         </>
       )}
       {state === 'loading' && !feed && <p className="mt-10 text-center text-lg text-ink-600">Henter …</p>}
+      {state === 'offline' && !feed && (
+        <p role="alert" className="mt-10 text-center text-lg text-red-700">
+          Får ikke kontakt med serveren. Sjekk nettet. Prøver igjen …
+        </p>
+      )}
     </div>
   )
 }

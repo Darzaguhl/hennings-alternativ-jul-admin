@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import type { DoorScreenFeed } from '../types'
+import { fetchWithin } from '../utils/fetchWithin'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string
+// A tablet must notice a dead connection quickly and try again.
+const WAIT_MS = 15_000
 
 // The screen at the entrance. Opened from a secret link (…/skjerm#<token>) that can show the
 // check-in code and nothing else: nobody is signed in here, so a tablet left on a wall gives no
@@ -26,7 +29,7 @@ export default function Skjerm() {
 
     const load = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/door-screen/`, {
+        const response = await fetchWithin(WAIT_MS, `${API_BASE_URL}/api/door-screen/`, {
           headers: { Authorization: `DoorScreen ${token}` },
           cache: 'no-store',
         })

@@ -92,6 +92,7 @@ src/
 
 ## Key conventions
 
+- **Every request has a time limit** (`utils/fetchWithin.ts`): a bare `fetch` can hang for minutes on bad wifi.
 - **All API access goes through `api.*` in `src/api/client.ts`**, not ad
   hoc `fetch`. Its `request()` wrapper attaches the bearer token, and on a
   401 calls `refreshAccessToken()` (one at a time: a shared in-flight promise,
