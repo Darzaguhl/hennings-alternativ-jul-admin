@@ -286,7 +286,7 @@ export default function Vakter() {
   }
 
   const handleDelete = async (shift: Shift) => {
-    if (!confirm(`Slette «${shift.title}»?`)) return
+    if (!confirm(`Slette «${shift.title}»? De som har fått beskjed om plass på vakten, får melding om at den er avlyst.`)) return
     try {
       await api.deleteShift(shift.id)
       load()
@@ -517,6 +517,9 @@ export default function Vakter() {
                   <Input type="text" placeholder="Pizza" maxLength={60} value={form.meal_note} onChange={(e) => setForm({ ...form, meal_note: e.target.value })} />
                 </div>
               </div>
+              <p className="text-xs text-ink-600">
+                Endrer du dato, tid eller matpause, får de som har fått beskjed om plass på vakten, e-post og varsel i appen.
+              </p>
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <Label>Kapasitet (maks)</Label>

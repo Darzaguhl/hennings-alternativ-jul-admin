@@ -3,6 +3,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Event } from '../types'
 import AISettings from '../components/AISettings'
+import VolunteerInfoCard from '../components/VolunteerInfoCard'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
 
@@ -289,6 +290,8 @@ export default function Arrangement() {
           </Button>
         </div>
       </Card>
+
+      <VolunteerInfoCard event={selectedEvent} onSaved={refresh} />
 
       <Card className="mb-8 max-w-lg">
         <div className="mb-3 flex items-center justify-between">
