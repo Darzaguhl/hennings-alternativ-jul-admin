@@ -57,8 +57,15 @@ import type {
   VolunteerProfile,
   X1Signup,
 } from '../types'
+import { fetchWithin } from '../utils/fetchWithin'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string
+
+// Generous, because a sleeping server takes most of a minute to wake. Uploads and imports take longer still.
+const WAIT_MS = 60_000
+const UPLOAD_WAIT_MS = 180_000
+const send = (url: string, init?: RequestInit) =>
+  fetchWithin(init?.body instanceof FormData ? UPLOAD_WAIT_MS : WAIT_MS, url, init)
 
 const ACCESS_KEY = 'haj_admin_access'
 const REFRESH_KEY = 'haj_admin_refresh'
@@ -130,7 +137,7 @@ const renewTokens = async (failedAccess: string | null): Promise<string | null> 
   if (renewedElsewhere()) return renewedElsewhere()
   const refresh = tokenStore.getRefresh()
   if (!refresh) return null
-  const res = await fetch(`${API_BASE_URL}/api/token/refresh/`, {
+  const res = await send(`${API_BASE_URL}/api/token/refresh/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refresh }),
@@ -179,7 +186,7 @@ async function request<T>(path: string, options: RequestOptions = {}, retry = tr
   // application/json' or JSON.stringify -- fetch sets the correct
   // multipart boundary itself as long as we leave Content-Type unset.
   const isFormData = options.body instanceof FormData
-  const res = await fetch(buildUrl(path, options.params), {
+  const res = await send(buildUrl(path, options.params), {
     method: options.method ?? 'GET',
     headers: {
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
@@ -208,7 +215,7 @@ export const api = {
   // an expired session — bypass request()'s refresh-then-hard-redirect logic
   // so the error surfaces inline on the login form instead of reloading the page.
   login: (email: string, password: string) =>
-    fetch(`${API_BASE_URL}/api/token/`, {
+    send(`${API_BASE_URL}/api/token/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
@@ -221,7 +228,7 @@ export const api = {
   // Whether the Azure sign-in is switched on, plus its public client ID and sign-in address.
   // Unauthenticated; any failure just means "no social sign-in".
   socialProviders: (): Promise<SocialProviders> =>
-    fetch(`${API_BASE_URL}/api/auth/social/providers/`)
+    send(`${API_BASE_URL}/api/auth/social/providers/`)
       .then((res) => (res.ok ? res.json() : {}))
       .catch(() => ({})),
 
@@ -229,7 +236,7 @@ export const api = {
   // outcome shown inline, so bypass request()'s refresh/session-expired logic.
   // create:false -- signing in here is pointless without an existing account.
   socialLogin: (provider: string, idToken: string) =>
-    fetch(`${API_BASE_URL}/api/auth/social/`, {
+    send(`${API_BASE_URL}/api/auth/social/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ provider, id_token: idToken, create: false }),
@@ -492,12 +499,12 @@ export const api = {
   // Unauthenticated: no access token exists yet for someone accepting an
   // invite, so these bypass the normal Authorization-header request().
   inviteByToken: (token: string) =>
-    fetch(`${API_BASE_URL}/api/invites/${token}/`).then(async (res) => {
+    send(`${API_BASE_URL}/api/invites/${token}/`).then(async (res) => {
       if (!res.ok) throw new ApiError(res.status, null, 'Invite not found')
       return (await res.json()) as InvitePreview
     }),
   acceptInvite: (token: string, password: string) =>
-    fetch(`${API_BASE_URL}/api/invites/accept/`, {
+    send(`${API_BASE_URL}/api/invites/accept/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, password }),
