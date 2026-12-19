@@ -308,7 +308,8 @@ export const api = {
 
   events: () => request<Event[]>('/api/events/'),
   createEvent: (data: Partial<Event>) => request<Event>('/api/events/', { method: 'POST', body: data }),
-  updateEvent: (id: number, data: Partial<Event>) =>
+  // notify_volunteers: whether a changed volunteer_info is announced (the server's answer is yes if left out).
+  updateEvent: (id: number, data: Partial<Event> & { notify_volunteers?: boolean }) =>
     request<Event>(`/api/events/${id}/`, { method: 'PATCH', body: data }),
   startRehearsal: () => request<Event>('/api/events/rehearsal/', { method: 'POST' }),
   restartRehearsal: (id: number) => request<Event>(`/api/events/${id}/rehearsal/restart/`, { method: 'POST' }),

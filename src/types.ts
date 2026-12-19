@@ -49,6 +49,8 @@ export interface Event {
   id: number
   title: string
   description: string
+  // Practical information for the volunteers, one point per line.
+  volunteer_info: string
   date: string | null
   is_active: boolean
   // An øvelse: a practice event with invented volunteers. Never active, nothing is sent from it.
