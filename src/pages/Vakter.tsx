@@ -15,6 +15,9 @@ interface ShiftFormState {
   date: string
   start_time: string
   end_time: string
+  meal_start: string
+  meal_end: string
+  meal_note: string
   capacity: string
   criticality: Criticality
   profile: Profile
@@ -26,6 +29,9 @@ const emptyForm: ShiftFormState = {
   date: '',
   start_time: '',
   end_time: '',
+  meal_start: '',
+  meal_end: '',
+  meal_note: '',
   capacity: '',
   criticality: 'normal',
   profile: 'medium',
@@ -37,6 +43,9 @@ const toFormState = (shift: Shift): ShiftFormState => ({
   date: shift.date,
   start_time: shift.start_time.slice(0, 5),
   end_time: shift.end_time.slice(0, 5),
+  meal_start: shift.meal_start?.slice(0, 5) ?? '',
+  meal_end: shift.meal_end?.slice(0, 5) ?? '',
+  meal_note: shift.meal_note ?? '',
   capacity: shift.capacity?.toString() ?? '',
   criticality: shift.criticality,
   profile: shift.profile,
@@ -241,6 +250,11 @@ export default function Vakter() {
       setError('Fra/til må være på formatet TT:MM, f.eks. 13:00.')
       return
     }
+    const meal = [form.meal_start.trim(), form.meal_end.trim()]
+    if (meal.some(Boolean) && !meal.every(isValidDisplayTime)) {
+      setError('Matpausen trenger både fra og til på formatet TT:MM, eller ingen av delene.')
+      return
+    }
     setSaving(true)
     setError('')
     const payload = {
@@ -248,6 +262,9 @@ export default function Vakter() {
       date: form.date,
       start_time: form.start_time,
       end_time: form.end_time,
+      meal_start: meal[0] || null,
+      meal_end: meal[1] || null,
+      meal_note: meal[0] ? form.meal_note.trim() : '',
       capacity: form.capacity === '' ? null : Number(form.capacity),
       criticality: form.criticality,
       profile: form.profile,
@@ -388,6 +405,9 @@ export default function Vakter() {
                         </div>
                         <p className="mt-0.5 text-sm text-ink-600">
                           {formatDate(shift.date)} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
+                          {shift.meal_start && shift.meal_end && (
+                            <> · Matpause {shift.meal_start.slice(0, 5)}–{shift.meal_end.slice(0, 5)}{shift.meal_note && ` (${shift.meal_note})`}</>
+                          )}
                         </p>
                         {leadersOn(shift.id) && <p className="mt-0.5 text-xs text-ink-400">Ledere – {leadersOn(shift.id)}</p>}
                       </div>
@@ -481,6 +501,20 @@ export default function Vakter() {
                     value={form.end_time}
                     onChange={(e) => setForm({ ...form, end_time: e.target.value })}
                   />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <Label>Matpause fra</Label>
+                  <Input type="text" placeholder="TT:MM" value={form.meal_start} onChange={(e) => setForm({ ...form, meal_start: e.target.value })} />
+                </div>
+                <div>
+                  <Label>Matpause til</Label>
+                  <Input type="text" placeholder="TT:MM" value={form.meal_end} onChange={(e) => setForm({ ...form, meal_end: e.target.value })} />
+                </div>
+                <div>
+                  <Label>Hva serveres</Label>
+                  <Input type="text" placeholder="Pizza" maxLength={60} value={form.meal_note} onChange={(e) => setForm({ ...form, meal_note: e.target.value })} />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">

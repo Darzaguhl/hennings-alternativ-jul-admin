@@ -83,6 +83,10 @@ export interface Shift {
   date: string
   start_time: string
   end_time: string
+  // The food break, told to the volunteers. Both or neither.
+  meal_start: string | null
+  meal_end: string | null
+  meal_note: string
   capacity: number | null
   criticality: Criticality
   // How busy the vakt is: sets the minimum and wanted number per oppgave.
