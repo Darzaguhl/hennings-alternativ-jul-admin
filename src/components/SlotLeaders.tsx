@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { User } from '../types'
 import { displayName } from '../utils/names'
 import { Input } from './ui'
+import Avatar from './Avatar'
 
 // Who leads one oppgave on one vakt. Ticking or unticking saves at once.
 export default function SlotLeaders({
@@ -44,6 +45,7 @@ export default function SlotLeaders({
               }
               className="h-4 w-4 flex-shrink-0 accent-green-700"
             />
+            <Avatar name={displayName(u)} photo={u.photo} />
             <span className="truncate text-ink-900">
               {displayName(u)}
               {displayName(u) !== u.email && <span className="ml-2 text-xs text-ink-400">{u.email}</span>}

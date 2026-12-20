@@ -85,7 +85,7 @@ const SECTIONS: SectionDef[] = [
     key: 'matserv',
     label: 'MatServ',
     tabs: [
-      { path: '/matserv', label: 'Nå', show: checkin },
+      { path: '/matserv', label: 'Nå', soloLabel: 'MatServ', show: checkin },
       { path: '/matserv/oppsett', label: 'Oppsett', show: admin },
     ],
   },

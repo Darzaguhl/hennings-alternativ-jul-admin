@@ -68,6 +68,9 @@ export default function Layout() {
         <div className="mt-2 border-t border-green-800 pt-2 md:mt-auto md:pt-3">
           {accountOpen && (
             <div className="mb-1 flex flex-col gap-1">
+              <Link to="/profil" onClick={() => setAccountOpen(false)} className={`${itemClass(false)} block w-full text-left`}>
+                Min profil
+              </Link>
               <button onClick={logout} className={`${itemClass(false)} w-full text-left`}>
                 Logg ut
               </button>

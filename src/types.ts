@@ -37,6 +37,8 @@ export interface User {
   // oppgave), not self-reported -- only present via MeSerializer, same
   // scoping as the other optional fields above.
   participation_years?: string[]
+  // Only on your own profile and the volunteer list: a leder's picture.
+  photo?: string | null
 }
 
 export type ViewerRole = 'owner' | 'admin' | 'leder' | 'checkin_staff' | 'shift_leader' | 'volunteer' | null
@@ -667,7 +669,7 @@ export interface LeaderGrid {
   // One row per oppgave; a cell is null when the oppgave isn't on that vakt.
   oppgaver: {
     skill: { id: number; name: string; color: string }
-    cells: ({ slot: number; shift: number; min: number | null; max: number | null; leaders: { id: number; name: string; run: number }[] } | null)[]
+    cells: ({ slot: number; shift: number; min: number | null; max: number | null; leaders: { id: number; name: string; run: number; photo: string | null }[] } | null)[]
   }[]
   leaders: {
     id: number
