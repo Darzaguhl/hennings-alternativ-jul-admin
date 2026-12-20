@@ -7,6 +7,7 @@ import { Button, ErrorText, Input, Label } from '../components/ui'
 const roleLabel: Record<MembershipRole, string> = {
   owner: 'Eier',
   admin: 'Admin',
+  leder: 'Leder',
   checkin_staff: 'Koordinator',
 }
 

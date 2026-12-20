@@ -39,7 +39,7 @@ export interface User {
   participation_years?: string[]
 }
 
-export type ViewerRole = 'owner' | 'admin' | 'checkin_staff' | 'shift_leader' | 'volunteer' | null
+export type ViewerRole = 'owner' | 'admin' | 'leder' | 'checkin_staff' | 'shift_leader' | 'volunteer' | null
 
 // Who besides admins can read post-event ratings: 'own' = a leader sees only
 // the ratings they gave; 'team' = also fellow leaders' ratings on their vakter.
@@ -176,7 +176,7 @@ export interface InventorySummaryRow {
   net: number
 }
 
-export type MembershipRole = 'owner' | 'admin' | 'checkin_staff'
+export type MembershipRole = 'owner' | 'admin' | 'leder' | 'checkin_staff'
 
 export interface Membership {
   id: number

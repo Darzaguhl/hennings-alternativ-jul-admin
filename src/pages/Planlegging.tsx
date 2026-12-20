@@ -12,7 +12,7 @@ import FeedbackQueue from '../components/FeedbackQueue'
 import PublishBar from '../components/PublishBar'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { hasAdminAccess, worksTheEvent } from '../utils/roles'
 import { PRIORITY_LABEL, PROFILE_LABEL, priorityTone, standingText, standingTone } from '../utils/staffing'
 
 const REFRESH_MS = 30_000
@@ -45,7 +45,7 @@ export default function Planlegging() {
   const { selectedEvent } = useEvents()
   const role = selectedEvent?.viewer_role
   const isAdmin = hasAdminAccess(role)
-  const canPlan = isAdmin || role === 'checkin_staff' || role === 'shift_leader'
+  const canPlan = worksTheEvent(role) || role === 'shift_leader'
 
   // «?vakt=ID» opens that vakt (the links on Oversikt).
   const [params] = useSearchParams()

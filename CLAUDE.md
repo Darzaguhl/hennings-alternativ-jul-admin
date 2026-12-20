@@ -107,6 +107,8 @@ src/
   before login). A component that calls `useEvents()` outside that subtree
   throws immediately (`"useEvents must be used within EventProvider"`) —
   that's the intended failure mode, not a bug to route around.
+- **Running vs. setting up.** `utils/roles.ts`: `hasAdminAccess` (eier, admin) guards anything that changes the
+  setup; `canRunEvent` adds leder; `worksTheEvent` adds koordinator. The server enforces the same.
 - **Role gating is per-event, not global.** `selectedEvent.viewer_role`
   (from `EventContext`) is what every page checks — via
   `hasAdminAccess(role)` / `isOwner(role)` from `utils/roles.ts` — never a

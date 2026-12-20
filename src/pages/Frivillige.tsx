@@ -7,7 +7,7 @@ import PersonLink from '../components/PersonLink'
 import VolunteerImport from '../components/VolunteerImport'
 import StandingPanel from '../components/StandingPanel'
 import { STANDING_LABEL, STANDING_TONE } from '../components/standing'
-import { hasAdminAccess } from '../utils/roles'
+import { hasAdminAccess, worksTheEvent } from '../utils/roles'
 
 const displayName = (user: User) => {
   const name = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim()
@@ -113,7 +113,7 @@ export default function Frivillige() {
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
 
   const role = selectedEvent.viewer_role
-  const canView = isAdmin || role === 'checkin_staff' || role === 'shift_leader'
+  const canView = worksTheEvent(role) || role === 'shift_leader'
   const canSeeNotes = isAdmin
   const canDelete = isAdmin
 
