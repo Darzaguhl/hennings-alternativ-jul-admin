@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client'
 import type { LeaderGrid, User } from '../types'
 import ColourDot from '../components/ColourDot'
 import SlotLeaders from '../components/SlotLeaders'
+import Avatar from '../components/Avatar'
 import { Badge, Button, Card, Drawer, ErrorText, Input, PageHeader } from '../components/ui'
 import { hasAdminAccess, worksTheEvent } from '../utils/roles'
 
@@ -118,7 +119,7 @@ export default function Ledere() {
     }
   }
 
-  const chip = (leader: { id: number; name: string; run: number }) => {
+  const chip = (leader: { id: number; name: string; run: number; photo: string | null }) => {
     const tone = toneOf(leader.run, warn)
     return (
       <button
@@ -127,10 +128,11 @@ export default function Ledere() {
         onClick={() => setFocus(focus === leader.id ? null : leader.id)}
         title={`${leader.name}: ${leader.run} ${leader.run === 1 ? 'vakt' : 'vakter'} på rad som leder`}
         aria-pressed={focus === leader.id}
-        className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${CHIP[tone]} ${
+        className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-0.5 pr-2 text-xs font-medium ${CHIP[tone]} ${
           focus === leader.id ? 'outline outline-2 outline-green-700' : ''
         }`}
       >
+        <Avatar name={leader.name} photo={leader.photo} size="h-5 w-5 text-[9px]" />
         {leader.name}
         {tone !== 'ok' && <span className="ml-1 font-semibold">· {leader.run}</span>}
       </button>

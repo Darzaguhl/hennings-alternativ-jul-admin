@@ -429,6 +429,12 @@ export const api = {
       method: 'POST',
       body: { user_ids: userIds, slot },
     }),
+  uploadPhoto: (userId: number, file: File) => {
+    const body = new FormData()
+    body.append('photo', file)
+    return request<{ photo: string }>(`/api/users/${userId}/photo/`, { method: 'POST', body })
+  },
+  removePhoto: (userId: number) => request<void>(`/api/users/${userId}/photo/`, { method: 'DELETE' }),
   updateOppgaveSlot: (id: number, data: { capacity?: number | null; min_count?: number | null; leader_ids?: number[] }) =>
     request<OppgaveSlot>(`/api/oppgave-slots/${id}/`, { method: 'PATCH', body: data }),
   deleteOppgaveSlot: (id: number) => request<void>(`/api/oppgave-slots/${id}/`, { method: 'DELETE' }),
