@@ -7,6 +7,7 @@ export const TAG_COLOURS = [
   { key: 'rød', label: 'Rød', hex: '#d64545' },
   { key: 'rosa', label: 'Rosa', hex: '#f2a0c0' },
   { key: 'lilla', label: 'Lilla', hex: '#9b6bcc' },
+  { key: 'lyseblå', label: 'Lyseblå', hex: '#a9d8f5' },
   { key: 'blå', label: 'Blå', hex: '#3b7dd8' },
   { key: 'turkis', label: 'Turkis', hex: '#2bb5b0' },
   { key: 'grønn', label: 'Grønn', hex: '#3fa34d' },
