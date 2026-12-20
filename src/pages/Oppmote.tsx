@@ -4,7 +4,7 @@ import { api, ApiError } from '../api/client'
 import type { AttendanceDay, AttendanceStatus } from '../types'
 import PersonLink from '../components/PersonLink'
 import { Badge, Button, Card, ErrorText, Input, PageHeader } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 
 const STATUS: Record<AttendanceStatus, { label: string; tone: 'success' | 'critical' | 'neutral' | 'warning' }> = {
   attended: { label: 'Møtt', tone: 'success' },
@@ -24,7 +24,7 @@ const formatDate = (iso: string) =>
 // late sick call. Excused absences don't count against anyone.
 export default function Oppmote() {
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const isAdmin = canRunEvent(selectedEvent?.viewer_role)
 
   const [days, setDays] = useState<AttendanceDay[]>([])
   const [loading, setLoading] = useState(true)
@@ -58,7 +58,7 @@ export default function Oppmote() {
   )
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til oppmøte.</p>
+  if (!isAdmin) return <p className="text-ink-600">Kun ledere og admin har tilgang til oppmøte.</p>
 
   const shown = onlyAbsent ? days.filter((d) => d.no_shows > 0) : days
 

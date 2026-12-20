@@ -7,7 +7,7 @@ import ColourDot from '../components/ColourDot'
 import HelpPanel from '../components/HelpPanel'
 import StrainBadges from '../components/StrainBadges'
 import { Badge, Button, Card, ErrorText, PageHeader, Select } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { worksTheEvent } from '../utils/roles'
 import {
   PRIORITY_LABEL,
   PRIORITY_ORDER,
@@ -33,7 +33,7 @@ const phase = (s: LiveData['shift']) => {
 export default function Live() {
   const { selectedEvent } = useEvents()
   const role = selectedEvent?.viewer_role
-  const canSee = hasAdminAccess(role) || role === 'checkin_staff' || role === 'shift_leader'
+  const canSee = worksTheEvent(role) || role === 'shift_leader'
 
   const [data, setData] = useState<LiveResponse | null>(null)
   const [chosen, setChosen] = useState<number | undefined>(undefined)

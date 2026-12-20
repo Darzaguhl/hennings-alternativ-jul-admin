@@ -4,7 +4,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { User } from '../types'
 import { Button, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { worksTheEvent } from '../utils/roles'
 import { displayName } from '../utils/names'
 import Arrivals from '../components/Arrivals'
 import DoorCode from '../components/DoorCode'
@@ -14,7 +14,7 @@ import DoorScreens from '../components/DoorScreens'
 export default function Innsjekk() {
   const { selectedEvent } = useEvents()
   const role = selectedEvent?.viewer_role
-  const canSeeInnsjekk = hasAdminAccess(role) || role === 'checkin_staff'
+  const canSeeInnsjekk = worksTheEvent(role)
 
   const [innsjekkMessage, setInnsjekkMessage] = useState('')
   const [innsjekkError, setInnsjekkError] = useState('')

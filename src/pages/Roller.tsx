@@ -9,20 +9,26 @@ import { hasAdminAccess, isOwner } from '../utils/roles'
 const roleLabel: Record<MembershipRole, string> = {
   owner: 'Eier',
   admin: 'Admin',
+  leder: 'Leder',
   checkin_staff: 'Koordinator',
 }
 
-// Every kind of access, highest first, and where each one is given. The first three are the ones in
+// Every kind of access, highest first, and where each one is given. The first four are the ones in
 // the dropdowns below; the last two are not given on this page.
 const levels = [
-  ['Eier', 'Alt, også å gi og fjerne admin og eier.', 'Gis her'],
+  ['Eier', 'Alt, også å gi og fjerne admin og eier, og å opprette arrangement. Høyst to.', 'Gis her'],
   ['Admin', 'Setter opp arrangementet, ser alle frivillige og planlegger vaktene.', 'Gis her'],
+  [
+    'Leder',
+    'Kjører arrangementet som en admin, men endrer ikke oppsettet, publiserer ikke, og ser verken givere, interne notater, adresser eller fødselsdatoer. Kan være oppgaveleder.',
+    'Gis her',
+  ],
   [
     'Koordinator',
     'Har oversikten under arrangementet: sjekker folk inn, plasserer dem og ser alle frivillige og Live. Kan ikke endre oppsettet.',
     'Gis her',
   ],
-  ['Oppgaveleder', 'Ser sitt eget lag, og kan ta uplasserte inn i sin oppgave.', 'Velges per oppgave under Vakter'],
+  ['Oppgaveleder', 'Leder én oppgave på en vakt. Må være leder, admin eller eier.', 'Velges under Planlegging → Ledere'],
   ['Frivillig', 'Alle andre. Melder seg på og ser sine egne vakter.', 'Alle andre'],
 ]
 
@@ -103,15 +109,17 @@ export default function Roller() {
   }
 
   const viewerIsOwner = isOwner(selectedEvent.viewer_role)
+  const owners = memberships.filter((m) => m.role === 'owner').length
   const availableUsers = users.filter((u) => !memberships.some((m) => m.user.id === u.id))
   const pendingInvites = invites.filter((i) => i.is_usable)
 
-  const staff = memberships.filter((m) => m.role !== 'checkin_staff')
+  const staff = memberships.filter((m) => m.role === 'owner' || m.role === 'admin')
+  const ledere = memberships.filter((m) => m.role === 'leder')
   const door = memberships.filter((m) => m.role === 'checkin_staff')
   const leaders = leadersByPerson(slots, shifts)
 
   const memberRow = (m: Membership) => {
-    const canRemove = viewerIsOwner || m.role === 'checkin_staff'
+    const canRemove = viewerIsOwner || m.role === 'checkin_staff' || m.role === 'leder'
     return (
       <Card key={m.id} className="!p-4">
         <div className="flex items-center justify-between gap-3">
@@ -135,10 +143,13 @@ export default function Roller() {
     <>
       {viewerIsOwner && (
         <>
-          <option value="owner">Eier</option>
+          <option value="owner" disabled={owners >= 2}>
+            {owners >= 2 ? 'Eier (det kan bare være to)' : 'Eier'}
+          </option>
           <option value="admin">Admin</option>
         </>
       )}
+      <option value="leder">Leder</option>
       <option value="checkin_staff">Koordinator</option>
     </>
   )
@@ -284,7 +295,7 @@ export default function Roller() {
               </h2>
               <div className="flex flex-col gap-2">
                 {pendingInvites.map((invite) => {
-                  const canRevoke = viewerIsOwner || invite.role === 'checkin_staff'
+                  const canRevoke = viewerIsOwner || invite.role === 'checkin_staff' || invite.role === 'leder'
                   return (
                     <Card key={invite.id} className="!p-4">
                       <div className="flex items-center justify-between">
@@ -317,11 +328,19 @@ export default function Roller() {
           </section>
 
           <section className="mb-6">
+            <h2 className={sectionTitle}>Ledere</h2>
+            <div className="flex flex-col gap-2">
+              {ledere.map(memberRow)}
+              {ledere.length === 0 && <p className="text-sm text-ink-600">Ingen ennå.</p>}
+            </div>
+          </section>
+
+          <section className="mb-6">
             <h2 className={sectionTitle}>Oppgaveledere</h2>
             <p className="mb-2 text-xs text-ink-600">
-              Velges per oppgave på hver vakt, under{' '}
-              <Link to="/vakter" className="font-semibold underline">
-                Vakter
+              Velges blant ledere, admin og eiere, per oppgave på hver vakt, under{' '}
+              <Link to="/ledere" className="font-semibold underline">
+                Ledere
               </Link>
               .
             </p>

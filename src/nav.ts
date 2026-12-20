@@ -2,7 +2,7 @@
 // what, and a section with a single visible tab is shown as just that page (no
 // tab bar). Paths are the same as before the grouping, so old links work.
 import type { ViewerRole } from './types'
-import { hasAdminAccess } from './utils/roles'
+import { canRunEvent, hasAdminAccess, worksTheEvent } from './utils/roles'
 
 type Role = ViewerRole | undefined
 
@@ -28,9 +28,10 @@ export interface Section {
 
 const everyone = () => true
 const admin = hasAdminAccess
-const checkin = (r: Role) => admin(r) || r === 'checkin_staff'
+const run = canRunEvent
+const checkin = worksTheEvent
 const pool = (r: Role) => checkin(r) || r === 'shift_leader'
-const team = (r: Role) => admin(r) || r === 'shift_leader'
+const team = (r: Role) => run(r) || r === 'shift_leader'
 
 const SECTIONS: SectionDef[] = [
   {
@@ -38,7 +39,7 @@ const SECTIONS: SectionDef[] = [
     label: 'Oversikt',
     tabs: [
       { path: '/', label: 'Nå', soloLabel: 'Oversikt', show: everyone },
-      { path: '/historikk', label: 'Historikk', show: admin },
+      { path: '/historikk', label: 'Historikk', show: run },
     ],
   },
   {
@@ -60,7 +61,7 @@ const SECTIONS: SectionDef[] = [
     label: 'Innsjekk',
     tabs: [
       { path: '/innsjekk', label: 'Innsjekk', show: checkin },
-      { path: '/oppmote', label: 'Oppmøte', show: admin },
+      { path: '/oppmote', label: 'Oppmøte', show: run },
     ],
   },
   {
@@ -68,7 +69,7 @@ const SECTIONS: SectionDef[] = [
     label: 'Frivillige',
     tabs: [
       { path: '/frivillige', label: 'Liste', soloLabel: 'Frivillige', show: pool },
-      { path: '/team', label: (r) => (r === 'shift_leader' ? 'Mitt team' : 'Team og vurdering'), show: team },
+      { path: '/team', label: (r) => (hasAdminAccess(r) ? 'Team og vurdering' : 'Mitt team'), show: team },
     ],
   },
   {
@@ -77,7 +78,7 @@ const SECTIONS: SectionDef[] = [
     tabs: [
       { path: '/matplan', label: 'Matplan', show: admin },
       { path: '/givere', label: 'Givere', show: admin },
-      { path: '/lager', label: 'Lager', show: admin },
+      { path: '/lager', label: 'Lager', show: run },
     ],
   },
   {

@@ -5,7 +5,7 @@ import type { LeaderGrid, User } from '../types'
 import ColourDot from '../components/ColourDot'
 import SlotLeaders from '../components/SlotLeaders'
 import { Badge, Button, Card, Drawer, ErrorText, Input, PageHeader } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { hasAdminAccess, worksTheEvent } from '../utils/roles'
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
 
@@ -34,12 +34,14 @@ const STICKY = 'sticky left-0 z-10 bg-white'
 export default function Ledere() {
   const { selectedEvent, refresh } = useEvents()
   const role = selectedEvent?.viewer_role
-  const canSee = hasAdminAccess(role) || role === 'checkin_staff' || role === 'shift_leader'
+  const canSee = worksTheEvent(role) || role === 'shift_leader'
   const isAdmin = hasAdminAccess(role)
   const eventId = selectedEvent?.id
 
   const [data, setData] = useState<LeaderGrid | null>(null)
   const [users, setUsers] = useState<User[]>([])
+  // Only ledere, admins and eiere can be made oppgaveleder.
+  const [mayLead, setMayLead] = useState<Set<number>>(new Set())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // One leader picked out in both tables.
@@ -65,7 +67,12 @@ export default function Ledere() {
   useEffect(() => {
     if (!isAdmin) return
     api.users(selectedEvent?.is_rehearsal).then(setUsers).catch(() => setUsers([]))
-  }, [isAdmin, selectedEvent?.is_rehearsal])
+    if (eventId === undefined) return
+    api
+      .memberships(eventId)
+      .then((all) => setMayLead(new Set(all.filter((m) => m.role !== 'checkin_staff').map((m) => m.user.id))))
+      .catch(() => setMayLead(new Set()))
+  }, [isAdmin, eventId, selectedEvent?.is_rehearsal])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
   if (!canSee) {
@@ -320,10 +327,13 @@ export default function Ledere() {
 
       {editing && editingCell && (
         <Drawer title={`${editing.oppgave} – ${editing.vakt}`} onClose={() => setEditing(null)}>
-          <p className="mb-2 text-sm text-ink-600">Hvem leder denne oppgaven på denne vakten? Endringer lagres med en gang.</p>
+          <p className="mb-2 text-sm text-ink-600">
+            Hvem leder denne oppgaven på denne vakten? Endringer lagres med en gang. Listen viser ledere, admin og eiere; gi
+            rollen under Oppsett → Roller.
+          </p>
           <SlotLeaders
             leaders={editingCell.leaders.map((l) => ({ id: l.id }) as User)}
-            users={users}
+            users={users.filter((u) => mayLead.has(u.id) || editingCell.leaders.some((l) => l.id === u.id))}
             busy={busy}
             onChange={(ids) => setLeaders(editing.slot, ids)}
           />
