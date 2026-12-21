@@ -78,6 +78,7 @@ const SECTIONS: SectionDef[] = [
     tabs: [
       { path: '/matplan', label: 'Matplan', show: admin },
       { path: '/givere', label: 'Givere', show: admin },
+      { path: '/henvendelser', label: 'Henvendelser', show: admin },
       { path: '/lager', label: 'Lager', show: run },
     ],
   },

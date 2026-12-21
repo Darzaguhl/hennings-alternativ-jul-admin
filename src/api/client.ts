@@ -16,6 +16,8 @@ import type {
   CrmSummary,
   Donor,
   DonorContact,
+  DonorMessage,
+  DonorMessageStatus,
   ForecastRow,
   GuestCount,
   PlanLine,
@@ -247,6 +249,16 @@ export const api = {
     }),
 
   // ---- Donor / food CRM ----
+  donorMessages: (status?: DonorMessageStatus) =>
+    request<DonorMessage[]>('/api/donor-messages/', { params: { status } }),
+  createDonorMessage: (data: Partial<DonorMessage>) =>
+    request<DonorMessage>('/api/donor-messages/', { method: 'POST', body: data }),
+  updateDonorMessage: (id: number, data: Partial<DonorMessage>) =>
+    request<DonorMessage>(`/api/donor-messages/${id}/`, { method: 'PATCH', body: data }),
+  deleteDonorMessage: (id: number) => request<void>(`/api/donor-messages/${id}/`, { method: 'DELETE' }),
+  sortDonorMessage: (id: number) => request<DonorMessage>(`/api/donor-messages/${id}/sort/`, { method: 'POST' }),
+  draftDonorMessage: (id: number, instruction: string) =>
+    request<DonorMessage>(`/api/donor-messages/${id}/draft/`, { method: 'POST', body: { instruction } }),
   donors: (params: { search?: string; relationship?: string } = {}) => request<Donor[]>('/api/donors/', { params }),
   createDonor: (data: Partial<Donor>) => request<Donor>('/api/donors/', { method: 'POST', body: data }),
   updateDonor: (id: number, data: Partial<Donor>) => request<Donor>(`/api/donors/${id}/`, { method: 'PATCH', body: data }),

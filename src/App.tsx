@@ -20,6 +20,7 @@ import Lager from './pages/Lager'
 import Team from './pages/Team'
 import Oppmote from './pages/Oppmote'
 import Givere from './pages/Givere'
+import Henvendelser from './pages/Henvendelser'
 import Matplan from './pages/Matplan'
 import AcceptInvite from './pages/AcceptInvite'
 import Skjerm from './pages/Skjerm'
@@ -60,6 +61,7 @@ export default function App() {
               <Route path="team" element={<Team />} />
               <Route path="oppmote" element={<Oppmote />} />
               <Route path="givere" element={<Givere />} />
+              <Route path="henvendelser" element={<Henvendelser />} />
               <Route path="matplan" element={<Matplan />} />
               <Route path="matserv" element={<MatServ />} />
               <Route path="matserv/oppsett" element={<MatServOppsett />} />
