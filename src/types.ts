@@ -985,6 +985,9 @@ export interface DonorMessage {
   id: number
   received_at: string
   source: 'pasted' | 'form' | 'feed'
+  // 'out' = a copy of mail we sent to the donor: history only, not sorted and never waiting.
+  direction: 'in' | 'out'
+  to_email: string
   from_name: string
   from_email: string
   organisation: string
@@ -1015,7 +1018,7 @@ export interface DonorMessage {
 // A donor's whole story, newest first: what they wrote, what we noted about calls and meetings, and each gift line.
 export type DonorNoteKind = 'note' | 'call' | 'meeting' | 'email'
 export type DonorHistoryEvent =
-  | { type: 'message'; id: number; date: string; at: string; title: string; summary: string; category: DonorMessageCategory | ''; status: DonorMessageStatus; from_name: string }
+  | { type: 'message'; id: number; date: string; at: string; title: string; summary: string; category: DonorMessageCategory | ''; status: DonorMessageStatus; from_name: string; direction: 'in' | 'out'; to_email: string }
   | { type: 'note'; id: number; date: string; at: string; kind: DonorNoteKind; text: string; by: string }
   | {
       type: 'line'; id: number; date: string; at: string; year: number; item_name: string; status: PlanStatus; kind: PlanKind

@@ -244,7 +244,8 @@ function MessageCard({
     }
   }
 
-  const who = m.from_name || m.organisation || m.from_email || 'Ukjent avsender'
+  const sent = m.direction === 'out'
+  const who = sent ? `Til ${m.to_email || 'giveren'}` : m.from_name || m.organisation || m.from_email || 'Ukjent avsender'
   const category = m.ai_category ? CATEGORY[m.ai_category] : null
   const extracted = m.ai_extracted
   const items = extracted.items ?? []
@@ -261,6 +262,7 @@ function MessageCard({
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
+          {sent && <Badge tone="success">Sendt</Badge>}
           {m.ai_urgency === 'haster' && <Badge tone="critical">Haster</Badge>}
           {category && <Badge tone={category.tone}>{category.label}</Badge>}
           <Badge tone={m.donor ? 'success' : 'warning'}>{m.donor_name ?? 'Ukjent giver'}</Badge>
@@ -292,6 +294,7 @@ function MessageCard({
             {m.history && <p className="mt-1 text-xs text-ink-600">Gitt tidligere: {m.history}</p>}
           </div>
 
+          {!sent && (
           <div className="rounded-lg border border-gold-300 bg-gold-300/10 p-3">
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-600">Forslag fra AI: sjekk selv</p>
             {m.ai_status === 'pending' && <p className="text-sm text-ink-600">AI leser meldingen …</p>}
@@ -330,7 +333,9 @@ function MessageCard({
               </Button>
             )}
           </div>
+          )}
 
+          {!sent && (
           <div>
             <Label>Svar</Label>
             <div className="flex flex-wrap gap-2">
@@ -383,10 +388,11 @@ function MessageCard({
               </div>
             )}
           </div>
+          )}
 
           <ErrorText>{error}</ErrorText>
           <div className="flex flex-wrap gap-2 border-t border-cream-200 pt-3">
-            {m.status === 'new' ? (
+            {sent ? null : m.status === 'new' ? (
               <>
                 <Button disabled={!!busy} onClick={() => run('status', () => api.updateDonorMessage(m.id, { status: 'handled' }))}>Marker som ferdig</Button>
                 <Button variant="secondary" disabled={!!busy} onClick={() => run('status', () => api.updateDonorMessage(m.id, { status: 'dismissed' }))}>Avvis</Button>
