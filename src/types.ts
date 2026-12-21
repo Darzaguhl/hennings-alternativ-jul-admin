@@ -960,3 +960,38 @@ export interface MatFeed {
   orders?: MatOrder[]
   coming?: number
 }
+
+// A message in the donor inbox. What the AI made of it (`ai_*`) is a suggestion; `draft_*` is a reply draft.
+export type DonorMessageStatus = 'new' | 'handled' | 'dismissed'
+export type DonorMessageCategory = 'tilbud' | 'svar' | 'sporsmal' | 'avslag' | 'takk' | 'faktura' | 'annet'
+export interface DonorMessage {
+  id: number
+  received_at: string
+  source: 'pasted' | 'form' | 'feed'
+  from_name: string
+  from_email: string
+  organisation: string
+  phone: string
+  subject: string
+  body: string
+  donor: number | null
+  donor_name: string | null
+  // What the donor gave the last two years, in a line.
+  history: string
+  status: DonorMessageStatus
+  handled_at: string | null
+  ai_status: 'pending' | 'done' | 'failed' | 'off'
+  ai_category: DonorMessageCategory | ''
+  ai_urgency: 'haster' | 'vanlig' | ''
+  ai_summary: string
+  ai_extracted: {
+    items?: { what: string; quantity: number | null; unit: string | null; estimated_value_nok: number | null }[]
+    pickup?: { date: string | null; time_window: string | null; address: string | null; needs_cold: boolean | null; expiry_date: string | null }
+    next_action?: string
+    next_action_date?: string | null
+  }
+  draft_instruction: string
+  draft_subject: string
+  draft_body: string
+}
+
