@@ -68,6 +68,7 @@ export default function Henvendelser() {
         subtitle="Meldinger fra givere og mulige givere. AI-forslagene er forslag: sjekk dem, og du sender alle svar selv."
         action={<Button onClick={() => setAdding((v) => !v)}>{adding ? 'Lukk' : '+ Ny henvendelse'}</Button>}
       />
+      <ConnectMail />
       {adding && (
         <NewMessage
           onCreated={(created) => {
@@ -110,6 +111,52 @@ export default function Henvendelser() {
         {messages.length === 0 && !error && <p className="text-sm text-ink-600">Ingen henvendelser her.</p>}
       </div>
     </div>
+  )
+}
+
+// How mail from the shared mailbox (post@) gets in without anyone pasting it. The people who set it up are the
+// ones with access to the mail system and to the server settings, so this is a guide, not a form.
+function ConnectMail() {
+  const url = `${import.meta.env.VITE_API_BASE_URL}/api/crm/inbox/ingest/`
+  const code = 'block mb-2 overflow-x-auto whitespace-pre rounded-lg bg-cream-100 px-3 py-2 text-xs text-ink-900'
+  return (
+    <details className="mb-4 rounded-lg border border-cream-200 bg-white px-4 py-3 text-sm text-ink-900">
+      <summary className="cursor-pointer font-medium">Få e-post fra post@ inn hit automatisk</summary>
+      <div className="mt-3 flex flex-col gap-3 text-ink-600">
+        <p>
+          Hver ny e-post til den felles postkassen kan legges inn som en henvendelse, uten at noen limer den inn. Den leses av AI
+          etterpå, som for alle andre henvendelser. Det trengs to ting, og de gjøres av den som har tilgang til e-postsystemet og
+          til innstillingene for tjenesten.
+        </p>
+        <div>
+          <p className="font-medium text-ink-900">1. En hemmelig kode</p>
+          <p>
+            Lag en lang tilfeldig kode (for eksempel med <code>openssl rand -hex 32</code>) og legg den inn som innstillingen{' '}
+            <code>DONOR_INBOX_INGEST_TOKEN</code> hos API-tjenesten. Uten den er innlegging av e-post slått av.
+          </p>
+        </div>
+        <div>
+          <p className="font-medium text-ink-900">2. En flyt i Power Automate (Microsoft 365)</p>
+          <p className="mb-1">
+            «Når en ny e-post kommer til en delt postboks (V2)» for post@, etterfulgt av handlingen «HTTP» med disse verdiene:
+          </p>
+          <code className={code}>Metode: POST{'\n'}URL: {url}</code>
+          <code className={code}>Authorization: Bearer &lt;koden fra steg 1&gt;{'\n'}Content-Type: application/json</code>
+          <code className={code}>{`{
+  "message_id": <Internet message ID>,
+  "from_email": <Fra>,
+  "from_name": <Fra, navn>,
+  "subject": <Emne>,
+  "body_html": <Brødtekst>,
+  "received_at": <Mottatt tid>
+}`}</code>
+        </div>
+        <p>
+          Den samme e-posten legges bare inn én gang, selv om flyten kjøres på nytt. E-post fra alternativjul.no, automatiske svar og
+          tomme meldinger hoppes over. Det som sendes går bare til vår egen server.
+        </p>
+      </div>
+    </details>
   )
 }
 
