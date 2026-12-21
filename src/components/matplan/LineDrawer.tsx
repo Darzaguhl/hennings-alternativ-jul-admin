@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react'
-import type { Acquisition, Donor, ForecastRow, PlanLine, PlanOutcome, PlanStatus } from '../../types'
+import type { Acquisition, Donor, ForecastRow, PlanKind, PlanLine, PlanOutcome, PlanStatus } from '../../types'
 import { Button, Drawer, ErrorText, Input, Label, Select } from '../ui'
-import { NumberField, TextField } from './Fields'
+import { DateTimeField, NumberField, TextField } from './Fields'
 import {
   ACQ_LABEL,
   ACTION_ICON,
   canApply,
   CONFIDENCE_LABEL,
+  fromLocalInput,
+  KIND_LABEL,
   kr,
   OUTCOME_LABEL,
   STATUS_LABEL,
+  toLocalInput,
   trim,
   type Mode,
 } from './shared'
@@ -29,15 +32,29 @@ type FieldKey =
   | 'ranOut'
   | 'comment'
   | 'nextYear'
+  | 'kind'
+  | 'value'
+  | 'pickupFrom'
+  | 'pickupTo'
+  | 'pickupAddress'
+  | 'pickupDriver'
+  | 'pickupVehicle'
+  | 'cold'
+  | 'expiry'
+  | 'nextAction'
+  | 'nextActionOn'
+  | 'accounted'
+  | 'thanked'
 
 const ALL: FieldKey[] = [
-  'requested', 'confirmed', 'received', 'status', 'donor', 'acquisition', 'price', 'date', 'delivery',
-  'outcome', 'leftover', 'ranOut', 'comment', 'nextYear',
+  'requested', 'confirmed', 'received', 'status', 'nextAction', 'nextActionOn', 'donor', 'kind', 'value', 'acquisition', 'price',
+  'date', 'delivery', 'pickupFrom', 'pickupTo', 'pickupAddress', 'pickupDriver', 'pickupVehicle', 'cold', 'expiry',
+  'accounted', 'thanked', 'outcome', 'leftover', 'ranOut', 'comment', 'nextYear',
 ]
 // What you're most likely to touch in each season; the rest is one click away.
 const FIRST: Record<Mode, FieldKey[]> = {
-  plan: ['requested', 'status', 'donor', 'comment'],
-  mottak: ['confirmed', 'received', 'status', 'date', 'delivery'],
+  plan: ['requested', 'status', 'nextAction', 'nextActionOn', 'donor', 'comment'],
+  mottak: ['confirmed', 'received', 'status', 'pickupFrom', 'pickupTo', 'pickupAddress', 'pickupDriver', 'cold', 'thanked', 'accounted'],
   evaluering: ['outcome', 'leftover', 'ranOut', 'nextYear'],
 }
 
@@ -135,6 +152,67 @@ export default function LineDrawer({
           <option value="pickup">Vi henter</option>
           <option value="delivery">De leverer</option>
         </Select>
+      </div>
+    ),
+    kind: (
+      <div>
+        <Label>Type gave</Label>
+        <Select aria-label="Type gave" value={line.kind} onChange={(e) => save({ kind: e.target.value })}>
+          {(Object.keys(KIND_LABEL) as PlanKind[]).map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABEL[k]}
+            </option>
+          ))}
+        </Select>
+      </div>
+    ),
+    value: <NumberField label="Verdi (kr, anslag)" value={line.estimated_value} onSave={(v) => save({ estimated_value: v })} />,
+    pickupFrom: (
+      <DateTimeField label="Henting fra" value={toLocalInput(line.pickup_from)} onSave={(v) => save({ pickup_from: fromLocalInput(v) })} />
+    ),
+    pickupTo: (
+      <DateTimeField label="Henting til" value={toLocalInput(line.pickup_to)} onSave={(v) => save({ pickup_to: fromLocalInput(v) })} />
+    ),
+    pickupAddress: (
+      <div className="col-span-2">
+        <TextField label="Hentes hos (adresse)" value={line.pickup_address} onSave={(v) => save({ pickup_address: v })} />
+      </div>
+    ),
+    pickupDriver: <TextField label="Hvem henter" value={line.pickup_driver} onSave={(v) => save({ pickup_driver: v })} />,
+    pickupVehicle: <TextField label="Kjøretøy" value={line.pickup_vehicle} onSave={(v) => save({ pickup_vehicle: v })} />,
+    cold: (
+      <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink-900">
+        <input type="checkbox" checked={line.needs_cold} onChange={(e) => save({ needs_cold: e.target.checked })} />
+        Trenger kjøling
+      </label>
+    ),
+    expiry: (
+      <div>
+        <Label>Holdbar til</Label>
+        <Input type="date" aria-label="Holdbar til" value={line.expiry_date ?? ''} onChange={(e) => save({ expiry_date: e.target.value || null })} />
+      </div>
+    ),
+    nextAction: (
+      <div className="col-span-2">
+        <TextField label="Neste steg" value={line.next_action} onSave={(v) => save({ next_action: v })} />
+      </div>
+    ),
+    nextActionOn: (
+      <div>
+        <Label>Neste steg innen</Label>
+        <Input type="date" aria-label="Neste steg innen" value={line.next_action_on ?? ''} onChange={(e) => save({ next_action_on: e.target.value || null })} />
+      </div>
+    ),
+    accounted: (
+      <div>
+        <Label>Bokført</Label>
+        <Input type="date" aria-label="Bokført" value={line.accounted_on ?? ''} onChange={(e) => save({ accounted_on: e.target.value || null })} />
+      </div>
+    ),
+    thanked: (
+      <div>
+        <Label>Giveren takket</Label>
+        <Input type="date" aria-label="Giveren takket" value={line.thanked_on ?? ''} onChange={(e) => save({ thanked_on: e.target.value || null })} />
       </div>
     ),
     outcome: (

@@ -62,3 +62,25 @@ export function TextField({
     </div>
   )
 }
+
+// A date and time that saves when you leave the field: while it is half filled in the browser reports an empty
+// value, which must not be saved as "no time".
+export function DateTimeField({ label, value, onSave }: { label: string; value: string; onSave: (v: string) => void }) {
+  const [text, setText] = useState(value)
+  useEffect(() => setText(value), [value])
+  return (
+    <div>
+      <Label>{label}</Label>
+      <Input
+        type="datetime-local"
+        aria-label={label}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          if (text !== value) onSave(text)
+        }}
+      />
+    </div>
+  )
+}
+

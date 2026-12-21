@@ -20,6 +20,7 @@ import type {
   DonorMessageStatus,
   ForecastRow,
   GuestCount,
+  PipelineView,
   PlanLine,
   Standing,
   StandingLevel,
@@ -270,7 +271,7 @@ export const api = {
   updateDonorContact: (id: number, data: Partial<DonorContact>) =>
     request<DonorContact>(`/api/donor-contacts/${id}/`, { method: 'PATCH', body: data }),
   deleteDonorContact: (id: number) => request<void>(`/api/donor-contacts/${id}/`, { method: 'DELETE' }),
-  planLines: (params: { year?: number; donor?: number }) => request<PlanLine[]>('/api/plan-lines/', { params }),
+  planLines: (params: { year?: number; donor?: number; view?: PipelineView }) => request<PlanLine[]>('/api/plan-lines/', { params }),
   createPlanLine: (data: Record<string, unknown>) => request<PlanLine>('/api/plan-lines/', { method: 'POST', body: data }),
   updatePlanLine: (id: number, data: Record<string, unknown>) =>
     request<PlanLine>(`/api/plan-lines/${id}/`, { method: 'PATCH', body: data }),
