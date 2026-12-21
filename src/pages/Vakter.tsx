@@ -557,7 +557,7 @@ export default function Vakter() {
                   />
                 </div>
               </div>
-              <p className="-mt-2 text-xs text-ink-600">Tomt = som arrangementet. Bruk egne tider for en travel vakt som vakt 5, eller en rolig som vakt 7.</p>
+              <p className="-mt-2 text-xs text-ink-600">Tomt = som arrangementet. Endrer du tidene, får de som allerede har fått beskjed om plass på vakten, e-post og varsel i appen.</p>
               <p className="text-xs text-ink-600">
                 Endrer du dato, tid eller matpause, får de som har fått beskjed om plass på vakten, e-post og varsel i appen.
               </p>

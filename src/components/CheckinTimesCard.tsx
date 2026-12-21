@@ -47,7 +47,7 @@ export default function CheckinTimesCard({ event, onSaved }: { event: Event; onS
       <p className="mb-3 text-sm text-ink-600">
         Innsjekken åpner vanligvis 30–45 minutter før vakten starter. Stenger den, kan ikke de frivillige sjekke seg inn
         selv, og de som ikke kom får «ikke møtt» i historikken sin med en gang. En koordinator kan fortsatt sjekke noen inn
-        for hånd, og da blir det «møtt». Hver vakt kan ha egne tider under Vakter, for eksempel en travel vakt.
+        for hånd, og da blir det «møtt». Hver vakt kan ha egne tider under Vakter. Når tidene endres, får de som har fått beskjed om plass e-post og varsel i appen.
       </p>
       <div className="grid grid-cols-2 gap-3">
         <div>
