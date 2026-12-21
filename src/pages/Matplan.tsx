@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api } from '../api/client'
-import type { CrmSummary, Donor, ForecastRow, GuestCount, PlanLine } from '../types'
+import type { CrmSummary, Donor, ForecastRow, GuestCount, PipelineView, PlanLine } from '../types'
 import { Badge, Button, Card, Drawer, ErrorText, Input, Menu, PageHeader, Segmented, Select } from '../components/ui'
 import AddLineForm from '../components/matplan/AddLineForm'
 import GuestsPanel from '../components/matplan/GuestsPanel'
@@ -12,12 +12,17 @@ import {
   canApply,
   defaultMode,
   differsFromSuggestion,
+  isClosed,
   kr,
   message,
   OUTCOME_LABEL,
+  PIPELINE_HINT,
+  PIPELINE_LABEL,
+  shortDate,
   STATUS_LABEL,
   STATUS_TONE,
   trim,
+  when,
   type Mode,
 } from '../components/matplan/shared'
 import { hasAdminAccess } from '../utils/roles'
@@ -43,8 +48,8 @@ const FILTERS: Record<Mode, { value: Filter; label: string }[]> = {
 }
 
 const COLUMNS: Record<Mode, string[]> = {
-  plan: ['Matvare', 'Giver', 'Ønsket', 'Forslag', 'Status'],
-  mottak: ['Matvare', 'Giver', 'Bekreftet', 'Mottatt', 'Status'],
+  plan: ['Matvare', 'Giver', 'Ønsket', 'Forslag', 'Status', 'Neste steg'],
+  mottak: ['Matvare', 'Giver', 'Bekreftet', 'Mottatt', 'Henting', 'Status'],
   evaluering: ['Matvare', 'Giver', 'Mengde', 'Utfall', 'Til neste år'],
 }
 
@@ -70,6 +75,9 @@ export default function Matplan() {
   const [reloadKey, setReloadKey] = useState(0)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  // One of the working lists (hentes i dag, mangler neste steg ...): the server works out which lines are on it.
+  const [list, setList] = useState<PipelineView | null>(null)
+  const [listIds, setListIds] = useState<Set<number> | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [panel, setPanel] = useState<Panel>(null)
   // The line being edited, and the order to step through: fixed when the
@@ -87,6 +95,7 @@ export default function Matplan() {
     setYear(y)
     setMode(defaultMode(y))
     setFilter('all')
+    setList(null)
     setEditing(null)
     setInfo('')
   }
@@ -123,6 +132,18 @@ export default function Matplan() {
     }
   }, [isAdmin, year, expectedGuests, reloadKey])
 
+  useEffect(() => {
+    if (!isAdmin || year === null || list === null) return setListIds(null)
+    let cancelled = false
+    api
+      .planLines({ year, view: list })
+      .then((rows) => !cancelled && setListIds(new Set(rows.map((r) => r.id))))
+      .catch((err) => !cancelled && setError(message(err, 'Kunne ikke laste listen.')))
+    return () => {
+      cancelled = true
+    }
+  }, [isAdmin, year, list, reloadKey, lines])
+
   const years = useMemo(() => {
     const set = new Set<number>(summary?.years ?? [])
     const base = new Date().getFullYear()
@@ -148,10 +169,11 @@ export default function Matplan() {
   const matches = (l: PlanLine) => {
     const q = search.trim().toLowerCase()
     if (q && !`${l.item_name} ${l.donor_name ?? ''}`.toLowerCase().includes(q)) return false
-    if (filter === 'unconfirmed') return l.status === 'planned' || l.status === 'asked'
+    if (list && (!listIds || !listIds.has(l.id))) return false
+    if (filter === 'unconfirmed') return l.status === 'planned' || l.status === 'asked' || l.status === 'discussing'
     if (filter === 'differs') return differsFromSuggestion(l, suggestionByItem.get(l.item), linesPerItem.get(l.item) ?? 0)
-    if (filter === 'missing') return l.status !== 'delivered' && l.status !== 'cancelled'
-    if (filter === 'noOutcome') return !l.outcome && l.status !== 'cancelled'
+    if (filter === 'missing') return l.status !== 'delivered' && !isClosed(l.status)
+    if (filter === 'noOutcome') return !l.outcome && !isClosed(l.status)
     if (filter === 'guessed') return l.outcome_source === 'imported'
     return true
   }
@@ -248,7 +270,7 @@ export default function Matplan() {
     setEditing({ ...editing, id: next })
   }
 
-  const confirmedCount = (summary?.by_status.confirmed ?? 0) + (summary?.by_status.delivered ?? 0)
+  const confirmedCount = (summary?.by_status.confirmed ?? 0) + (summary?.by_status.pickup_booked ?? 0) + (summary?.by_status.delivered ?? 0)
   const loading = loadedYear !== year
 
   const cells = (l: PlanLine) => {
@@ -284,6 +306,16 @@ export default function Matplan() {
           <td className="px-3 py-2">
             <Badge tone={STATUS_TONE[l.status]}>{STATUS_LABEL[l.status]}</Badge>
           </td>
+          <td className="max-w-[16rem] truncate px-3 py-2 text-ink-600" title={l.next_action}>
+            {l.next_action || l.next_action_on ? (
+              <>
+                {l.next_action}
+                {l.next_action_on && <span className="ml-1 text-xs text-ink-400">{shortDate(l.next_action_on)}</span>}
+              </>
+            ) : (
+              <span className="text-ink-400">—</span>
+            )}
+          </td>
         </>
       )
     }
@@ -299,9 +331,52 @@ export default function Matplan() {
             )}
           </td>
           <td className="px-3 py-2 text-right tabular-nums">{trim(l.quantity_received)}</td>
+          <td className="px-3 py-2 text-xs text-ink-600">
+            {l.pickup_from ? (
+              <>
+                {when(l.pickup_from)}
+                {l.pickup_driver && ` · ${l.pickup_driver}`}
+                {l.needs_cold && ' · kjøling'}
+              </>
+            ) : (
+              <span className="text-ink-400">—</span>
+            )}
+          </td>
           <td className="px-3 py-2">
-            {l.status === 'delivered' || l.status === 'cancelled' ? (
-              <Badge tone={STATUS_TONE[l.status]}>{STATUS_LABEL[l.status]}</Badge>
+            {l.status === 'delivered' || isClosed(l.status) ? (
+              <span className="flex flex-wrap items-center gap-1.5">
+                <Badge tone={STATUS_TONE[l.status]}>{l.status === 'declined' ? 'Takket nei' : STATUS_LABEL[l.status]}</Badge>
+                {l.status === 'delivered' && (
+                  <>
+                    {l.thanked_on ? (
+                      <span className="text-xs text-ink-400">takket</span>
+                    ) : (
+                      <button
+                        className="text-xs font-medium text-green-800 underline"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          patchLine(l.id, { thanked_on: new Date().toLocaleDateString('sv-SE') })
+                        }}
+                      >
+                        Takket ✓
+                      </button>
+                    )}
+                    {l.accounted_on ? (
+                      <span className="text-xs text-ink-400">bokført</span>
+                    ) : (
+                      <button
+                        className="text-xs font-medium text-green-800 underline"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          patchLine(l.id, { accounted_on: new Date().toLocaleDateString('sv-SE') })
+                        }}
+                      >
+                        Bokført ✓
+                      </button>
+                    )}
+                  </>
+                )}
+              </span>
             ) : (
               <Button
                 variant="secondary"
@@ -407,6 +482,31 @@ export default function Matplan() {
           </p>
         )}
       </div>
+
+      {summary && !loading && (
+        <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Arbeidslister">
+          {(Object.keys(PIPELINE_LABEL) as PipelineView[]).map((v) => {
+            const count = summary.pipeline?.[v] ?? 0
+            return (
+              <button
+                key={v}
+                aria-pressed={list === v}
+                title={PIPELINE_HINT[v]}
+                onClick={() => setList(list === v ? null : v)}
+                className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+                  list === v
+                    ? 'border-green-800 bg-green-800 text-cream-50'
+                    : count > 0
+                      ? 'border-gold-500 bg-gold-500/10 text-ink-900 hover:bg-gold-500/20'
+                      : 'border-cream-200 bg-white text-ink-400'
+                }`}
+              >
+                {PIPELINE_LABEL[v]} · {count}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="w-64">

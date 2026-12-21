@@ -405,7 +405,10 @@ export interface Donor {
   needs_attention: string[]
 }
 
-export type PlanStatus = 'planned' | 'asked' | 'confirmed' | 'delivered' | 'cancelled'
+export type PlanStatus = 'planned' | 'asked' | 'discussing' | 'confirmed' | 'pickup_booked' | 'delivered' | 'cancelled' | 'declined'
+export type PlanKind = 'goods' | 'cash' | 'service'
+// The working lists of the gift pipeline, as the backend works them out.
+export type PipelineView = 'pickups_today' | 'no_next_step' | 'to_thank' | 'to_account'
 export type Acquisition = 'gift' | 'purchase' | 'mixed' | 'unknown'
 export type PlanOutcome = '' | 'ran_out_early' | 'ran_out' | 'right' | 'leftover'
 
@@ -420,6 +423,8 @@ export interface PlanLine {
   via_donor: number | null
   via_donor_name: string | null
   status: PlanStatus
+  kind: PlanKind
+  estimated_value: string | null
   unit: string
   quantity_requested: string | null
   quantity_confirmed: string | null
@@ -431,6 +436,17 @@ export interface PlanLine {
   estimated_cost: number | null
   delivery_date: string | null
   delivery_mode: 'pickup' | 'delivery' | 'unknown'
+  pickup_from: string | null
+  pickup_to: string | null
+  pickup_address: string
+  pickup_driver: string
+  pickup_vehicle: string
+  needs_cold: boolean
+  expiry_date: string | null
+  next_action: string
+  next_action_on: string | null
+  accounted_on: string | null
+  thanked_on: string | null
   outcome: PlanOutcome
   outcome_source: '' | 'manual' | 'imported'
   leftover_quantity: string | null
@@ -472,6 +488,7 @@ export interface CrmSummary {
   estimated_cost: number
   unpriced_purchase_lines: number
   outcomes: Partial<Record<Exclude<PlanOutcome, ''>, number>>
+  pipeline: Record<PipelineView, number>
   guests: number | null
 }
 

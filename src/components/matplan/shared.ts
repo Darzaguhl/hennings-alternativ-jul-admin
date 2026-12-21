@@ -1,5 +1,5 @@
 import { ApiError } from '../../api/client'
-import type { Acquisition, ForecastRow, PlanLine, PlanOutcome, PlanStatus } from '../../types'
+import type { Acquisition, ForecastRow, PipelineView, PlanKind, PlanLine, PlanOutcome, PlanStatus } from '../../types'
 
 // The work changes with the season, so the plan shows one slice at a time.
 export type Mode = 'plan' | 'mottak' | 'evaluering'
@@ -10,20 +10,55 @@ export const defaultMode = (year: number, today = new Date()): Mode => {
   return year === today.getFullYear() && today.getMonth() === 11 && today.getDate() >= 18 ? 'mottak' : 'plan'
 }
 
+// In the order a gift goes: the status picker lists them like this.
 export const STATUS_LABEL: Record<PlanStatus, string> = {
   planned: 'Planlagt',
   asked: 'Spurt',
+  discussing: 'I dialog',
   confirmed: 'Bekreftet',
+  pickup_booked: 'Henting avtalt',
   delivered: 'Mottatt',
+  declined: 'Takket nei, spør igjen neste år',
   cancelled: 'Droppet',
 }
 export const STATUS_TONE: Record<PlanStatus, 'neutral' | 'warning' | 'success' | 'critical'> = {
   planned: 'neutral',
   asked: 'warning',
+  discussing: 'warning',
   confirmed: 'success',
+  pickup_booked: 'success',
   delivered: 'success',
+  declined: 'neutral',
   cancelled: 'critical',
 }
+// Off the table this year: left out of what is missing and what is still to do.
+export const isClosed = (status: PlanStatus) => status === 'cancelled' || status === 'declined'
+export const KIND_LABEL: Record<PlanKind, string> = { goods: 'Varer', cash: 'Penger', service: 'Tjeneste' }
+export const PIPELINE_LABEL: Record<PipelineView, string> = {
+  pickups_today: 'Hentes i dag',
+  no_next_step: 'Mangler neste steg',
+  to_thank: 'Å takke',
+  to_account: 'Å bokføre',
+}
+export const PIPELINE_HINT: Record<PipelineView, string> = {
+  pickups_today: 'Vi henter i dag og det har ikke kommet ennå',
+  no_next_step: 'Spurt eller i dialog, men ingenting skrevet om hva som skjer videre',
+  to_thank: 'Mottatt, men giveren er ikke takket',
+  to_account: 'Mottatt, men ikke ført i regnskapet',
+}
+
+// "tor. 23. des., 09:00" for a pickup window, and back to what a datetime field wants.
+export const when = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+export const toLocalInput = (iso: string | null) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+export const fromLocalInput = (value: string) => (value ? new Date(value).toISOString() : null)
+export const shortDate = (iso: string | null) =>
+  iso ? new Date(iso + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) : ''
 export const OUTCOME_LABEL: Record<PlanOutcome, string> = {
   '': 'Ikke registrert',
   ran_out_early: 'Tomt tidlig',
