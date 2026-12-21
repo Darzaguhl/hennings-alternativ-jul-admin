@@ -141,15 +141,16 @@ function ConnectMail() {
             «Når en ny e-post kommer til en delt postboks (V2)» for post@, etterfulgt av handlingen «HTTP» med disse verdiene:
           </p>
           <code className={code}>Metode: POST{'\n'}URL: {url}</code>
-          <code className={code}>Authorization: Bearer &lt;koden fra steg 1&gt;{'\n'}Content-Type: application/json</code>
-          <code className={code}>{`{
-  "message_id": <Internet message ID>,
-  "from_email": <Fra>,
-  "from_name": <Fra, navn>,
-  "subject": <Emne>,
-  "body_html": <Brødtekst>,
-  "received_at": <Mottatt tid>
-}`}</code>
+          <code className={code}>Authorization: Bearer &lt;koden fra steg 1&gt;{'\n'}Content-Type: application/x-www-form-urlencoded</code>
+          <p className="mb-1">
+            Brødtekst: dette uttrykket, limt inn på fanen «Uttrykk». Det pakker e-posten slik at anførselstegn og linjeskift i teksten
+            ikke ødelegger meldingen.
+          </p>
+          <code className={code}>{`concat('message_id=', uriComponent(triggerOutputs()?['body/internetMessageId']),
+  '&from_email=', uriComponent(triggerOutputs()?['body/from']),
+  '&subject=', uriComponent(triggerOutputs()?['body/subject']),
+  '&body_html=', uriComponent(triggerOutputs()?['body/body']),
+  '&received_at=', uriComponent(triggerOutputs()?['body/receivedDateTime']))`}</code>
         </div>
         <p>
           Den samme e-posten legges bare inn én gang, selv om flyten kjøres på nytt. E-post fra alternativjul.no, automatiske svar og
