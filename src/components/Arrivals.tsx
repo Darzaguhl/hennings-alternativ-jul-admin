@@ -67,7 +67,12 @@ export default function Arrivals({
                 </p>
               </div>
               <div className="mt-1 flex flex-wrap gap-1.5">
-                {v.missing.length > 0 && <Badge tone="warning">Mangler {v.missing.length}</Badge>}
+                {v.missing.length > 0 && (
+                  <Badge tone={v.closed ? 'critical' : 'warning'}>
+                    {v.closed ? `Ikke møtt ${v.missing.length}` : `Mangler ${v.missing.length}`}
+                  </Badge>
+                )}
+                {v.closed && <Badge tone="neutral">Innsjekk stengt</Badge>}
                 {v.expected > 0 && v.missing.length === 0 && <Badge tone="success">Alle har møtt</Badge>}
                 {v.minimum > 0 && v.arrived < v.minimum && (
                   <Badge tone="critical">

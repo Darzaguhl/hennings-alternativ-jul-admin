@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client'
 import type { Event } from '../types'
 import AISettings from '../components/AISettings'
 import VolunteerInfoCard from '../components/VolunteerInfoCard'
+import CheckinClosesCard from '../components/CheckinClosesCard'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
 
@@ -319,6 +320,8 @@ export default function Arrangement() {
           </Button>
         </div>
       </Card>
+
+      <CheckinClosesCard event={selectedEvent} onSaved={refresh} />
 
       <Card className="mb-8 max-w-lg">
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk-kode ved inngangen</h2>

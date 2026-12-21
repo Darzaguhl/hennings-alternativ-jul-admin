@@ -63,6 +63,8 @@ export interface Event {
   // Off: checked in and placed counts as at the station. On: a check-in at the station too («på plass»).
   station_checkin: boolean
   // On: the code shown at the door changes every half minute. Off: one fixed code that can be printed.
+  // Minutes after a vakt starts that check-in closes; null = open until it ends.
+  checkin_closes_after: number | null
   checkin_code_rotates: boolean
   rating_visibility: RatingVisibility
   // Signup rules (null = no limit); see the Vakter page.
@@ -242,6 +244,8 @@ export interface ArrivalVakt {
   minimum: number
   expected: number
   arrived: number
+  // Check-in on this vakt has closed: those missing are «ikke møtt».
+  closed: boolean
   missing: { user: number; email: string; name: string; oppgaver: string[] }[]
 }
 
