@@ -1012,3 +1012,18 @@ export interface DonorMessage {
   draft_body: string
 }
 
+// A donor's whole story, newest first: what they wrote, what we noted about calls and meetings, and each gift line.
+export type DonorNoteKind = 'note' | 'call' | 'meeting' | 'email'
+export type DonorHistoryEvent =
+  | { type: 'message'; id: number; date: string; at: string; title: string; summary: string; category: DonorMessageCategory | ''; status: DonorMessageStatus; from_name: string }
+  | { type: 'note'; id: number; date: string; at: string; kind: DonorNoteKind; text: string; by: string }
+  | {
+      type: 'line'; id: number; date: string; at: string; year: number; item_name: string; status: PlanStatus; kind: PlanKind
+      unit: string; quantity_requested: string | null; quantity_confirmed: string | null; quantity_received: string | null
+      estimated_value: string | null; thanked_on: string | null; accounted_on: string | null; next_action: string
+    }
+export interface DonorHistory {
+  events: DonorHistoryEvent[]
+  years: { year: number; lines: number; delivered: number; declined: number; value_received: string; kg_received: string }[]
+}
+

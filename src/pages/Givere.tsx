@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Donor, DonorContact, DonorRelationship } from '../types'
 import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { useUnsavedChanges } from '../components/unsaved'
+import DonorHistory from '../components/givere/DonorHistory'
 import { hasAdminAccess } from '../utils/roles'
 
 const REL_LABEL: Record<DonorRelationship, string> = {
@@ -99,6 +100,14 @@ function DonorEditor({ donor, others, onChanged }: { donor: Donor; others: Donor
   const [busy, setBusy] = useState(false)
   const [mergeInto, setMergeInto] = useState('')
   const [newContact, setNewContact] = useState({ name: '', email: '', phone: '' })
+  // A note about contact can move «sist kontaktet» on the server; follow it unless it was edited here, so a later
+  // Save does not write the old date back.
+  const serverContacted = useRef(donor.last_contacted_on ?? '')
+  useEffect(() => {
+    const now = donor.last_contacted_on ?? ''
+    setForm((f) => (f.last_contacted_on === serverContacted.current ? { ...f, last_contacted_on: now } : f))
+    serverContacted.current = now
+  }, [donor.last_contacted_on])
   useUnsavedChanges(
     (['name', 'owner_name', 'notes'] as const).some((k) => form[k].trim() !== donor[k].trim()) ||
       form.relationship !== donor.relationship ||
@@ -238,6 +247,10 @@ function DonorEditor({ donor, others, onChanged }: { donor: Donor; others: Donor
           </div>
         </div>
       )}
+
+      <div className="border-t border-cream-200 pt-4">
+        <DonorHistory donorId={donor.id} onNoteAdded={onChanged} />
+      </div>
 
       <div className="flex flex-wrap items-end gap-3 border-t border-cream-200 pt-4">
         <div className="w-64">

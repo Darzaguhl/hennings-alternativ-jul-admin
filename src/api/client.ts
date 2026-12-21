@@ -16,7 +16,9 @@ import type {
   CrmSummary,
   Donor,
   DonorContact,
+  DonorHistory,
   DonorMessage,
+  DonorNoteKind,
   DonorMessageStatus,
   ForecastRow,
   GuestCount,
@@ -266,6 +268,10 @@ export const api = {
   deleteDonor: (id: number) => request<void>(`/api/donors/${id}/`, { method: 'DELETE' }),
   mergeDonor: (id: number, into: number) =>
     request<Donor>(`/api/donors/${id}/merge/`, { method: 'POST', body: { into } }),
+  donorHistory: (id: number) => request<DonorHistory>(`/api/donors/${id}/history/`),
+  createDonorNote: (data: { donor: number; kind: DonorNoteKind; text: string; occurred_on: string }) =>
+    request<unknown>('/api/donor-notes/', { method: 'POST', body: data }),
+  deleteDonorNote: (id: number) => request<void>(`/api/donor-notes/${id}/`, { method: 'DELETE' }),
   createDonorContact: (data: Partial<DonorContact>) =>
     request<DonorContact>('/api/donor-contacts/', { method: 'POST', body: data }),
   updateDonorContact: (id: number, data: Partial<DonorContact>) =>
