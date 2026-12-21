@@ -34,7 +34,7 @@ export default function Henvendelser() {
   const load = useCallback(
     () =>
       api
-        .donorMessages(filter === 'all' ? undefined : filter)
+        .donorMessages(filter === 'all' ? undefined : filter, 'donor')
         .then((rows) => {
           setMessages(rows)
           setError('')

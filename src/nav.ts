@@ -49,6 +49,7 @@ const SECTIONS: SectionDef[] = [
       { path: '/planlegging', label: 'Planlegging', show: pool },
       { path: '/ledere', label: 'Ledere', show: pool },
       { path: '/arbeidspakker', label: 'Arbeidspakker', show: pool },
+      { path: '/paameldinger', label: 'Påmeldinger', show: admin },
     ],
   },
   {
