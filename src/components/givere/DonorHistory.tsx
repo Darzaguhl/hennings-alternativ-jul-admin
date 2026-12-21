@@ -13,6 +13,17 @@ const today = () => new Date().toLocaleDateString('sv-SE')
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
 
 function Event({ e, onDeleteNote }: { e: DonorHistoryEvent; onDeleteNote: (id: number) => void }) {
+  if (e.type === 'message' && e.direction === 'out') {
+    return (
+      <>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="success">Sendt</Badge>
+          <span className="font-medium">{e.title}</span>
+        </div>
+        {e.to_email && <p className="text-xs text-ink-400">Til {e.to_email}</p>}
+      </>
+    )
+  }
   if (e.type === 'message') {
     return (
       <>
