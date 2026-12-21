@@ -237,7 +237,7 @@ export default function SignupRules({
                 Ved innsjekk tildeles oppgaven automatisk når personen har nøyaktig én påmelding på vakten (ikke for vakter som krever
                 erfaring, og ikke «Hva som helst»).
               </li>
-              <li>Innsjekk gjelder én vakt. Den åpner 45 minutter før vakten starter.</li>
+              <li>Innsjekk gjelder én vakt. Den åpner vanligvis {event.checkin_opens_before} minutter før vakten starter.</li>
               <li>En person må være sjekket inn til vakten for å få en oppgave, og får høyst én oppgave per vakt.</li>
               <li>Vaktleder (X1) meldes én gang per arrangement. Kravet sjekkes ved påmelding, ikke på nytt hvis noen melder seg av.</li>
               <li>Påmelding på nettsiden krever navn, e-post, telefon, adresse og fødselsdato.</li>

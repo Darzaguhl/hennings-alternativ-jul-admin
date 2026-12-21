@@ -18,6 +18,8 @@ interface ShiftFormState {
   meal_start: string
   meal_end: string
   meal_note: string
+  checkin_opens_before: string
+  checkin_closes_after: string
   capacity: string
   criticality: Criticality
   profile: Profile
@@ -32,6 +34,8 @@ const emptyForm: ShiftFormState = {
   meal_start: '',
   meal_end: '',
   meal_note: '',
+  checkin_opens_before: '',
+  checkin_closes_after: '',
   capacity: '',
   criticality: 'normal',
   profile: 'medium',
@@ -46,6 +50,8 @@ const toFormState = (shift: Shift): ShiftFormState => ({
   meal_start: shift.meal_start?.slice(0, 5) ?? '',
   meal_end: shift.meal_end?.slice(0, 5) ?? '',
   meal_note: shift.meal_note ?? '',
+  checkin_opens_before: shift.checkin_opens_before?.toString() ?? '',
+  checkin_closes_after: shift.checkin_closes_after?.toString() ?? '',
   capacity: shift.capacity?.toString() ?? '',
   criticality: shift.criticality,
   profile: shift.profile,
@@ -255,6 +261,12 @@ export default function Vakter() {
       setError('Matpausen trenger både fra og til på formatet TT:MM, eller ingen av delene.')
       return
     }
+    const wholeMinutes = (text: string, max: number) =>
+      text.trim() === '' || (Number.isInteger(Number(text)) && Number(text) >= 0 && Number(text) <= max)
+    if (!wholeMinutes(form.checkin_opens_before, 240) || !wholeMinutes(form.checkin_closes_after, 720)) {
+      setError('Innsjekktidene må være hele minutter (åpner 0–240, stenger 0–720), eller tomme.')
+      return
+    }
     setSaving(true)
     setError('')
     const payload = {
@@ -265,6 +277,8 @@ export default function Vakter() {
       meal_start: meal[0] || null,
       meal_end: meal[1] || null,
       meal_note: meal[0] ? form.meal_note.trim() : '',
+      checkin_opens_before: form.checkin_opens_before.trim() === '' ? null : Number(form.checkin_opens_before),
+      checkin_closes_after: form.checkin_closes_after.trim() === '' ? null : Number(form.checkin_closes_after),
       capacity: form.capacity === '' ? null : Number(form.capacity),
       criticality: form.criticality,
       profile: form.profile,
@@ -517,6 +531,33 @@ export default function Vakter() {
                   <Input type="text" placeholder="Pizza" maxLength={60} value={form.meal_note} onChange={(e) => setForm({ ...form, meal_note: e.target.value })} />
                 </div>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Innsjekk åpner (min før)</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={240}
+                    inputMode="numeric"
+                    placeholder={`${selectedEvent.checkin_opens_before} (som arrangementet)`}
+                    value={form.checkin_opens_before}
+                    onChange={(e) => setForm({ ...form, checkin_opens_before: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <Label>Innsjekk stenger (min etter start)</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={720}
+                    inputMode="numeric"
+                    placeholder={selectedEvent.checkin_closes_after === null ? 'Til vakten er over' : `${selectedEvent.checkin_closes_after} (som arrangementet)`}
+                    value={form.checkin_closes_after}
+                    onChange={(e) => setForm({ ...form, checkin_closes_after: e.target.value })}
+                  />
+                </div>
+              </div>
+              <p className="-mt-2 text-xs text-ink-600">Tomt = som arrangementet. Endrer du tidene, får de som allerede har fått beskjed om plass på vakten, e-post og varsel i appen.</p>
               <p className="text-xs text-ink-600">
                 Endrer du dato, tid eller matpause, får de som har fått beskjed om plass på vakten, e-post og varsel i appen.
               </p>
