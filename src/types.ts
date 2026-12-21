@@ -63,6 +63,8 @@ export interface Event {
   // Off: checked in and placed counts as at the station. On: a check-in at the station too («på plass»).
   station_checkin: boolean
   // On: the code shown at the door changes every half minute. Off: one fixed code that can be printed.
+  // Minutes before a vakt starts that check-in opens.
+  checkin_opens_before: number
   // Minutes after a vakt starts that check-in closes; null = open until it ends.
   checkin_closes_after: number | null
   checkin_code_rotates: boolean
@@ -93,6 +95,9 @@ export interface Shift {
   meal_start: string | null
   meal_end: string | null
   meal_note: string
+  // This vakt's own check-in times; null = the event's.
+  checkin_opens_before: number | null
+  checkin_closes_after: number | null
   capacity: number | null
   criticality: Criticality
   // How busy the vakt is: sets the minimum and wanted number per oppgave.
