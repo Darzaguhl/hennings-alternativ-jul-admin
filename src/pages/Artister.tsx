@@ -1,31 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, ApiError } from '../api/client'
+import { api } from '../api/client'
 import { useEvents } from '../context/EventContext'
 import type { Artist, ArtistStatus } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
+import ApplicationView from '../components/artists/ApplicationView'
+import ArtistContacts from '../components/artists/ArtistContacts'
+import ArtistHistory from '../components/artists/ArtistHistory'
+import { latest, message, SOURCE, STATUS, textarea, webLinks } from '../components/artists/shared'
 
-const STATUS: Record<ArtistStatus, { label: string; tone: 'neutral' | 'success' | 'warning' | 'critical' }> = {
-  ny: { label: 'Ny', tone: 'warning' },
-  vurderes: { label: 'Vurderes', tone: 'neutral' },
-  tilbudt: { label: 'Tilbudt tid', tone: 'neutral' },
-  bekreftet: { label: 'Bekreftet', tone: 'success' },
-  venteliste: { label: 'Venteliste', tone: 'neutral' },
-  takket_nei: { label: 'Takket nei', tone: 'critical' },
-}
-const SOURCE = { form: 'Nettskjema', mail: 'E-post', manual: 'Lagt til' } as const
-const message = (err: unknown, fallback: string) => (err instanceof ApiError || err instanceof Error ? err.message || fallback : fallback)
-const when = (iso: string) => new Date(iso).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })
-// Links come from a public form and from mail: only ever a web address is made clickable.
-const webLinks = (text: string) => text.split(/\s+/).filter((l) => /^https?:\/\//i.test(l))
-const textarea = 'w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none'
-
-// Everyone who wants to perform: from the website form, from mail, or added by hand. The organisers rate and decide.
+// Everyone who plays or wants to: a profile per act, like a donor's, with an application for each Christmas.
 export default function Artister() {
   const { selectedEvent } = useEvents()
   const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
   const [filter, setFilter] = useState<ArtistStatus | ''>('')
-  const [order, setOrder] = useState<'new' | 'stars'>('new')
+  const [order, setOrder] = useState<'new' | 'stars' | 'name'>('new')
+  const [search, setSearch] = useState('')
   const [artists, setArtists] = useState<Artist[]>([])
   const [openId, setOpenId] = useState<number | null>(null)
   const [newName, setNewName] = useState('')
@@ -34,13 +24,13 @@ export default function Artister() {
   const load = useCallback(
     () =>
       api
-        .artists(filter || undefined)
+        .artists()
         .then((rows) => {
           setArtists(rows)
           setError('')
         })
         .catch((err) => setError(message(err, 'Kunne ikke laste artistene.'))),
-    [filter],
+    [],
   )
   useEffect(() => {
     if (isAdmin) load()
@@ -54,19 +44,34 @@ export default function Artister() {
       const made = await api.createArtist({ name: newName.trim() })
       setNewName('')
       setFilter('')
+      setSearch('')
       setOpenId(made.id)
       load()
     } catch (err) {
       setError(message(err, 'Kunne ikke legge til.'))
     }
   }
-  const shown = order === 'stars' ? [...artists].sort((a, b) => (b.average ?? 0) - (a.average ?? 0)) : artists
+
+  const q = search.trim().toLowerCase()
+  const shown = artists
+    .filter((a) => !filter || latest(a)?.status === filter)
+    .filter((a) => !q || `${a.name} ${a.genre} ${a.contacts.map((c) => `${c.name} ${c.email}`).join(' ')}`.toLowerCase().includes(q))
+    .sort((a, b) =>
+      order === 'name'
+        ? a.name.localeCompare(b.name, 'nb')
+        : order === 'stars'
+          ? (latest(b)?.average ?? 0) - (latest(a)?.average ?? 0)
+          : (latest(b)?.created_at ?? b.created_at).localeCompare(latest(a)?.created_at ?? a.created_at),
+    )
 
   return (
     <div>
-      <PageHeader title="Artister" subtitle="Alle som vil opptre: fra nettskjemaet, fra e-post og lagt til for hånd. Dere vurderer og bestemmer." />
+      <PageHeader title="Artister" subtitle="Alle som spiller eller vil spille: fra nettskjemaet, fra e-post og lagt til for hånd. Dere vurderer og bestemmer." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="w-48">
+        <div className="w-56">
+          <Input aria-label="Søk" placeholder="Søk navn, sjanger eller kontakt" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <div className="w-40">
           <Select aria-label="Status" value={filter} onChange={(e) => setFilter(e.target.value as ArtistStatus | '')}>
             <option value="">Alle</option>
             {(Object.keys(STATUS) as ArtistStatus[]).map((s) => (
@@ -77,9 +82,10 @@ export default function Artister() {
           </Select>
         </div>
         <div className="w-48">
-          <Select aria-label="Rekkefølge" value={order} onChange={(e) => setOrder(e.target.value as 'new' | 'stars')}>
+          <Select aria-label="Rekkefølge" value={order} onChange={(e) => setOrder(e.target.value as 'new' | 'stars' | 'name')}>
             <option value="new">Nyeste først</option>
             <option value="stars">Flest stjerner først</option>
+            <option value="name">Navn</option>
           </Select>
         </div>
         <form
@@ -100,54 +106,51 @@ export default function Artister() {
         {shown.map((a) => (
           <ArtistCard
             key={a.id}
-            a={a}
+            artist={a}
+            others={artists.filter((o) => o.id !== a.id)}
             open={openId === a.id}
             onToggle={() => setOpenId(openId === a.id ? null : a.id)}
-            onChanged={(updated) => setArtists((all) => all.map((x) => (x.id === updated.id ? updated : x)))}
-            onRemoved={() => {
-              setOpenId(null)
-              load()
-            }}
+            onChanged={load}
+            onOpen={setOpenId}
           />
         ))}
-        {artists.length === 0 && !error && <p className="text-sm text-ink-600">Ingen artister her.</p>}
+        {shown.length === 0 && !error && <p className="text-sm text-ink-600">Ingen artister her.</p>}
       </div>
     </div>
   )
 }
 
 function ArtistCard({
-  a, open, onToggle, onChanged, onRemoved,
+  artist: a, others, open, onToggle, onChanged, onOpen,
 }: {
-  a: Artist
+  artist: Artist
+  others: Artist[]
   open: boolean
   onToggle: () => void
-  onChanged: (a: Artist) => void
-  onRemoved: () => void
+  onChanged: () => void
+  onOpen: (id: number | null) => void
 }) {
-  const mine = a.ratings.find((r) => r.mine)
-  const [comment, setComment] = useState(mine?.comment ?? '')
-  const [notes, setNotes] = useState(a.notes)
+  const [form, setForm] = useState({ name: a.name, genre: a.genre, links: a.links, notes: a.notes })
+  const [mergeInto, setMergeInto] = useState('')
   const [error, setError] = useState('')
+  useEffect(() => setForm({ name: a.name, genre: a.genre, links: a.links, notes: a.notes }), [a.name, a.genre, a.links, a.notes])
 
-  const run = async (action: () => Promise<Artist | void>) => {
+  const run = async (action: () => Promise<unknown>) => {
     setError('')
     try {
-      const updated = await action()
-      if (updated) onChanged(updated)
+      await action()
+      onChanged()
     } catch (err) {
       setError(message(err, 'Det gikk ikke.'))
     }
   }
-  const links = webLinks(a.links)
-  const facts: [string, string][] = [
-    ['Sjanger', a.genre],
-    ['Antall på scenen', a.members ? String(a.members) : ''],
-    ['Ønskede dager', a.preferred_days],
-    ['Honorar', a.fee],
-    ['Teknisk', a.technical_needs],
-    ['Hotell', a.needs_hotel ? 'Trenger hotell' : ''],
-  ]
+  const save = (key: keyof typeof form) => () => {
+    if (form[key] !== a[key] && (key !== 'name' || form.name.trim())) run(() => api.updateArtist(a.id, { [key]: form[key] }))
+  }
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
+  const current = latest(a)
+  const thisYear = new Date().getFullYear()
+  const mail = a.contacts.find((c) => c.email)?.email
 
   return (
     <Card className="!p-4">
@@ -155,137 +158,106 @@ function ArtistCard({
         <div className="min-w-0">
           <p className="truncate font-medium text-ink-900">{a.name}</p>
           <p className="truncate text-sm text-ink-600">
-            {[a.genre, SOURCE[a.source], when(a.created_at)].filter(Boolean).join(' · ')}
+            {[a.genre, current && `Julen ${current.year}`, current && SOURCE[current.source]].filter(Boolean).join(' · ')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {a.average !== null && (
+          {current?.average != null && (
             <span className="text-sm text-ink-900">
-              ★ {a.average.toLocaleString('nb-NO')} <span className="text-ink-400">({a.ratings.length})</span>
+              ★ {current.average.toLocaleString('nb-NO')} <span className="text-ink-400">({current.ratings.length})</span>
             </span>
           )}
-          {a.needs_hotel && <Badge tone="neutral">Hotell</Badge>}
-          <Badge tone={STATUS[a.status].tone}>{STATUS[a.status].label}</Badge>
+          {current?.needs_hotel && <Badge tone="neutral">Hotell</Badge>}
+          {current && <Badge tone={STATUS[current.status].tone}>{STATUS[current.status].label}</Badge>}
         </div>
       </button>
 
       {open && (
-        <div className="mt-4 flex flex-col gap-4 border-t border-cream-200 pt-4 text-sm text-ink-900">
-          <p className="text-ink-600">{[a.contact_name, a.email, a.phone].filter(Boolean).join(' · ') || 'Ingen kontaktinformasjon'}</p>
-          {a.description && <p className="whitespace-pre-wrap rounded-lg bg-cream-50 p-3">{a.description}</p>}
-          {links.length > 0 && (
-            <ul>
-              {links.map((l) => (
-                <li key={l} className="truncate">
-                  <a href={l} target="_blank" rel="noopener noreferrer nofollow" className="text-green-800 underline">
-                    {l}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            {facts
-              .filter(([, value]) => value)
-              .map(([label, value]) => (
-                <div key={label} className="contents">
-                  <dt className="text-ink-600">{label}</dt>
-                  <dd className="whitespace-pre-wrap">{value}</dd>
-                </div>
-              ))}
-          </dl>
-
-          <div className="w-56">
-            <Label>Status</Label>
-            <Select aria-label="Status for artisten" value={a.status} onChange={(e) => run(() => api.updateArtist(a.id, { status: e.target.value as ArtistStatus }))}>
-              {(Object.keys(STATUS) as ArtistStatus[]).map((s) => (
-                <option key={s} value={s}>
-                  {STATUS[s].label}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <div>
-            <Label>Din vurdering</Label>
-            <div className="flex items-center gap-1" role="group" aria-label="Stjerner">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  aria-label={`${n} stjerner`}
-                  aria-pressed={mine?.stars === n}
-                  onClick={() => run(() => api.rateArtist(a.id, mine?.stars === n ? 0 : n, comment))}
-                  className={`text-2xl leading-none ${mine && n <= mine.stars ? 'text-gold-500' : 'text-ink-400'}`}
-                >
-                  ★
-                </button>
-              ))}
-            </div>
-            <Input
-              aria-label="Kommentar til vurderingen"
-              placeholder="Kommentar (lagres sammen med stjernene)"
-              value={comment}
-              maxLength={500}
-              onChange={(e) => setComment(e.target.value)}
-              onBlur={() => mine && comment !== mine.comment && run(() => api.rateArtist(a.id, mine.stars, comment))}
-            />
-            <ul className="mt-2 text-ink-600">
-              {a.ratings
-                .filter((r) => !r.mine)
-                .map((r) => (
-                  <li key={r.name}>
-                    {'★'.repeat(r.stars)} {r.name}
-                    {r.comment && `: ${r.comment}`}
-                  </li>
-                ))}
-            </ul>
-          </div>
-
-          <div>
-            <Label>Notater</Label>
-            <textarea
-              aria-label="Notater om artisten"
-              rows={3}
-              maxLength={2000}
-              className={textarea}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              onBlur={() => notes !== a.notes && run(() => api.updateArtist(a.id, { notes }))}
-            />
-          </div>
-
-          {a.messages.length > 0 && (
+        <div className="mt-4 flex flex-col gap-5 border-t border-cream-200 pt-4 text-sm text-ink-900">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
-              <Label>E-post</Label>
-              <ol className="flex flex-col gap-2 border-l-2 border-cream-200 pl-4">
-                {a.messages.map((m) => (
-                  <li key={m.id}>
-                    <p className="text-xs text-ink-400">
-                      {when(m.received_at)} · {m.direction === 'out' ? 'Sendt' : 'Mottatt'}
-                      {m.mailbox && ` · ${m.mailbox}`}
-                    </p>
-                    <p className="font-medium">{m.subject || m.ai_summary || 'Uten emne'}</p>
-                    <p className="whitespace-pre-wrap text-ink-600">{m.body}</p>
-                  </li>
-                ))}
-              </ol>
+              <Label>Navn</Label>
+              <Input aria-label="Navn på artisten" value={form.name} maxLength={150} onChange={set('name')} onBlur={save('name')} />
             </div>
-          )}
+            <div>
+              <Label>Sjanger</Label>
+              <Input aria-label="Sjanger" value={form.genre} maxLength={100} onChange={set('genre')} onBlur={save('genre')} />
+            </div>
+            <div>
+              <Label>Lenker (én per linje)</Label>
+              <textarea aria-label="Lenker" rows={3} maxLength={2000} className={textarea} value={form.links} onChange={set('links')} onBlur={save('links')} />
+              {webLinks(a.links).map((l) => (
+                <a key={l} href={l} target="_blank" rel="noopener noreferrer nofollow" className="block truncate text-green-800 underline">
+                  {l}
+                </a>
+              ))}
+            </div>
+            <div>
+              <Label>Notater</Label>
+              <textarea aria-label="Notater om artisten" rows={3} maxLength={2000} className={textarea} value={form.notes} onChange={set('notes')} onBlur={save('notes')} />
+            </div>
+          </div>
+
+          <ArtistContacts artist={a} onChanged={onChanged} />
+
+          <div className="flex flex-col gap-2">
+            {a.applications.map((application) => (
+              <ApplicationView key={application.id} application={application} onChanged={onChanged} />
+            ))}
+            {!a.applications.some((x) => x.year === thisYear) && (
+              <div>
+                <Button variant="secondary" onClick={() => run(() => api.createArtistApplication(a.id))}>
+                  + Søknad for julen {thisYear}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <ArtistHistory artistId={a.id} version={a} />
 
           <ErrorText>{error}</ErrorText>
-          <div className="flex flex-wrap gap-2 border-t border-cream-200 pt-3">
-            {a.email && (
-              <a href={`mailto:${a.email}`} className="rounded-full bg-green-700 px-4 py-2 text-sm font-medium text-cream-50">
+          <div className="flex flex-wrap items-center gap-2 border-t border-cream-200 pt-3">
+            {mail && (
+              <a href={`mailto:${mail}`} className="rounded-full bg-green-700 px-4 py-2 text-sm font-medium text-cream-50">
                 Skriv e-post
               </a>
             )}
+            {others.length > 0 && (
+              <>
+                <div className="w-52">
+                  <Select aria-label="Slå sammen med" value={mergeInto} onChange={(e) => setMergeInto(e.target.value)}>
+                    <option value="">Slå sammen med …</option>
+                    {others.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <Button
+                  variant="secondary"
+                  disabled={!mergeInto}
+                  onClick={() => {
+                    const target = others.find((o) => o.id === Number(mergeInto))
+                    if (!target || !confirm(`Flytte alt fra ${a.name} over på ${target.name}?`)) return
+                    run(async () => {
+                      await api.mergeArtist(a.id, target.id)
+                      onOpen(target.id)
+                    })
+                  }}
+                >
+                  Slå sammen
+                </Button>
+              </>
+            )}
             <Button
               variant="danger"
+              className="ml-auto"
               onClick={() => {
-                if (!confirm(`Slette ${a.name} og e-posten fra dem for godt?`)) return
+                if (!confirm(`Slette ${a.name}, historikken og e-posten fra dem for godt?`)) return
                 run(async () => {
                   await api.deleteArtist(a.id)
-                  onRemoved()
+                  onOpen(null)
                 })
               }}
             >
