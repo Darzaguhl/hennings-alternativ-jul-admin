@@ -23,6 +23,8 @@ import Givere from './pages/Givere'
 import Henvendelser from './pages/Henvendelser'
 import Paameldinger from './pages/Paameldinger'
 import Artister from './pages/Artister'
+import Program from './pages/Program'
+import Hotell from './pages/Hotell'
 import Matplan from './pages/Matplan'
 import AcceptInvite from './pages/AcceptInvite'
 import Skjerm from './pages/Skjerm'
@@ -66,6 +68,8 @@ export default function App() {
               <Route path="henvendelser" element={<Henvendelser />} />
               <Route path="paameldinger" element={<Paameldinger />} />
               <Route path="artister" element={<Artister />} />
+              <Route path="program" element={<Program />} />
+              <Route path="hotell" element={<Hotell />} />
               <Route path="matplan" element={<Matplan />} />
               <Route path="matserv" element={<MatServ />} />
               <Route path="matserv/oppsett" element={<MatServOppsett />} />

@@ -1111,9 +1111,45 @@ export interface Artist {
   applications: ArtistApplication[]
 }
 export type ArtistHistoryEvent =
+  | { type: 'slot'; id: number; date: string; at: string; start_time: string; end_time: string; stage: string }
+  | { type: 'hotel'; id: number; date: string; at: string; check_out: string; hotel: string; guest_name: string; status: HotelStatus }
   | { type: 'application'; id: number; date: string; at: string; year: number; status: ArtistStatus; source: ArtistApplication['source'] }
   | {
       type: 'message'; id: number; date: string; at: string; direction: 'in' | 'out'; subject: string; body: string; summary: string
       from_email: string; to_email: string; mailbox: string
     }
   | { type: 'note'; id: number; date: string; at: string; kind: DonorNoteKind; text: string; by: string }
+
+// The booking calendar.
+export interface ProgrammeSlot {
+  id: number
+  artist: number
+  artist_name: string
+  date: string
+  start_time: string
+  end_time: string
+  stage: string
+  note: string
+  clashes: string[]
+}
+export type HotelStatus = 'forespurt' | 'bekreftet' | 'avbestilt'
+export type HotelGuestType = 'volunteer' | 'leader' | 'artist' | 'other'
+export interface HotelBooking {
+  id: number
+  guest_name: string
+  guest_type: HotelGuestType
+  artist: number | null
+  artist_name: string | null
+  hotel: string
+  rooms: number
+  check_in: string
+  check_out: string
+  status: HotelStatus
+  cancel_by: string | null
+  payment: 'ukjent' | 'sponset' | 'betalt'
+  price: string | null
+  sponsor: number | null
+  sponsor_name: string | null
+  notes: string
+}
+
