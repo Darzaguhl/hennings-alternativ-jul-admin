@@ -29,12 +29,13 @@ export default function Henvendelser() {
   const [donors, setDonors] = useState<Donor[]>([])
   const [openId, setOpenId] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
+  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
   const load = useCallback(
     () =>
       api
-        .donorMessages(filter === 'all' ? undefined : filter)
+        .donorMessages(filter === 'all' ? undefined : filter, 'donor')
         .then((rows) => {
           setMessages(rows)
           setError('')
@@ -73,6 +74,11 @@ export default function Henvendelser() {
         <NewMessage
           onCreated={(created) => {
             setAdding(false)
+            setNotice(
+              created.topic === 'volunteer'
+                ? 'Avsenderen er en registrert frivillig, så meldingen ligger under Planlegging → Påmeldinger.'
+                : '',
+            )
             setFilter('new')
             setOpenId(created.id)
             load()
@@ -93,6 +99,7 @@ export default function Henvendelser() {
         />
       </div>
       <ErrorText>{error}</ErrorText>
+      {notice && <p role="status" className="mb-3 text-sm text-green-800">{notice}</p>}
       <div className="flex flex-col gap-2">
         {messages.map((m) => (
           <MessageCard

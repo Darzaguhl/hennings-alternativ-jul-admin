@@ -20,6 +20,7 @@ import type {
   DonorMessage,
   DonorNoteKind,
   DonorMessageStatus,
+  SignupMailMode,
   ForecastRow,
   GuestCount,
   PipelineView,
@@ -252,8 +253,11 @@ export const api = {
     }),
 
   // ---- Donor / food CRM ----
-  donorMessages: (status?: DonorMessageStatus) =>
-    request<DonorMessage[]>('/api/donor-messages/', { params: { status } }),
+  donorMessages: (status?: DonorMessageStatus, topic?: 'donor' | 'volunteer') =>
+    request<DonorMessage[]>('/api/donor-messages/', { params: { status, topic } }),
+  applySignupMessage: (id: number, actions: number[]) =>
+    request<DonorMessage>(`/api/donor-messages/${id}/apply/`, { method: 'POST', body: { actions } }),
+  undoSignupMessage: (id: number) => request<DonorMessage>(`/api/donor-messages/${id}/undo/`, { method: 'POST' }),
   createDonorMessage: (data: Partial<DonorMessage>) =>
     request<DonorMessage>('/api/donor-messages/', { method: 'POST', body: data }),
   updateDonorMessage: (id: number, data: Partial<DonorMessage>) =>
@@ -419,7 +423,7 @@ export const api = {
   handleFeedback: (eventId: number, id: number, status: 'new' | 'handled' | 'dismissed', note = '') =>
     request<FeedbackItem>(`/api/events/${eventId}/feedback/${id}/handle/`, { method: 'POST', body: { status, note } }),
   aiSettings: (eventId: number) => request<AISettings>(`/api/events/${eventId}/ai/`),
-  saveAiSettings: (eventId: number, body: { provider: string; model: string; base_url: string }) =>
+  saveAiSettings: (eventId: number, body: { provider: string; model: string; base_url: string; signup_mail_mode?: SignupMailMode }) =>
     request<AISettings>(`/api/events/${eventId}/ai/`, { method: 'PUT', body }),
   testAi: (eventId: number) =>
     request<{ ok: boolean; model?: string; ms?: number; message?: string }>(`/api/events/${eventId}/ai/test/`, {

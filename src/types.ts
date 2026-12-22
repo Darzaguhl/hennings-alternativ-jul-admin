@@ -802,6 +802,7 @@ export interface AIProviderInfo {
 }
 
 export interface AISettings {
+  signup_mail_mode: SignupMailMode
   provider: string
   model: string
   base_url: string
@@ -988,6 +989,12 @@ export interface DonorMessage {
   // 'out' = a copy of mail we sent to the donor: history only, not sorted and never waiting.
   direction: 'in' | 'out'
   to_email: string
+  // 'volunteer' = about someone's signup for a vakt (the AI called it «frivillig»); it lives in Planlegging → Påmeldinger.
+  topic: 'donor' | 'volunteer'
+  volunteer: number | null
+  volunteer_name: string | null
+  signup_plan: SignupPlan | Record<string, never>
+  signup_result: SignupResult | Record<string, never>
   from_name: string
   from_email: string
   organisation: string
@@ -1029,4 +1036,31 @@ export interface DonorHistory {
   events: DonorHistoryEvent[]
   years: { year: number; lines: number; delivered: number; declined: number; value_received: string; kg_received: string }[]
 }
+
+// What the AI proposes doing about a volunteer's mail about their signup: a suggestion for a person to check.
+export type SignupIntent = 'avmelding' | 'endring' | 'ny_paamelding' | 'sporsmal' | 'annet'
+export interface SignupAction {
+  action: 'withdraw' | 'signup'
+  slot_id: number
+  reason: string
+  label: string
+}
+export interface SignupPlan {
+  intent: SignupIntent
+  confidence: 'hoy' | 'middels' | 'lav'
+  summary: string
+  unclear: string
+  actions: SignupAction[]
+  // Set when the AI tried to do it alone but the rules stopped it.
+  auto_refused?: string
+}
+export interface SignupResult {
+  applied_at: string
+  auto: boolean
+  by: number | null
+  actions: { action: 'withdraw' | 'signup'; slot_id: number; label: string }[]
+  undone: boolean
+  undone_at?: string
+}
+export type SignupMailMode = 'off' | 'assisted' | 'autonomous'
 

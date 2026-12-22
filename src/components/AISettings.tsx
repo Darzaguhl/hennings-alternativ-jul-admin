@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { AISettings as Settings } from '../types'
+import type { AISettings as Settings, SignupMailMode } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, Select } from './ui'
 
 // Which AI does the work for the features that use one (for now: sorting volunteers' feedback). The
@@ -10,6 +10,7 @@ export default function AISettings({ eventId }: { eventId: number }) {
   const [provider, setProvider] = useState('off')
   const [model, setModel] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
+  const [mode, setMode] = useState<SignupMailMode>('assisted')
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [status, setStatus] = useState('')
@@ -20,6 +21,7 @@ export default function AISettings({ eventId }: { eventId: number }) {
     setProvider(data.provider)
     setModel(data.model)
     setBaseUrl(data.base_url)
+    setMode(data.signup_mail_mode)
   }
 
   const load = useCallback(() => {
@@ -35,7 +37,7 @@ export default function AISettings({ eventId }: { eventId: number }) {
     setError('')
     setStatus('')
     try {
-      apply(await api.saveAiSettings(eventId, { provider, model: model.trim(), base_url: baseUrl.trim() }))
+      apply(await api.saveAiSettings(eventId, { provider, model: model.trim(), base_url: baseUrl.trim(), signup_mail_mode: mode }))
       setStatus('Lagret.')
     } catch (err) {
       setError(err instanceof ApiError ? err.message || 'Kunne ikke lagre.' : 'Kunne ikke lagre.')
@@ -59,14 +61,15 @@ export default function AISettings({ eventId }: { eventId: number }) {
     }
   }
 
-  const dirty = provider !== settings.provider || model !== settings.model || baseUrl !== settings.base_url
+  const dirty =
+    provider !== settings.provider || model !== settings.model || baseUrl !== settings.base_url || mode !== settings.signup_mail_mode
 
   return (
     <Card className="mb-8 max-w-lg">
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">AI</h2>
       <p className="mb-3 text-sm text-ink-600">
-        Velg hvilken AI som hjelper til der systemet bruker en. AI-en leser og foreslår, men endrer aldri noe selv: et
-        menneske avgjør alltid. Nøklene ligger bare på serveren, ikke her.
+        Velg hvilken AI som hjelper til der systemet bruker en. AI-en leser og foreslår, og et menneske avgjør, med ett
+        unntak du velger selv: e-post fra frivillige om påmeldingen (se under). Nøklene ligger bare på serveren, ikke her.
       </p>
       <div className="flex flex-col gap-3">
         <div>
@@ -113,6 +116,21 @@ export default function AISettings({ eventId }: { eventId: number }) {
             )}
           </>
         )}
+        <div className="border-t border-cream-200 pt-3">
+          <Label>E-post fra frivillige om påmeldingen</Label>
+          <Select value={mode} onChange={(e) => setMode(e.target.value as SignupMailMode)}>
+            <option value="off">Av: ingen forslag</option>
+            <option value="assisted">Forslag: AI foreslår, du klikker</option>
+            <option value="autonomous">Selvstendig: AI gjør enkle avmeldinger og endringer selv</option>
+          </Select>
+          <p className="mt-1 text-xs text-ink-600">
+            {mode === 'autonomous'
+              ? 'Selvstendig betyr at AI-en melder av en frivillig, eller bytter én vakt eller oppgave, uten at noen klikker, men bare når e-posten er tydelig, kommer fra adressen til nøyaktig én registrert frivillig, og gjelder vakter fra i morgen. Nye påmeldinger venter alltid på et klikk. Den frivillige får alltid beskjed, og alt kan angres under Planlegging → Påmeldinger.'
+              : mode === 'assisted'
+                ? 'AI-en leser e-posten og foreslår hva som bør gjøres. Du utfører det med ett klikk under Planlegging → Påmeldinger.'
+                : 'E-posten sorteres fortsatt av AI-en og havner under Planlegging → Påmeldinger, men AI-en foreslår ingenting. Skal AI-en ikke lese noe, velg leverandør «Av» over.'}
+          </p>
+        </div>
         <ErrorText>{error}</ErrorText>
         {status && <p className="text-sm text-green-800">{status}</p>}
         <div className="flex gap-2">
@@ -135,7 +153,7 @@ export default function AISettings({ eventId }: { eventId: number }) {
                   <li key={line}>{line}</li>
                 ))}
               </ul>
-              <div className="text-ink-400">Aldri navn, e-post eller telefon.</div>
+              <div className="text-ink-400">Systemet sender aldri e-postadresse eller telefonnummer.</div>
               {settings.usage_30_days[task.name] && (
                 <div className="text-ink-400">
                   Siste 30 dager: {settings.usage_30_days[task.name].runs} kall
