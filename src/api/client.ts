@@ -14,6 +14,8 @@ import type {
   AttendanceDay,
   CrmImportReport,
   CrmSummary,
+  Artist,
+  ArtistStatus,
   Donor,
   DonorContact,
   DonorHistory,
@@ -253,8 +255,16 @@ export const api = {
     }),
 
   // ---- Donor / food CRM ----
-  donorMessages: (status?: DonorMessageStatus, topic?: 'donor' | 'volunteer') =>
-    request<DonorMessage[]>('/api/donor-messages/', { params: { status, topic } }),
+  donorMessages: (status?: DonorMessageStatus, topic?: 'donor' | 'volunteer', mailbox?: string) =>
+    request<DonorMessage[]>('/api/donor-messages/', { params: { status, topic, mailbox } }),
+  mailboxes: () => request<string[]>('/api/donor-messages/mailboxes/'),
+  moveToArtists: (id: number) => request<DonorMessage>(`/api/donor-messages/${id}/to-artists/`, { method: 'POST' }),
+  artists: (status?: ArtistStatus) => request<Artist[]>('/api/artists/', { params: { status } }),
+  createArtist: (data: Partial<Artist>) => request<Artist>('/api/artists/', { method: 'POST', body: data }),
+  updateArtist: (id: number, data: Partial<Artist>) => request<Artist>(`/api/artists/${id}/`, { method: 'PATCH', body: data }),
+  deleteArtist: (id: number) => request<void>(`/api/artists/${id}/`, { method: 'DELETE' }),
+  rateArtist: (id: number, stars: number, comment: string) =>
+    request<Artist>(`/api/artists/${id}/rate/`, { method: 'POST', body: { stars, comment } }),
   applySignupMessage: (id: number, actions: number[]) =>
     request<DonorMessage>(`/api/donor-messages/${id}/apply/`, { method: 'POST', body: { actions } }),
   undoSignupMessage: (id: number) => request<DonorMessage>(`/api/donor-messages/${id}/undo/`, { method: 'POST' }),

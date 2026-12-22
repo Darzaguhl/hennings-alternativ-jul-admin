@@ -30,18 +30,20 @@ export default function Henvendelser() {
   const [openId, setOpenId] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
   const [notice, setNotice] = useState('')
+  const [mailbox, setMailbox] = useState('')
+  const [mailboxes, setMailboxes] = useState<string[]>([])
   const [error, setError] = useState('')
 
   const load = useCallback(
     () =>
       api
-        .donorMessages(filter === 'all' ? undefined : filter, 'donor')
+        .donorMessages(filter === 'all' ? undefined : filter, 'donor', mailbox || undefined)
         .then((rows) => {
           setMessages(rows)
           setError('')
         })
         .catch((err) => setError(message(err, 'Kunne ikke laste henvendelsene.'))),
-    [filter],
+    [filter, mailbox],
   )
 
   useEffect(() => {
@@ -49,6 +51,7 @@ export default function Henvendelser() {
   }, [isAdmin, load])
   useEffect(() => {
     if (isAdmin) api.donors().then(setDonors).catch(() => setDonors([]))
+    if (isAdmin) api.mailboxes().then(setMailboxes).catch(() => setMailboxes([]))
   }, [isAdmin])
   // The AI works in the background: look again while something is waiting.
   useEffect(() => {
@@ -85,7 +88,19 @@ export default function Henvendelser() {
           }}
         />
       )}
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        {mailboxes.length > 0 && (
+          <div className="w-64">
+            <Select aria-label="Postboks" value={mailbox} onChange={(e) => setMailbox(e.target.value)}>
+              <option value="">Alle postbokser</option>
+              {mailboxes.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
         <Segmented
           label="Vis"
           value={filter}
@@ -266,6 +281,7 @@ function MessageCard({
           <p className="truncate font-medium text-ink-900">{m.subject || m.ai_summary || who}</p>
           <p className="truncate text-sm text-ink-600">
             {who} · {when(m.received_at)} · {SOURCE[m.source]}
+            {m.mailbox && ` · ${m.mailbox}`}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -406,6 +422,20 @@ function MessageCard({
               </>
             ) : (
               <Button variant="secondary" disabled={!!busy} onClick={() => run('status', () => api.updateDonorMessage(m.id, { status: 'new' }))}>Åpne igjen</Button>
+            )}
+            {!sent && (
+              <Button
+                variant="secondary"
+                disabled={!!busy}
+                onClick={() =>
+                  run('artist', async () => {
+                    await api.moveToArtists(m.id)
+                    onRemoved()
+                  })
+                }
+              >
+                Flytt til Artister
+              </Button>
             )}
             <Button
               variant="danger"
