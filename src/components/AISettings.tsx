@@ -119,7 +119,7 @@ export default function AISettings({ eventId }: { eventId: number }) {
         <div className="border-t border-cream-200 pt-3">
           <Label>E-post fra frivillige om påmeldingen</Label>
           <Select value={mode} onChange={(e) => setMode(e.target.value as SignupMailMode)}>
-            <option value="off">Av: ikke les dem</option>
+            <option value="off">Av: ingen forslag</option>
             <option value="assisted">Forslag: AI foreslår, du klikker</option>
             <option value="autonomous">Selvstendig: AI gjør enkle avmeldinger og endringer selv</option>
           </Select>
@@ -128,7 +128,7 @@ export default function AISettings({ eventId }: { eventId: number }) {
               ? 'Selvstendig betyr at AI-en melder av en frivillig, eller bytter én vakt eller oppgave, uten at noen klikker, men bare når e-posten er tydelig, kommer fra adressen til nøyaktig én registrert frivillig, og gjelder vakter fra i morgen. Nye påmeldinger venter alltid på et klikk. Den frivillige får alltid beskjed, og alt kan angres under Planlegging → Påmeldinger.'
               : mode === 'assisted'
                 ? 'AI-en leser e-posten og foreslår hva som bør gjøres. Du utfører det med ett klikk under Planlegging → Påmeldinger.'
-                : 'E-post fra frivillige blir ikke lest av AI-en.'}
+                : 'E-posten sorteres fortsatt av AI-en og havner under Planlegging → Påmeldinger, men AI-en foreslår ingenting. Skal AI-en ikke lese noe, velg leverandør «Av» over.'}
           </p>
         </div>
         <ErrorText>{error}</ErrorText>

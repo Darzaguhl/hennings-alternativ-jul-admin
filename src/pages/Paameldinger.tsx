@@ -196,7 +196,7 @@ function SignupCard({
           {!applied && (
             <div className="rounded-lg border border-gold-300 bg-gold-300/10 p-3">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-600">Forslag fra AI: sjekk selv</p>
-              {!p && <p className="text-sm text-ink-600">AI-en leser e-posten … Hvis det ikke kommer noe forslag, er AI av for påmeldinger (se Oppsett).</p>}
+              {!p && <p className="text-sm text-ink-600">Ikke noe forslag ennå. AI-en kan fortsatt lese e-posten, eller forslag er slått av (Oppsett → AI).</p>}
               {p && (
                 <div className="flex flex-col gap-2 text-sm text-ink-900">
                   {p.unclear && <p className="text-ink-600">Uklart: {p.unclear}</p>}
