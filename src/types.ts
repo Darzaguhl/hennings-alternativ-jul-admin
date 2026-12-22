@@ -990,7 +990,10 @@ export interface DonorMessage {
   direction: 'in' | 'out'
   to_email: string
   // 'volunteer' = about someone's signup for a vakt (the AI called it «frivillig»); it lives in Planlegging → Påmeldinger.
-  topic: 'donor' | 'volunteer'
+  topic: 'donor' | 'volunteer' | 'artist'
+  // Which of our mailboxes it came to, when fed in.
+  mailbox: string
+  artist: number | null
   volunteer: number | null
   volunteer_name: string | null
   signup_plan: SignupPlan | Record<string, never>
@@ -1063,4 +1066,39 @@ export interface SignupResult {
   undone_at?: string
 }
 export type SignupMailMode = 'off' | 'assisted' | 'autonomous'
+
+// Someone who wants to perform. Rated and decided by the organisers.
+export type ArtistStatus = 'ny' | 'vurderes' | 'tilbudt' | 'bekreftet' | 'venteliste' | 'takket_nei'
+export interface Artist {
+  id: number
+  created_at: string
+  year: number
+  name: string
+  contact_name: string
+  email: string
+  phone: string
+  genre: string
+  members: number | null
+  description: string
+  links: string
+  preferred_days: string
+  technical_needs: string
+  fee: string
+  needs_hotel: boolean
+  status: ArtistStatus
+  source: 'form' | 'mail' | 'manual'
+  notes: string
+  ratings: { name: string; stars: number; comment: string; mine: boolean }[]
+  average: number | null
+  messages: {
+    id: number
+    received_at: string
+    direction: 'in' | 'out'
+    subject: string
+    body: string
+    from_email: string
+    mailbox: string
+    ai_summary: string
+  }[]
+}
 
