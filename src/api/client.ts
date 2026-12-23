@@ -18,6 +18,7 @@ import type {
   HotelBooking,
   HotelRequest,
   SignupPerson,
+  SignupAnswer,
   MyHotelRequest,
   ProgrammeSlot,
   ArtistApplication,
@@ -273,6 +274,10 @@ export const api = {
   deleteSlot: (id: number) => request<void>(`/api/programme/${id}/`, { method: 'DELETE' }),
   hotelBookings: () => request<HotelBooking[]>('/api/hotel-bookings/'),
   sendHotelMail: (id: number) => request<HotelBooking>(`/api/hotel-bookings/${id}/send/`, { method: 'POST' }),
+  decideSignup: (event: number, user: number, shifts: number[], action: SignupAnswer, message: string) =>
+    request<{ changed: number[] }>('/api/signups/decide/', { method: 'POST', body: { event, user, shifts, action, message } }),
+  saveSignupNote: (event: number, user: number, comment: string) =>
+    request<{ comment: string }>('/api/signups/note/', { method: 'PUT', body: { event, user, comment } }),
   signups: (eventId: number) => request<SignupPerson[]>('/api/signups/', { params: { event: eventId } }),
   hotelRequests: () => request<HotelRequest[]>('/api/hotel-requests/'),
   declineHotelRequest: (id: number) => request<HotelRequest>(`/api/hotel-requests/${id}/decline/`, { method: 'POST' }),
