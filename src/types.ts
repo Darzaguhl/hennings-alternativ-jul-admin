@@ -536,6 +536,8 @@ export interface VolunteerProfile {
   user: User
   wishes: string[]
   events: ProfileEvent[]
+  // Every signup and withdrawal, newest first (admins and the person only).
+  signup_history: SignupLogEntry[]
   // Their hotel rooms from today on (admins and the person only).
   hotel: { id: number; hotel: string; check_in: string; check_out: string; rooms: number; confirmed: boolean }[]
 }
@@ -1197,5 +1199,34 @@ export interface MyHotelRequest {
   can_ask: boolean
   nights: string[]
   request: { nights: string[]; note: string; status: HotelRequest['status'] } | null
+}
+
+// Signups, however they came in.
+export type SignupSource = 'web' | 'app' | 'email' | 'import' | 'unknown'
+export interface SignupLogEntry {
+  at: string
+  action: 'signup' | 'withdraw'
+  source: SignupSource
+  label: string
+  event: number
+}
+export interface SignupPerson {
+  user: number
+  name: string
+  email: string
+  phone: string
+  last_at: string | null
+  sources: SignupSource[]
+  x1: boolean
+  vakter: {
+    shift: number
+    title: string
+    date: string
+    start_time: string
+    end_time: string
+    choices: { choice: number; name: string }[]
+    fallback: boolean
+  }[]
+  history: SignupLogEntry[]
 }
 

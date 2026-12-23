@@ -4,6 +4,7 @@ import { useEvents } from '../context/EventContext'
 import type { DonorMessage, DonorMessageStatus, SignupPlan, SignupResult } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
+import AllSignups from '../components/signups/AllSignups'
 
 const INTENT: Record<SignupPlan['intent'], string> = {
   avmelding: 'Avmelding',
@@ -22,11 +23,47 @@ const when = (iso: string) => new Date(iso).toLocaleString('nb-NO', { day: 'nume
 const plan = (m: DonorMessage): SignupPlan | null => ('intent' in m.signup_plan ? (m.signup_plan as SignupPlan) : null)
 const result = (m: DonorMessage): SignupResult | null => ('applied_at' in m.signup_result ? (m.signup_result as SignupResult) : null)
 
+// Signups, however they came in: everyone's wishes and history, and apart from that the e-mails about a signup
+// that still need someone.
+export default function Paameldinger() {
+  const { selectedEvent } = useEvents()
+  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const [view, setView] = useState<'all' | 'mail'>('all')
+
+  if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
+  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til påmeldingene.</p>
+
+  return (
+    <div>
+      <PageHeader
+        title="Påmeldinger"
+        subtitle={
+          view === 'all'
+            ? 'Alle påmeldinger og avmeldinger, fra appen, nettsiden og e-post. Valgene står i prioritert rekkefølge.'
+            : 'E-post fra frivillige om å melde seg på, endre eller melde seg av. AI-en foreslår hva som bør gjøres, og du utfører det med ett klikk. Den frivillige får alltid beskjed.'
+        }
+      />
+      <div className="mb-4">
+        <Segmented
+          label="Visning"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'all', label: 'Alle påmeldinger' },
+            { value: 'mail', label: 'E-post' },
+          ]}
+        />
+      </div>
+      {view === 'all' ? <AllSignups key={selectedEvent.id} eventId={selectedEvent.id} /> : <MailSignups />}
+    </div>
+  )
+}
+
 // Mail from volunteers about their signup. The AI reads each one and proposes what to do about it, picked from the
 // volunteer's own signups and the oppgaver with room; one click does it (through the same rules as when a volunteer
 // signs up themselves), and the volunteer is told. If the event is set to «selvstendig», clear avmeldinger and simple
 // changes are done by the AI alone, and show here as done, with a way to undo.
-export default function Paameldinger() {
+function MailSignups() {
   const { selectedEvent } = useEvents()
   const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
   const [filter, setFilter] = useState<DonorMessageStatus | 'all'>('new')
@@ -58,16 +95,10 @@ export default function Paameldinger() {
     return () => clearInterval(timer)
   }, [messages, load])
 
-  if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til påmeldingene.</p>
   const replace = (updated: DonorMessage) => setMessages((all) => all.map((m) => (m.id === updated.id ? updated : m)))
 
   return (
     <div>
-      <PageHeader
-        title="Påmeldinger på e-post"
-        subtitle="E-post fra frivillige om å melde seg på, endre eller melde seg av. AI-en foreslår hva som bør gjøres, og du utfører det med ett klikk. Den frivillige får alltid beskjed."
-      />
       <div className="mb-4">
         <Segmented
           label="Vis"
