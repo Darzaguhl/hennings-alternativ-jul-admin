@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { useEvents } from '../context/EventContext'
-import type { Artist, Donor, HotelBooking, HotelGuestType, HotelStatus } from '../types'
+import type { Artist, Donor, HotelBooking, HotelGuestType, HotelStatus, User } from '../types'
 import { Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
-import { message } from '../components/artists/shared'
+import { latest, message } from '../components/artists/shared'
+import { displayName } from '../utils/names'
 import HotelMail from '../components/hotel/HotelMail'
 
 const GUEST: Record<HotelGuestType, string> = { volunteer: 'Frivillig', leader: 'Leder', artist: 'Artist', other: 'Annet' }
@@ -12,7 +13,7 @@ const STATUS: Record<HotelStatus, string> = { forespurt: 'Forespurt', bekreftet:
 const CELL: Record<HotelStatus, string> = { forespurt: 'bg-gold-500/40', bekreftet: 'bg-green-700/70', avbestilt: 'bg-cream-200' }
 const PAYMENT = { ukjent: 'Ikke avklart', sponset: 'Sponset', betalt: 'Vi betaler' } as const
 const EMPTY = {
-  guest_name: '', guest_type: 'volunteer' as HotelGuestType, artist: '', hotel: '', rooms: '1', check_in: '', check_out: '',
+  guest: '', guest_name: '', guest_type: 'volunteer' as HotelGuestType, artist: '', hotel: '', rooms: '1', check_in: '', check_out: '',
   status: 'forespurt' as HotelStatus, cancel_by: '', payment: 'ukjent' as HotelBooking['payment'], price: '', sponsor: '', notes: '',
 }
 const iso = (d: Date) => d.toLocaleDateString('sv-SE')
@@ -38,11 +39,12 @@ export default function Hotell() {
   const [bookings, setBookings] = useState<HotelBooking[]>([])
   const [artists, setArtists] = useState<Artist[]>([])
   const [donors, setDonors] = useState<Donor[]>([])
-  const [year, setYear] = useState('')
+  const [shown, setShown] = useState('')
   const [form, setForm] = useState(EMPTY)
   const [editing, setEditing] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [newHotel, setNewHotel] = useState('')
+  const [people, setPeople] = useState<User[]>([])
 
   const load = useCallback(
     () =>
@@ -57,13 +59,14 @@ export default function Hotell() {
     load()
     api.artists().then(setArtists).catch(() => setArtists([]))
     api.donors().then(setDonors).catch(() => setDonors([]))
+    api.users().then(setPeople).catch(() => setPeople([]))
   }, [isAdmin, load])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
   if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til hotellbookingene.</p>
 
   const years = [...new Set(bookings.map((b) => b.check_in.slice(0, 4)))].sort().reverse()
-  const shownYear = years.includes(year) ? year : (years[0] ?? '')
+  const shownYear = years.includes(shown) ? shown : (years[0] ?? '')
   const rows = bookings.filter((b) => b.check_in.startsWith(shownYear))
   const nights = rows.length
     ? nightsBetween(rows.map((b) => b.check_in).sort()[0], rows.map((b) => b.check_out).sort().reverse()[0])
@@ -71,6 +74,17 @@ export default function Hotell() {
   const stays = (b: HotelBooking, night: string) => b.check_in <= night && night < b.check_out
   const total = (night: string) => rows.filter((b) => b.status !== 'avbestilt' && stays(b, night)).reduce((sum, b) => sum + b.rooms, 0)
   const soon = rows.filter(cancelSoon)
+  // Acts that asked for a room for a Christmas they are still in the running for, and have no booking.
+  const year = new Date().getFullYear()
+  const without = artists.filter((a) => {
+    const application = latest(a)
+    return (
+      application?.needs_hotel &&
+      application.year >= year &&
+      ['tilbudt', 'bekreftet'].includes(application.status) &&
+      !bookings.some((b) => b.artist === a.id && b.status !== 'avbestilt')
+    )
+  })
 
   const set = (key: keyof typeof EMPTY) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
   const reset = () => {
@@ -90,6 +104,7 @@ export default function Hotell() {
   const submit = () => {
     const data = {
       ...form,
+      guest: form.guest_type !== 'artist' && form.guest ? Number(form.guest) : null,
       artist: form.guest_type === 'artist' && form.artist ? Number(form.artist) : null,
       hotel: form.hotel ? Number(form.hotel) : null,
       rooms: Number(form.rooms) || 1,
@@ -99,13 +114,13 @@ export default function Hotell() {
     }
     run(async () => {
       const saved = editing ? await api.updateHotelBooking(editing, data) : await api.createHotelBooking(data)
-      setYear(saved.check_in.slice(0, 4))
+      setShown(saved.check_in.slice(0, 4))
     })
   }
   const edit = (b: HotelBooking) => {
     setEditing(b.id)
     setForm({
-      guest_name: b.guest_name, guest_type: b.guest_type, artist: b.artist ? String(b.artist) : '', hotel: b.hotel ? String(b.hotel) : '', rooms: String(b.rooms),
+      guest: b.guest ? String(b.guest) : '', guest_name: b.guest_name, guest_type: b.guest_type, artist: b.artist ? String(b.artist) : '', hotel: b.hotel ? String(b.hotel) : '', rooms: String(b.rooms),
       check_in: b.check_in, check_out: b.check_out, status: b.status, cancel_by: b.cancel_by ?? '', payment: b.payment,
       price: b.price ?? '', sponsor: b.sponsor ? String(b.sponsor) : '', notes: b.notes,
     })
@@ -153,8 +168,15 @@ export default function Hotell() {
             submit()
           }}
         >
-          {input('guest_name', 'Navn', { required: true, maxLength: 150 })}
           {select('guest_type', 'Hvem', Object.entries(GUEST) as [string, string][])}
+          {form.guest_type !== 'artist' &&
+            select('guest', 'Registrert person', [
+              ['', 'Ikke registrert, skriv navn'],
+              ...[...people]
+                .sort((a, b) => displayName(a).localeCompare(displayName(b), 'nb'))
+                .map((u) => [String(u.id), displayName(u)] as [string, string]),
+            ])}
+          {(form.guest_type === 'artist' || !form.guest) && input('guest_name', 'Navn', { required: true, maxLength: 150 })}
           {form.guest_type === 'artist' && select('artist', 'Artist', [['', 'Velg …'], ...artists.map((a) => [String(a.id), a.name] as [string, string])])}
           {select('hotel', 'Hotell', [['', 'Velg hotell …'], ...hotels.map((d) => [String(d.id), d.name] as [string, string])])}
           {input('check_in', 'Innsjekk', { type: 'date', required: true })}
@@ -199,6 +221,12 @@ export default function Hotell() {
 
       {chosenHotel && <HotelMail key={chosenHotel.id} hotel={chosenHotel} onContactAdded={() => api.donors().then(setDonors).catch(() => {})} />}
 
+      {without.length > 0 && (
+        <div className="mb-3 rounded-lg bg-gold-500/10 px-4 py-2 text-sm text-ink-900" role="status">
+          Har bedt om hotell, men har ikke fått rom: {without.map((a) => a.name).join(', ')}
+        </div>
+      )}
+
       {soon.length > 0 && (
         <div className="mb-3 rounded-lg bg-gold-500/10 px-4 py-2 text-sm text-ink-900" role="status">
           {soon.map((b) => (
@@ -216,7 +244,7 @@ export default function Hotell() {
         <>
           {years.length > 1 && (
             <div className="mb-3 w-32">
-              <Select aria-label="År" value={shownYear} onChange={(e) => setYear(e.target.value)}>
+              <Select aria-label="År" value={shownYear} onChange={(e) => setShown(e.target.value)}>
                 {years.map((y) => (
                   <option key={y}>{y}</option>
                 ))}
@@ -244,7 +272,7 @@ export default function Hotell() {
                         {b.guest_name}
                       </button>
                       <span className="block text-xs text-ink-600">
-                        {[GUEST[b.guest_type], b.artist_name, b.hotel_name, b.rooms > 1 ? `${b.rooms} rom` : ''].filter(Boolean).join(' · ')}
+                        {[GUEST[b.guest_type], b.guest ? 'ser det selv' : '', b.artist_name, b.hotel_name, b.rooms > 1 ? `${b.rooms} rom` : ''].filter(Boolean).join(' · ')}
                       </span>
                     </td>
                     {nights.map((n) => (
