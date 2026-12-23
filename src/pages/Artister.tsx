@@ -7,6 +7,7 @@ import { hasAdminAccess } from '../utils/roles'
 import ApplicationView from '../components/artists/ApplicationView'
 import ArtistContacts from '../components/artists/ArtistContacts'
 import ArtistHistory from '../components/artists/ArtistHistory'
+import Lookup from '../components/artists/Lookup'
 import { latest, message, SOURCE, STATUS, textarea, webLinks } from '../components/artists/shared'
 
 // Everyone who plays or wants to: a profile per act, like a donor's, with an application for each Christmas.
@@ -35,6 +36,12 @@ export default function Artister() {
   useEffect(() => {
     if (isAdmin) load()
   }, [isAdmin, load])
+  // A web lookup takes a minute or two: look again while one is running.
+  useEffect(() => {
+    if (!artists.some((a) => a.lookup?.status === 'pending')) return
+    const timer = setInterval(load, 5000)
+    return () => clearInterval(timer)
+  }, [artists, load])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
   if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til artistene.</p>
@@ -200,6 +207,8 @@ function ArtistCard({
 
           <ArtistContacts artist={a} onChanged={onChanged} />
 
+          <Lookup artist={a} onChanged={onChanged} />
+
           <div className="flex flex-col gap-2">
             {a.applications.map((application) => (
               <ApplicationView key={application.id} application={application} onChanged={onChanged} />
@@ -213,7 +222,7 @@ function ArtistCard({
             )}
           </div>
 
-          <ArtistHistory artistId={a.id} version={a} />
+          <ArtistHistory artistId={a.id} version={JSON.stringify([a.contacts, a.applications])} />
 
           <ErrorText>{error}</ErrorText>
           <div className="flex flex-wrap items-center gap-2 border-t border-cream-200 pt-3">

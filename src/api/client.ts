@@ -278,6 +278,7 @@ export const api = {
   updateArtist: (id: number, data: Partial<Artist>) => request<Artist>(`/api/artists/${id}/`, { method: 'PATCH', body: data }),
   deleteArtist: (id: number) => request<void>(`/api/artists/${id}/`, { method: 'DELETE' }),
   mergeArtist: (id: number, into: number) => request<Artist>(`/api/artists/${id}/merge/`, { method: 'POST', body: { into } }),
+  lookupArtist: (id: number) => request<Artist>(`/api/artists/${id}/lookup/`, { method: 'POST' }),
   artistHistory: (id: number) => request<{ events: ArtistHistoryEvent[] }>(`/api/artists/${id}/history/`),
   createArtistApplication: (artist: number) =>
     request<ArtistApplication>('/api/artist-applications/', { method: 'POST', body: { artist } }),
