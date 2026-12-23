@@ -16,6 +16,8 @@ import type {
   CrmSummary,
   Artist,
   HotelBooking,
+  HotelRequest,
+  MyHotelRequest,
   ProgrammeSlot,
   ArtistApplication,
   ArtistContact,
@@ -269,6 +271,13 @@ export const api = {
   updateSlot: (id: number, data: Partial<ProgrammeSlot>) => request<ProgrammeSlot>(`/api/programme/${id}/`, { method: 'PATCH', body: data }),
   deleteSlot: (id: number) => request<void>(`/api/programme/${id}/`, { method: 'DELETE' }),
   hotelBookings: () => request<HotelBooking[]>('/api/hotel-bookings/'),
+  sendHotelMail: (id: number) => request<HotelBooking>(`/api/hotel-bookings/${id}/send/`, { method: 'POST' }),
+  hotelRequests: () => request<HotelRequest[]>('/api/hotel-requests/'),
+  declineHotelRequest: (id: number) => request<HotelRequest>(`/api/hotel-requests/${id}/decline/`, { method: 'POST' }),
+  myHotelRequest: () => request<MyHotelRequest>('/api/my-hotel-request/'),
+  saveMyHotelRequest: (nights: string[], note: string) =>
+    request<MyHotelRequest>('/api/my-hotel-request/', { method: 'PUT', body: { nights, note } }),
+  withdrawMyHotelRequest: () => request<MyHotelRequest>('/api/my-hotel-request/', { method: 'DELETE' }),
   createHotelBooking: (data: Partial<HotelBooking>) => request<HotelBooking>('/api/hotel-bookings/', { method: 'POST', body: data }),
   updateHotelBooking: (id: number, data: Partial<HotelBooking>) =>
     request<HotelBooking>(`/api/hotel-bookings/${id}/`, { method: 'PATCH', body: data }),

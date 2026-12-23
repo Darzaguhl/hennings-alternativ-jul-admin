@@ -3,6 +3,7 @@ import { api, ApiError } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventContext'
 import Avatar from '../components/Avatar'
+import MyHotel from '../components/hotel/MyHotel'
 import { Button, Card, ErrorText, PageHeader } from '../components/ui'
 import { canRunEvent } from '../utils/roles'
 
@@ -77,6 +78,7 @@ export default function Profil() {
         )}
         <ErrorText>{error}</ErrorText>
       </Card>
+      <MyHotel />
     </div>
   )
 }
