@@ -8,6 +8,7 @@ import { Badge, Button, Card, ErrorText, PageHeader } from '../components/ui'
 import { eventDayLabel, isoToDisplayDate } from '../utils/dates'
 import { displayName } from '../utils/names'
 import { hasAdminAccess } from '../utils/roles'
+import { ranked, SignupHistory } from '../components/signups/shared'
 
 const STATUS = {
   attended: { label: 'Møtte', tone: 'success' },
@@ -126,6 +127,12 @@ export default function Frivillig() {
           ) : (
             profile.events.map((event) => <EventHistory key={event.id} event={event} />)
           )}
+          {(profile.signup_history?.length ?? 0) > 0 && (
+            <Card>
+              <h2 className={heading}>Påmeldingshistorikk</h2>
+              <SignupHistory entries={profile.signup_history} />
+            </Card>
+          )}
         </div>
 
         {isAdmin && (
@@ -187,7 +194,7 @@ function EventHistory({ event }: { event: ProfileEvent }) {
                 <tr key={`${day.date}-${vakt?.shift ?? 'walk-in'}`} className="border-t border-cream-200 align-top">
                   <td className="whitespace-nowrap py-2 pr-3">{eventDayLabel(day.date)}</td>
                   <td className="py-2 pr-3">{vakt?.title ?? '–'}</td>
-                  <td className="py-2 pr-3">{vakt?.oppgaver.join(', ') || '–'}</td>
+                  <td className="py-2 pr-3">{(vakt && ranked(vakt.oppgaver)) || '–'}</td>
                   <td className="py-2 pr-3">{vakt?.assigned ?? '–'}</td>
                   {showStatus && (
                     <td className="py-2">
