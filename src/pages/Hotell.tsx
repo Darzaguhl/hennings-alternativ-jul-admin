@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { useEvents } from '../context/EventContext'
-import type { Artist, Donor, HotelBooking, HotelGuestType, HotelStatus, User } from '../types'
+import type { Artist, Donor, HotelBooking, HotelGuestType, HotelRequest, HotelStatus, User } from '../types'
 import { Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 import { latest, message } from '../components/artists/shared'
@@ -45,12 +45,12 @@ export default function Hotell() {
   const [error, setError] = useState('')
   const [newHotel, setNewHotel] = useState('')
   const [people, setPeople] = useState<User[]>([])
+  const [requests, setRequests] = useState<HotelRequest[]>([])
 
   const load = useCallback(
     () =>
-      api
-        .hotelBookings()
-        .then(setBookings)
+      Promise.all([api.hotelBookings().then(setBookings), api.hotelRequests().then(setRequests)])
+        .then(() => {})
         .catch((err) => setError(message(err, 'Kunne ikke laste bookingene.'))),
     [],
   )
@@ -221,6 +221,42 @@ export default function Hotell() {
 
       {chosenHotel && <HotelMail key={chosenHotel.id} hotel={chosenHotel} onContactAdded={() => api.donors().then(setDonors).catch(() => {})} />}
 
+      {requests.some((r) => r.status === 'waiting') && (
+        <Card className="mb-4">
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Har bedt om rom</h2>
+          <ul className="flex flex-col gap-2">
+            {requests
+              .filter((r) => r.status === 'waiting')
+              .map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span>
+                    <strong>{r.name}</strong> · {short(r.check_in)} – {short(r.check_out)}
+                    {r.note && <span className="block text-xs text-ink-600">{r.note}</span>}
+                  </span>
+                  <span className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setEditing(null)
+                        setForm({ ...EMPTY, guest: String(r.user), check_in: r.check_in, check_out: r.check_out, hotel: form.hotel })
+                        window.scrollTo({ top: 0, behavior: 'smooth' })
+                      }}
+                    >
+                      Lag booking
+                    </Button>
+                    <Button
+                      variant="danger"
+                      onClick={() => confirm(`Si til ${r.name} at vi ikke kan tilby rom?`) && run(() => api.declineHotelRequest(r.id))}
+                    >
+                      Kan ikke tilby
+                    </Button>
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </Card>
+      )}
+
       {without.length > 0 && (
         <div className="mb-3 rounded-lg bg-gold-500/10 px-4 py-2 text-sm text-ink-900" role="status">
           Har bedt om hotell, men har ikke fått rom: {without.map((a) => a.name).join(', ')}
@@ -282,6 +318,14 @@ export default function Hotell() {
                     ))}
                     <td className="px-3 py-2 text-xs text-ink-600">
                       {STATUS[b.status]}
+                      {b.artist_email && b.status === 'bekreftet' && (
+                        <span className="block">
+                          {b.told_at ? `E-post sendt ${short(b.told_at.slice(0, 10))}` : 'E-post ikke sendt'}{' '}
+                          <button className="text-green-800 underline" title={b.artist_email} onClick={() => run(() => api.sendHotelMail(b.id))}>
+                            {b.told_at ? 'Send igjen' : 'Send nå'}
+                          </button>
+                        </span>
+                      )}
                       <span className="block">
                         {PAYMENT[b.payment]}
                         {b.sponsor_name && `: ${b.sponsor_name}`}

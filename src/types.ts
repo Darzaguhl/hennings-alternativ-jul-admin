@@ -1176,5 +1176,26 @@ export interface HotelBooking {
   sponsor: number | null
   sponsor_name: string | null
   notes: string
+  // For an artist: where news about the room goes, and when it was last e-mailed (only when it really went).
+  artist_email: string
+  told_at: string | null
+}
+
+// Someone who asked for a room, and the same seen by the person.
+export interface HotelRequest {
+  id: number
+  user: number
+  name: string
+  email: string
+  check_in: string
+  check_out: string
+  note: string
+  status: 'waiting' | 'pending' | 'booked' | 'declined'
+  created_at: string
+}
+export interface MyHotelRequest {
+  can_ask: boolean
+  nights: string[]
+  request: { nights: string[]; note: string; status: HotelRequest['status'] } | null
 }
 
