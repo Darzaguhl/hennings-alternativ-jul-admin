@@ -1067,13 +1067,24 @@ export interface SignupResult {
 }
 export type SignupMailMode = 'off' | 'assisted' | 'autonomous'
 
-// Someone who wants to perform. Rated and decided by the organisers.
+// An act we are in touch with, over the years: contacts, one application per Christmas, and its history.
 export type ArtistStatus = 'ny' | 'vurderes' | 'tilbudt' | 'bekreftet' | 'venteliste' | 'takket_nei'
-export interface Artist {
+export interface ArtistContact {
   id: number
+  artist: number
+  name: string
+  role: string
+  email: string
+  phone: string
+  is_primary: boolean
+}
+export interface ArtistApplication {
+  id: number
+  artist: number
   created_at: string
   year: number
-  name: string
+  status: ArtistStatus
+  source: 'form' | 'mail' | 'manual'
   contact_name: string
   email: string
   phone: string
@@ -1085,20 +1096,24 @@ export interface Artist {
   technical_needs: string
   fee: string
   needs_hotel: boolean
-  status: ArtistStatus
-  source: 'form' | 'mail' | 'manual'
-  notes: string
   ratings: { name: string; stars: number; comment: string; mine: boolean }[]
   average: number | null
-  messages: {
-    id: number
-    received_at: string
-    direction: 'in' | 'out'
-    subject: string
-    body: string
-    from_email: string
-    mailbox: string
-    ai_summary: string
-  }[]
 }
-
+export interface Artist {
+  id: number
+  name: string
+  genre: string
+  links: string
+  notes: string
+  is_active: boolean
+  created_at: string
+  contacts: ArtistContact[]
+  applications: ArtistApplication[]
+}
+export type ArtistHistoryEvent =
+  | { type: 'application'; id: number; date: string; at: string; year: number; status: ArtistStatus; source: ArtistApplication['source'] }
+  | {
+      type: 'message'; id: number; date: string; at: string; direction: 'in' | 'out'; subject: string; body: string; summary: string
+      from_email: string; to_email: string; mailbox: string
+    }
+  | { type: 'note'; id: number; date: string; at: string; kind: DonorNoteKind; text: string; by: string }

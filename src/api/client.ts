@@ -15,7 +15,9 @@ import type {
   CrmImportReport,
   CrmSummary,
   Artist,
-  ArtistStatus,
+  ArtistApplication,
+  ArtistContact,
+  ArtistHistoryEvent,
   Donor,
   DonorContact,
   DonorHistory,
@@ -259,12 +261,26 @@ export const api = {
     request<DonorMessage[]>('/api/donor-messages/', { params: { status, topic, mailbox } }),
   mailboxes: () => request<string[]>('/api/donor-messages/mailboxes/'),
   moveToArtists: (id: number) => request<DonorMessage>(`/api/donor-messages/${id}/to-artists/`, { method: 'POST' }),
-  artists: (status?: ArtistStatus) => request<Artist[]>('/api/artists/', { params: { status } }),
+  artists: () => request<Artist[]>('/api/artists/'),
   createArtist: (data: Partial<Artist>) => request<Artist>('/api/artists/', { method: 'POST', body: data }),
   updateArtist: (id: number, data: Partial<Artist>) => request<Artist>(`/api/artists/${id}/`, { method: 'PATCH', body: data }),
   deleteArtist: (id: number) => request<void>(`/api/artists/${id}/`, { method: 'DELETE' }),
-  rateArtist: (id: number, stars: number, comment: string) =>
-    request<Artist>(`/api/artists/${id}/rate/`, { method: 'POST', body: { stars, comment } }),
+  mergeArtist: (id: number, into: number) => request<Artist>(`/api/artists/${id}/merge/`, { method: 'POST', body: { into } }),
+  artistHistory: (id: number) => request<{ events: ArtistHistoryEvent[] }>(`/api/artists/${id}/history/`),
+  createArtistApplication: (artist: number) =>
+    request<ArtistApplication>('/api/artist-applications/', { method: 'POST', body: { artist } }),
+  updateArtistApplication: (id: number, data: Partial<ArtistApplication>) =>
+    request<ArtistApplication>(`/api/artist-applications/${id}/`, { method: 'PATCH', body: data }),
+  rateArtist: (applicationId: number, stars: number, comment: string) =>
+    request<ArtistApplication>(`/api/artist-applications/${applicationId}/rate/`, { method: 'POST', body: { stars, comment } }),
+  createArtistContact: (data: Partial<ArtistContact>) =>
+    request<ArtistContact>('/api/artist-contacts/', { method: 'POST', body: data }),
+  updateArtistContact: (id: number, data: Partial<ArtistContact>) =>
+    request<ArtistContact>(`/api/artist-contacts/${id}/`, { method: 'PATCH', body: data }),
+  deleteArtistContact: (id: number) => request<void>(`/api/artist-contacts/${id}/`, { method: 'DELETE' }),
+  createArtistNote: (data: { artist: number; kind: DonorNoteKind; text: string; occurred_on: string }) =>
+    request<unknown>('/api/artist-notes/', { method: 'POST', body: data }),
+  deleteArtistNote: (id: number) => request<void>(`/api/artist-notes/${id}/`, { method: 'DELETE' }),
   applySignupMessage: (id: number, actions: number[]) =>
     request<DonorMessage>(`/api/donor-messages/${id}/apply/`, { method: 'POST', body: { actions } }),
   undoSignupMessage: (id: number) => request<DonorMessage>(`/api/donor-messages/${id}/undo/`, { method: 'POST' }),
