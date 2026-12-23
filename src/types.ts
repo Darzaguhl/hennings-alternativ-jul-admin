@@ -1110,6 +1110,25 @@ export interface Artist {
   created_at: string
   contacts: ArtistContact[]
   applications: ArtistApplication[]
+  lookup: ArtistLookup | null
+}
+
+// What the AI found about an act on the web, when asked. A summary with sources, for a person to weigh.
+export interface ArtistLookup {
+  id: number
+  status: 'pending' | 'done' | 'failed'
+  created_at: string
+  error: string
+  result: {
+    identity?: 'sikker' | 'usikker' | 'ingen_treff'
+    summary?: string
+    platforms?: { site: string; url: string; note: string }[]
+    experience?: string[]
+    activity?: string
+    audience_fit?: string
+    concerns?: string
+    sources?: { title: string; url: string }[]
+  }
 }
 export type ArtistHistoryEvent =
   | { type: 'slot'; id: number; date: string; at: string; start_time: string; end_time: string; stage: string }
