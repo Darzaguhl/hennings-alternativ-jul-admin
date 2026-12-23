@@ -1246,3 +1246,55 @@ export interface SignupVakt {
     message: string
 }
 
+
+// Kjørelister (see backend api/drives.py): a day's driving, who is on it and its stops.
+export type DriveStopKind = 'pickup' | 'delivery' | 'other'
+
+export interface DriveStop {
+  id: number
+  kind: DriveStopKind
+  time_from: string | null
+  time_to: string | null
+  place: string
+  address: string
+  contact: string
+  load: string
+  needs_cold: boolean
+  done: boolean
+  /** The gift it was made from has been moved or called off since. */
+  outdated: boolean
+}
+
+export interface DriveRun {
+  id: number
+  event: number
+  date: string
+  title: string
+  vehicle: string
+  note: string
+  driver: { id: number; name: string } | null
+  helpers: { id: number; name: string }[]
+  sent_at: string | null
+  /** Someone on it has not heard the latest. */
+  needs_sending: boolean
+  stops: DriveStop[]
+}
+
+export interface DriveRunInput {
+  date: string
+  title: string
+  vehicle: string
+  note: string
+  driver: number | null
+  helpers: number[]
+}
+
+export type DriveStopInput = Omit<DriveStop, 'id' | 'done' | 'outdated'>
+
+export interface DrivePerson {
+  id: number
+  name: string
+  leader: boolean
+  /** The vakter they are placed on that day. */
+  vakter: string[]
+}

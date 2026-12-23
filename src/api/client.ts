@@ -58,6 +58,11 @@ import type {
   Todo,
   WorkPackage,
   WorkPackageInput,
+  DrivePerson,
+  DriveRun,
+  DriveRunInput,
+  DriveStop,
+  DriveStopInput,
   WorkTask,
   Shift,
   ShiftConflict,
@@ -458,6 +463,24 @@ export const api = {
   todo: (eventId: number) => request<Todo>(`/api/events/${eventId}/todo/`),
   workPackages: (eventId: number, shiftId?: number) =>
     request<WorkPackage[]>('/api/work-packages/', { params: { event: eventId, shift: shiftId } }),
+  driveRuns: (eventId: number) => request<DriveRun[]>('/api/drive-runs/', { params: { event: eventId } }),
+  drivePeople: (eventId: number, date: string) =>
+    request<DrivePerson[]>('/api/drive-runs/people/', { params: { event: eventId, date } }),
+  driveWaiting: (eventId: number, date: string) =>
+    request<{ waiting: number }>('/api/drive-runs/generate/', { params: { event: eventId, date } }),
+  generateDriveRuns: (eventId: number, date: string) =>
+    request<{ added: number }>('/api/drive-runs/generate/', { method: 'POST', body: { event: eventId, date } }),
+  createDriveRun: (eventId: number, data: DriveRunInput) =>
+    request<DriveRun>('/api/drive-runs/', { method: 'POST', body: { event: eventId, ...data } }),
+  updateDriveRun: (id: number, data: Partial<DriveRunInput>) =>
+    request<DriveRun>(`/api/drive-runs/${id}/`, { method: 'PATCH', body: data }),
+  deleteDriveRun: (id: number) => request<void>(`/api/drive-runs/${id}/`, { method: 'DELETE' }),
+  sendDriveRun: (id: number) => request<{ told: number; run: DriveRun }>(`/api/drive-runs/${id}/send/`, { method: 'POST' }),
+  addDriveStop: (runId: number, data: DriveStopInput) =>
+    request<DriveRun>(`/api/drive-runs/${runId}/stops/`, { method: 'POST', body: data }),
+  updateDriveStop: (id: number, data: Partial<DriveStopInput> & { done?: boolean }) =>
+    request<DriveStop>(`/api/drive-stops/${id}/`, { method: 'PATCH', body: data }),
+  deleteDriveStop: (id: number) => request<void>(`/api/drive-stops/${id}/`, { method: 'DELETE' }),
   workPackage: (id: number) => request<WorkPackage>(`/api/work-packages/${id}/`),
   createWorkPackage: (data: WorkPackageInput) => request<WorkPackage>('/api/work-packages/', { method: 'POST', body: data }),
   updateWorkPackage: (id: number, data: Partial<WorkPackageInput>) =>
