@@ -253,7 +253,11 @@ export default function Planlegging() {
         <span className="flex flex-wrap items-center gap-1">
           {person.slot === null ? (
             <span className="text-xs text-ink-600">
-              {[...person.wishes, ...(person.flexible ? ['Hva som helst'] : [])].join(', ') || 'Ikke påmeldt noen oppgave'}
+              {[
+                  // First choice first; «Hva som helst» is the fallback after them.
+                  ...person.wishes.map((wish, i) => (person.wishes.length > 1 ? `${i + 1}. ${wish}` : wish)),
+                  ...(person.flexible ? ['Hva som helst'] : []),
+                ].join(', ') || 'Ikke påmeldt noen oppgave'}
             </span>
           ) : (
             !person.flexible &&

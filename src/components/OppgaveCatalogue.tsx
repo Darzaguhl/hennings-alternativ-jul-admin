@@ -125,8 +125,8 @@ export default function OppgaveCatalogue() {
           settes per vakt under Vakter.
         </p>
         <p className="mt-2 text-sm text-ink-600">
-          En oppgave merket «Hva som helst» vises sist i påmeldingen, kan ikke kombineres med bestemte oppgaver på samme
-          vakt, og de som velger den plasseres under Planlegging eller får en oppgave når de møter opp.
+          En oppgave merket «Hva som helst» vises sist i påmeldingen, kan velges i tillegg til de bestemte oppgavene som
+          reserve, og de som velger den plasseres under Planlegging eller får en oppgave når de møter opp.
         </p>
         <p className="mt-2 text-sm text-ink-600">
           Navnelappfargen vises på planleggingen og på utskriften, så den som deler ut lappene ser hvilken farge hver
