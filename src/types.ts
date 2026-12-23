@@ -597,6 +597,8 @@ export interface Board {
   max_in_a_row: number | null
   total: number
   unplaced: number
+  // Signed up for this vakt and not yet approved: not among the people here.
+  waiting: number
   can_place_anyone: boolean
 }
 
@@ -1202,10 +1204,12 @@ export interface MyHotelRequest {
 }
 
 // Signups, however they came in.
-export type SignupSource = 'web' | 'app' | 'email' | 'import' | 'unknown'
+export type SignupSource = 'web' | 'app' | 'email' | 'import' | 'admin' | 'unknown'
+export type SignupAnswer = 'approve' | 'deny' | 'cancel'
+export type SignupStatus = 'waiting' | 'approved' | 'denied' | 'cancelled'
 export interface SignupLogEntry {
   at: string
-  action: 'signup' | 'withdraw'
+  action: 'signup' | 'withdraw' | SignupAnswer
   source: SignupSource
   label: string
   event: number
@@ -1218,7 +1222,17 @@ export interface SignupPerson {
   last_at: string | null
   sources: SignupSource[]
   x1: boolean
-  vakter: {
+  age: number | null
+  qualifications: string
+  about: string
+  // The planners' own comment; never shown to the person.
+  note: string
+  record: { events: number; attended: number }
+  vakter: SignupVakt[]
+  history: SignupLogEntry[]
+}
+
+export interface SignupVakt {
     shift: number
     title: string
     date: string
@@ -1226,7 +1240,7 @@ export interface SignupPerson {
     end_time: string
     choices: { choice: number; name: string }[]
     fallback: boolean
-  }[]
-  history: SignupLogEntry[]
+    status: SignupStatus
+    message: string
 }
 

@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { SignupPerson, SignupSource } from '../../types'
-import { Badge, Card, ErrorText, Input, Select } from '../ui'
+import { ErrorText, Input, Segmented, Select } from '../ui'
 import { message } from '../artists/shared'
-import { at, SignupHistory, SOURCE } from './shared'
+import { SOURCE } from './shared'
+import SignupCard from './SignupCard'
 
-const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short' })
-const time = (t: string) => t.slice(0, 5)
+type Answer = 'waiting' | 'approved' | 'refused' | 'all'
+const has = (p: SignupPerson, answer: Answer) =>
+  answer === 'all' || p.vakter.some((v) => (answer === 'refused' ? v.status === 'denied' || v.status === 'cancelled' : v.status === answer))
 
-// Everyone's signups, however they came in: what each person wants, vakt by vakt and in priority order, and what
-// they have done. Whoever did something last is at the top.
+// Everyone's signups, however they came in: what each person wants, vakt by vakt and in priority order, and the
+// answer to it. Those still waiting come first to hand; whoever did something last is at the top.
 export default function AllSignups({ eventId }: { eventId: number }) {
   const [people, setPeople] = useState<SignupPerson[] | null>(null)
+  const [answer, setAnswer] = useState<Answer>('waiting')
   const [search, setSearch] = useState('')
   const [source, setSource] = useState<SignupSource | ''>('')
   const [openId, setOpenId] = useState<number | null>(null)
@@ -39,13 +41,28 @@ export default function AllSignups({ eventId }: { eventId: number }) {
 
   if (!people) return error ? <ErrorText>{error}</ErrorText> : <p className="text-sm text-ink-600">Laster …</p>
   const q = search.trim().toLowerCase()
+  // A search looks through everyone, whatever their answer.
   const found = people
-    .filter((p) => !q || `${p.name} ${p.email} ${p.phone}`.toLowerCase().includes(q))
+    .filter((p) => (q ? `${p.name} ${p.email} ${p.phone}`.toLowerCase().includes(q) : has(p, answer)))
     .filter((p) => !source || p.sources.includes(source))
   const shown = found.slice(0, limit)
+  const count = (a: Answer) => people.filter((p) => has(p, a)).length
 
   return (
     <div>
+      <div className="mb-3">
+        <Segmented
+          label="Svar"
+          value={answer}
+          onChange={setAnswer}
+          options={[
+            { value: 'waiting', label: `Venter (${count('waiting')})` },
+            { value: 'approved', label: `Godkjent (${count('approved')})` },
+            { value: 'refused', label: `Avslått / kansellert (${count('refused')})` },
+            { value: 'all', label: 'Alle' },
+          ]}
+        />
+      </div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="w-64">
           <Input aria-label="Søk" placeholder="Søk navn, e-post eller telefon" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -65,58 +82,20 @@ export default function AllSignups({ eventId }: { eventId: number }) {
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-col gap-2">
         {shown.map((p) => (
-          <Card key={p.user} className="!p-4">
-            <button
-              onClick={() => setOpenId(openId === p.user ? null : p.user)}
-              aria-expanded={openId === p.user}
-              className="flex w-full flex-wrap items-center justify-between gap-2 text-left"
-            >
-              <span className="font-medium text-ink-900">{p.name}</span>
-              <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-600">
-                {p.sources
-                  .filter((s) => s !== 'unknown')
-                  .map((s) => (
-                    <Badge key={s} tone="neutral">
-                      {SOURCE[s]}
-                    </Badge>
-                  ))}
-                {p.x1 && <Badge tone="success">Vaktleder (X1)</Badge>}
-                {p.vakter.length === 0 && <Badge tone="warning">Meldt av alt</Badge>}
-                {p.last_at && at(p.last_at)}
-              </span>
-            </button>
-            {p.vakter.length > 0 && (
-              <ul className="mt-2 flex flex-col gap-1 text-sm text-ink-900">
-                {p.vakter.map((v) => (
-                  <li key={v.shift}>
-                    <span className="font-medium">{v.title}</span>{' '}
-                    <span className="text-ink-600">
-                      {day(v.date)} {time(v.start_time)}–{time(v.end_time)}
-                    </span>
-                    <span className="block text-ink-900">
-                      {[...v.choices.map((c) => `${c.choice}. ${c.name}`), ...(v.fallback ? ['Hva som helst'] : [])].join(' · ')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {openId === p.user && (
-              <div className="mt-3 flex flex-col gap-3 border-t border-cream-200 pt-3 text-sm">
-                <p className="text-ink-600">
-                  {[p.email, p.phone].filter(Boolean).join(' · ')} ·{' '}
-                  <Link to={`/frivillige/${p.user}`} className="text-green-800 underline">
-                    Profil
-                  </Link>
-                </p>
-                <div>
-                  <p className="mb-1 font-semibold text-ink-900">Historikk</p>
-                  {p.history.length ? <SignupHistory entries={p.history} /> : <p className="text-ink-600">Ingenting loggført.</p>}
-                </div>
-              </div>
-            )}
-          </Card>
+          <SignupCard
+            key={p.user}
+            person={p}
+            eventId={eventId}
+            open={openId === p.user}
+            onToggle={() => setOpenId(openId === p.user ? null : p.user)}
+            onChanged={load}
+          />
         ))}
-        {people.length === 0 && <p className="text-sm text-ink-600">Ingen har meldt seg på ennå.</p>}
+        {found.length === 0 && (
+          <p className="text-sm text-ink-600">
+            {people.length === 0 ? 'Ingen har meldt seg på ennå.' : !q && answer === 'waiting' ? 'Ingen venter på svar.' : 'Ingen treff.'}
+          </p>
+        )}
         {found.length > shown.length && (
           <button className="text-sm text-green-800 underline" onClick={() => setLimit(limit + 50)}>
             Vis flere ({found.length - shown.length})

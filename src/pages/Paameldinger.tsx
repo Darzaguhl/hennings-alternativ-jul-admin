@@ -39,7 +39,7 @@ export default function Paameldinger() {
         title="Påmeldinger"
         subtitle={
           view === 'all'
-            ? 'Alle påmeldinger og avmeldinger, fra appen, nettsiden og e-post. Valgene står i prioritert rekkefølge.'
+            ? 'Påmeldinger fra appen, nettsiden og e-post. Bare godkjente vakter teller i planlegging og innsjekk.'
             : 'E-post fra frivillige om å melde seg på, endre eller melde seg av. AI-en foreslår hva som bør gjøres, og du utfører det med ett klikk. Den frivillige får alltid beskjed.'
         }
       />

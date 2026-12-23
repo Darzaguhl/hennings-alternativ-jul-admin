@@ -308,6 +308,14 @@ export default function Planlegging() {
               <strong className="text-ink-900">{board.total}</strong> på vakten ·{' '}
               <strong className="text-ink-900">{board.total - board.unplaced}</strong> plassert ·{' '}
               <strong className="text-ink-900">{board.unplaced}</strong> uplassert
+              {board.waiting > 0 && (
+                <>
+                  {' '}·{' '}
+                  <Link to="/paameldinger" className="text-green-800 underline">
+                    {board.waiting} venter på godkjenning
+                  </Link>
+                </>
+              )}
             </p>
             <span className="flex items-center gap-1.5">
               <Badge tone="neutral">{PROFILE_LABEL[board.shift.profile]} bemanning</Badge>
