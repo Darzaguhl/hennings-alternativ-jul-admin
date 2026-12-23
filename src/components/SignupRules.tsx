@@ -225,7 +225,10 @@ export default function SignupRules({
                 {!event.signup_opens_at && !event.signup_closes_at && ' (ingen grenser satt)'}.{' '}
                 {isAdmin && <Link to="/arrangement" className="underline">Endre i Arrangement</Link>}
               </li>
-              <li>På samme vakt velger man enten bestemte oppgaver eller «Hva som helst». De som velger «Hva som helst» havner i poolen ved innsjekk.</li>
+              <li>
+                Oppgavene velges i prioritert rekkefølge (den første er førstevalget). «Hva som helst» kan legges til i tillegg, som
+                reserve, og teller ikke med i grensen. De som velger det havner i poolen ved innsjekk.
+              </li>
               <li>Samme oppgave på samme vakt kan bare velges én gang.</li>
               <li>
                 En oppgave er full når antall interesserte når antall plasser, og kan da ikke velges. Plasser settes per oppgave under
