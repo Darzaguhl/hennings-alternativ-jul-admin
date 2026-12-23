@@ -262,6 +262,7 @@ export const api = {
   donorMessages: (status?: DonorMessageStatus, topic?: 'donor' | 'volunteer', mailbox?: string) =>
     request<DonorMessage[]>('/api/donor-messages/', { params: { status, topic, mailbox } }),
   mailboxes: () => request<string[]>('/api/donor-messages/mailboxes/'),
+  moveToHotel: (id: number) => request<DonorMessage>(`/api/donor-messages/${id}/to-hotel/`, { method: 'POST' }),
   moveToArtists: (id: number) => request<DonorMessage>(`/api/donor-messages/${id}/to-artists/`, { method: 'POST' }),
   programme: () => request<ProgrammeSlot[]>('/api/programme/'),
   createSlot: (data: Partial<ProgrammeSlot>) => request<ProgrammeSlot>('/api/programme/', { method: 'POST', body: data }),

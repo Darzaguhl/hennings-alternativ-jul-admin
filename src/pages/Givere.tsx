@@ -5,6 +5,7 @@ import type { Donor, DonorContact, DonorRelationship } from '../types'
 import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { useUnsavedChanges } from '../components/unsaved'
 import DonorHistory from '../components/givere/DonorHistory'
+import { isGiver } from '../utils/donors'
 import { hasAdminAccess } from '../utils/roles'
 
 const REL_LABEL: Record<DonorRelationship, string> = {
@@ -276,7 +277,7 @@ function DonorEditor({ donor, others, onChanged }: { donor: Donor; others: Donor
   )
 }
 
-function NewDonorForm({ onCreated }: { onCreated: (id: number) => void }) {
+function NewDonorForm({ hotel, onCreated }: { hotel: boolean; onCreated: (id: number) => void }) {
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -286,7 +287,7 @@ function NewDonorForm({ onCreated }: { onCreated: (id: number) => void }) {
     setBusy(true)
     setError('')
     try {
-      onCreated((await api.createDonor({ name: name.trim() })).id)
+      onCreated((await api.createDonor({ name: name.trim(), ...(hotel ? { kind: 'hotel' as const } : {}) })).id)
     } catch (err) {
       // Shown here, inside the panel -- not behind it.
       setError(message(err, 'Kunne ikke opprette giveren.'))
@@ -297,7 +298,7 @@ function NewDonorForm({ onCreated }: { onCreated: (id: number) => void }) {
   return (
     <div>
       <Label>Navn</Label>
-      <Input aria-label="Navn" value={name} onChange={(e) => setName(e.target.value)} placeholder="Firma eller person" />
+      <Input aria-label="Navn" value={name} onChange={(e) => setName(e.target.value)} placeholder={hotel ? 'Hotellets navn' : 'Firma eller person'} />
       <Button className="mt-3" disabled={busy || !name.trim()} onClick={create}>
         Opprett
       </Button>
@@ -320,6 +321,7 @@ export default function Givere() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [relationship, setRelationship] = useState('')
+  const [group, setGroup] = useState<'givers' | 'hotels' | 'all'>('givers')
   const [onlyAttention, setOnlyAttention] = useState(false)
   const [openId, setOpenId] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
@@ -339,6 +341,8 @@ export default function Givere() {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return donors.filter((d) => {
+      if (group === 'givers' && !isGiver(d)) return false
+      if (group === 'hotels' && d.kind !== 'hotel') return false
       if (relationship && d.relationship !== relationship) return false
       if (onlyAttention && d.needs_attention.length === 0) return false
       if (!q) return true
@@ -348,7 +352,7 @@ export default function Givere() {
         d.contacts.some((c) => `${c.name} ${c.email}`.toLowerCase().includes(q))
       )
     })
-  }, [donors, search, relationship, onlyAttention])
+  }, [donors, search, group, relationship, onlyAttention])
 
   const openDonor = donors.find((d) => d.id === openId)
 
@@ -366,21 +370,28 @@ export default function Givere() {
       <PageHeader
         title="Givere"
         subtitle="Sponsorer og leverandører. Kun admin."
-        action={<Button onClick={() => setAdding(true)}>Ny giver</Button>}
+        action={<Button onClick={() => setAdding(true)}>{group === 'hotels' ? 'Nytt hotell' : 'Ny giver'}</Button>}
       />
       <div className="mb-4">
         <ErrorText>{error}</ErrorText>
       </div>
 
       {adding && (
-        <Drawer title="Ny giver" onClose={() => setAdding(false)}>
-          <NewDonorForm onCreated={donorCreated} />
+        <Drawer title={group === 'hotels' ? 'Nytt hotell' : 'Ny giver'} onClose={() => setAdding(false)}>
+          <NewDonorForm hotel={group === 'hotels'} onCreated={donorCreated} />
         </Drawer>
       )}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="min-w-[14rem] flex-1">
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søk navn, kontakt eller e-post" />
+        </div>
+        <div className="w-44">
+          <Select aria-label="Vis" value={group} onChange={(e) => setGroup(e.target.value as 'givers' | 'hotels' | 'all')}>
+            <option value="givers">Givere</option>
+            <option value="hotels">Hoteller</option>
+            <option value="all">Alle</option>
+          </Select>
         </div>
         <div className="w-52">
           <Select value={relationship} onChange={(e) => setRelationship(e.target.value)}>
@@ -436,6 +447,7 @@ export default function Givere() {
                   >
                     <td className="px-3 py-2">
                       <button className="mr-2 text-left font-medium">{d.name}</button>
+                      {d.kind === 'hotel' && <span className="mr-1 text-xs text-ink-600">Hotell</span>}
                       <Badge tone={REL_TONE[d.relationship]}>{REL_LABEL[d.relationship]}</Badge>
                     </td>
                     <td className="px-3 py-2 text-ink-600">{d.owner_name || '—'}</td>

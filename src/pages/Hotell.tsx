@@ -5,6 +5,7 @@ import type { Artist, Donor, HotelBooking, HotelGuestType, HotelStatus } from '.
 import { Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 import { message } from '../components/artists/shared'
+import HotelMail from '../components/hotel/HotelMail'
 
 const GUEST: Record<HotelGuestType, string> = { volunteer: 'Frivillig', leader: 'Leder', artist: 'Artist', other: 'Annet' }
 const STATUS: Record<HotelStatus, string> = { forespurt: 'Forespurt', bekreftet: 'Bekreftet', avbestilt: 'Avbestilt' }
@@ -41,6 +42,7 @@ export default function Hotell() {
   const [form, setForm] = useState(EMPTY)
   const [editing, setEditing] = useState<number | null>(null)
   const [error, setError] = useState('')
+  const [newHotel, setNewHotel] = useState('')
 
   const load = useCallback(
     () =>
@@ -89,6 +91,7 @@ export default function Hotell() {
     const data = {
       ...form,
       artist: form.guest_type === 'artist' && form.artist ? Number(form.artist) : null,
+      hotel: form.hotel ? Number(form.hotel) : null,
       rooms: Number(form.rooms) || 1,
       cancel_by: form.cancel_by || null,
       price: form.price.trim().replace(',', '.') || null,
@@ -102,10 +105,23 @@ export default function Hotell() {
   const edit = (b: HotelBooking) => {
     setEditing(b.id)
     setForm({
-      guest_name: b.guest_name, guest_type: b.guest_type, artist: b.artist ? String(b.artist) : '', hotel: b.hotel, rooms: String(b.rooms),
+      guest_name: b.guest_name, guest_type: b.guest_type, artist: b.artist ? String(b.artist) : '', hotel: b.hotel ? String(b.hotel) : '', rooms: String(b.rooms),
       check_in: b.check_in, check_out: b.check_out, status: b.status, cancel_by: b.cancel_by ?? '', payment: b.payment,
       price: b.price ?? '', sponsor: b.sponsor ? String(b.sponsor) : '', notes: b.notes,
     })
+  }
+  const hotels = donors.filter((d) => d.kind === 'hotel')
+  const chosenHotel = hotels.find((d) => String(d.id) === form.hotel)
+  const addHotel = async () => {
+    setError('')
+    try {
+      const made = await api.createDonor({ name: newHotel.trim(), kind: 'hotel' })
+      setNewHotel('')
+      setDonors(await api.donors())
+      setForm((f) => ({ ...f, hotel: String(made.id) }))
+    } catch (err) {
+      setError(message(err, 'Kunne ikke legge til hotellet.'))
+    }
   }
   const select = (key: keyof typeof EMPTY, label: string, options: [string, string][]) => (
     <div>
@@ -140,7 +156,7 @@ export default function Hotell() {
           {input('guest_name', 'Navn', { required: true, maxLength: 150 })}
           {select('guest_type', 'Hvem', Object.entries(GUEST) as [string, string][])}
           {form.guest_type === 'artist' && select('artist', 'Artist', [['', 'Velg …'], ...artists.map((a) => [String(a.id), a.name] as [string, string])])}
-          {input('hotel', 'Hotell', { maxLength: 100 })}
+          {select('hotel', 'Hotell', [['', 'Velg hotell …'], ...hotels.map((d) => [String(d.id), d.name] as [string, string])])}
           {input('check_in', 'Innsjekk', { type: 'date', required: true })}
           {input('check_out', 'Utsjekk', { type: 'date', required: true })}
           {input('rooms', 'Antall rom', { type: 'number', min: 1, required: true })}
@@ -165,14 +181,30 @@ export default function Hotell() {
           </div>
         </form>
         <ErrorText>{error}</ErrorText>
+        <form
+          className="mt-4 flex flex-wrap gap-2 border-t border-cream-200 pt-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (newHotel.trim()) addHotel()
+          }}
+        >
+          <div className="w-64">
+            <Input aria-label="Navn på nytt hotell" placeholder="Nytt hotell …" maxLength={150} value={newHotel} onChange={(e) => setNewHotel(e.target.value)} />
+          </div>
+          <Button type="submit" variant="secondary" disabled={!newHotel.trim()}>
+            Legg til hotell
+          </Button>
+        </form>
       </Card>
+
+      {chosenHotel && <HotelMail key={chosenHotel.id} hotel={chosenHotel} onContactAdded={() => api.donors().then(setDonors).catch(() => {})} />}
 
       {soon.length > 0 && (
         <div className="mb-3 rounded-lg bg-gold-500/10 px-4 py-2 text-sm text-ink-900" role="status">
           {soon.map((b) => (
             <p key={b.id}>
               Fristen for å avbestille {b.guest_name}
-              {b.hotel && ` (${b.hotel})`} går ut {short(b.cancel_by!)}
+              {b.hotel_name && ` (${b.hotel_name})`} går ut {short(b.cancel_by!)}
             </p>
           ))}
         </div>
@@ -212,7 +244,7 @@ export default function Hotell() {
                         {b.guest_name}
                       </button>
                       <span className="block text-xs text-ink-600">
-                        {[GUEST[b.guest_type], b.artist_name, b.hotel, b.rooms > 1 ? `${b.rooms} rom` : ''].filter(Boolean).join(' · ')}
+                        {[GUEST[b.guest_type], b.artist_name, b.hotel_name, b.rooms > 1 ? `${b.rooms} rom` : ''].filter(Boolean).join(' · ')}
                       </span>
                     </td>
                     {nights.map((n) => (
