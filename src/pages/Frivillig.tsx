@@ -104,6 +104,17 @@ export default function Frivillig() {
             {person.experience_notes && <Field label="Erfaring">{person.experience_notes}</Field>}
             {profile.wishes.length > 0 && <Field label="Ønsker">{profile.wishes.join(', ')}</Field>}
             {person.about && <Field label="Om seg selv">{person.about}</Field>}
+            {(profile.hotel?.length ?? 0) > 0 && (
+              <Field label="Hotell">
+                {profile.hotel.map((room) => (
+                  <span key={room.id} className="block">
+                    {room.hotel || 'Hotell ikke valgt'} · {isoToDisplayDate(room.check_in)} – {isoToDisplayDate(room.check_out)}
+                    {room.rooms > 1 && ` · ${room.rooms} rom`}
+                    {!room.confirmed && ' · ikke bekreftet'}
+                  </span>
+                ))}
+              </Field>
+            )}
           </dl>
         </Card>
 

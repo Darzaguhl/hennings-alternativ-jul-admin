@@ -536,6 +536,8 @@ export interface VolunteerProfile {
   user: User
   wishes: string[]
   events: ProfileEvent[]
+  // Their hotel rooms from today on (admins and the person only).
+  hotel: { id: number; hotel: string; check_in: string; check_out: string; rooms: number; confirmed: boolean }[]
 }
 
 // The planning board for one vakt. Carries no contact details.
@@ -1156,6 +1158,8 @@ export type HotelStatus = 'forespurt' | 'bekreftet' | 'avbestilt'
 export type HotelGuestType = 'volunteer' | 'leader' | 'artist' | 'other'
 export interface HotelBooking {
   id: number
+  // The registered person the room is for; null for artists and others, who have only a name.
+  guest: number | null
   guest_name: string
   guest_type: HotelGuestType
   artist: number | null
