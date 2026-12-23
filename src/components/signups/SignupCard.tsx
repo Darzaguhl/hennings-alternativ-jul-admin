@@ -63,16 +63,15 @@ export default function SignupCard({
 
   return (
     <Card className="!p-4">
-      {/* Anywhere on the card that isn't a button or a field opens and closes it. */}
+      {/* The name and the text open and close the card; the right side, with the time and the buttons, does not. */}
       <div
         onClick={(e) => {
-          if (!(e.target as HTMLElement).closest('button, a, textarea, [data-details]')) onToggle()
+          if ((e.target as HTMLElement).closest('[data-opens]')) onToggle()
         }}
-        className="cursor-pointer"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            <button onClick={onToggle} aria-expanded={open} className="font-medium text-ink-900">
+          <span data-opens className="flex cursor-pointer flex-wrap items-baseline gap-x-2">
+            <button aria-expanded={open} className="font-medium text-ink-900">
               {p.name}
             </button>
             <span className="text-xs text-ink-600">
@@ -92,21 +91,21 @@ export default function SignupCard({
             {p.last_at && at(p.last_at)}
           </span>
         </div>
-        <p className="mt-1 text-xs text-ink-600">
+        <p data-opens className="mt-1 w-fit cursor-pointer text-xs text-ink-600">
           {p.record.events > 0
             ? `Tidligere: ${many(p.record.events, 'arrangement', 'arrangementer')}, ${many(p.record.attended, 'oppmøtt vakt', 'oppmøtte vakter')}.`
             : 'Ny frivillig.'}
           {p.note && <span className="ml-2 font-medium text-ink-900">Kommentar: {p.note}</span>}
         </p>
         {[p.qualifications, p.about].filter(Boolean).map((text, i) => (
-          <p key={i} className={`mt-1 text-sm text-ink-600 ${open ? '' : 'line-clamp-2'}`}>
+          <p key={i} data-opens className={`mt-1 w-fit cursor-pointer text-sm text-ink-600 ${open ? '' : 'line-clamp-2'}`}>
             {text}
           </p>
         ))}
 
         {p.vakter.map((v) => (
           <div key={v.shift} className="mt-3 flex flex-wrap items-start justify-between gap-2 border-t border-cream-200 pt-3 text-sm">
-            <div className="text-ink-900">
+            <div data-opens className="cursor-pointer text-ink-900">
               <span className="font-medium">{v.title}</span>{' '}
               <span className="text-ink-600">
                 {day(v.date)} {time(v.start_time)}–{time(v.end_time)}
@@ -147,7 +146,7 @@ export default function SignupCard({
         <ErrorText>{error}</ErrorText>
 
         {open && (
-          <div data-details className="mt-3 flex cursor-auto flex-col gap-3 border-t border-cream-200 pt-3 text-sm">
+          <div className="mt-3 flex flex-col gap-3 border-t border-cream-200 pt-3 text-sm">
             <div>
               <Label>Melding fra arrangøren (sendes med neste svar)</Label>
               <textarea aria-label="Melding fra arrangøren" rows={2} className={textarea} value={message} onChange={(e) => setMessage(e.target.value)} />
