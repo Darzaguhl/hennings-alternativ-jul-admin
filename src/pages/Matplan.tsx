@@ -7,6 +7,7 @@ import AddLineForm from '../components/matplan/AddLineForm'
 import GuestsPanel from '../components/matplan/GuestsPanel'
 import ImportPanel from '../components/matplan/ImportPanel'
 import LineDrawer from '../components/matplan/LineDrawer'
+import { isGiver } from '../utils/donors'
 import {
   ACTION_ICON,
   canApply,
@@ -123,7 +124,7 @@ export default function Matplan() {
         setForecastGuests(expectedGuests)
         setGuests(g)
         setSummary(s)
-        setDonors(d)
+        setDonors(d.filter(isGiver))
         setLoadedYear(year)
       })
       .catch((err) => !cancelled && setError(message(err, 'Kunne ikke laste matplanen.')))

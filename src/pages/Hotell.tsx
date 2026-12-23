@@ -1,0 +1,280 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api } from '../api/client'
+import { useEvents } from '../context/EventContext'
+import type { Artist, Donor, HotelBooking, HotelGuestType, HotelStatus } from '../types'
+import { Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
+import { hasAdminAccess } from '../utils/roles'
+import { message } from '../components/artists/shared'
+import HotelMail from '../components/hotel/HotelMail'
+
+const GUEST: Record<HotelGuestType, string> = { volunteer: 'Frivillig', leader: 'Leder', artist: 'Artist', other: 'Annet' }
+const STATUS: Record<HotelStatus, string> = { forespurt: 'Forespurt', bekreftet: 'Bekreftet', avbestilt: 'Avbestilt' }
+const CELL: Record<HotelStatus, string> = { forespurt: 'bg-gold-500/40', bekreftet: 'bg-green-700/70', avbestilt: 'bg-cream-200' }
+const PAYMENT = { ukjent: 'Ikke avklart', sponset: 'Sponset', betalt: 'Vi betaler' } as const
+const EMPTY = {
+  guest_name: '', guest_type: 'volunteer' as HotelGuestType, artist: '', hotel: '', rooms: '1', check_in: '', check_out: '',
+  status: 'forespurt' as HotelStatus, cancel_by: '', payment: 'ukjent' as HotelBooking['payment'], price: '', sponsor: '', notes: '',
+}
+const iso = (d: Date) => d.toLocaleDateString('sv-SE')
+const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'numeric' })
+// Every night from the first check-in to the last check-out.
+const nightsBetween = (from: string, to: string) => {
+  const found: string[] = []
+  for (const d = new Date(`${from}T12:00:00`); iso(d) < to && found.length < 90; d.setDate(d.getDate() + 1)) found.push(iso(d))
+  return found
+}
+// Still possible to cancel for free, but not for long.
+const cancelSoon = (b: HotelBooking) => {
+  if (!b.cancel_by || b.status === 'avbestilt') return false
+  const soon = new Date()
+  soon.setDate(soon.getDate() + 3)
+  return b.cancel_by >= iso(new Date()) && b.cancel_by <= iso(soon)
+}
+
+// Hotel rooms for volunteers, leaders and artists: who stays which nights.
+export default function Hotell() {
+  const { selectedEvent } = useEvents()
+  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const [bookings, setBookings] = useState<HotelBooking[]>([])
+  const [artists, setArtists] = useState<Artist[]>([])
+  const [donors, setDonors] = useState<Donor[]>([])
+  const [year, setYear] = useState('')
+  const [form, setForm] = useState(EMPTY)
+  const [editing, setEditing] = useState<number | null>(null)
+  const [error, setError] = useState('')
+  const [newHotel, setNewHotel] = useState('')
+
+  const load = useCallback(
+    () =>
+      api
+        .hotelBookings()
+        .then(setBookings)
+        .catch((err) => setError(message(err, 'Kunne ikke laste bookingene.'))),
+    [],
+  )
+  useEffect(() => {
+    if (!isAdmin) return
+    load()
+    api.artists().then(setArtists).catch(() => setArtists([]))
+    api.donors().then(setDonors).catch(() => setDonors([]))
+  }, [isAdmin, load])
+
+  if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
+  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til hotellbookingene.</p>
+
+  const years = [...new Set(bookings.map((b) => b.check_in.slice(0, 4)))].sort().reverse()
+  const shownYear = years.includes(year) ? year : (years[0] ?? '')
+  const rows = bookings.filter((b) => b.check_in.startsWith(shownYear))
+  const nights = rows.length
+    ? nightsBetween(rows.map((b) => b.check_in).sort()[0], rows.map((b) => b.check_out).sort().reverse()[0])
+    : []
+  const stays = (b: HotelBooking, night: string) => b.check_in <= night && night < b.check_out
+  const total = (night: string) => rows.filter((b) => b.status !== 'avbestilt' && stays(b, night)).reduce((sum, b) => sum + b.rooms, 0)
+  const soon = rows.filter(cancelSoon)
+
+  const set = (key: keyof typeof EMPTY) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
+  const reset = () => {
+    setEditing(null)
+    setForm({ ...EMPTY, hotel: form.hotel, check_in: form.check_in, check_out: form.check_out })
+  }
+  const run = async (action: () => Promise<unknown>) => {
+    setError('')
+    try {
+      await action()
+      await load()
+      reset()
+    } catch (err) {
+      setError(message(err, 'Det gikk ikke.'))
+    }
+  }
+  const submit = () => {
+    const data = {
+      ...form,
+      artist: form.guest_type === 'artist' && form.artist ? Number(form.artist) : null,
+      hotel: form.hotel ? Number(form.hotel) : null,
+      rooms: Number(form.rooms) || 1,
+      cancel_by: form.cancel_by || null,
+      price: form.price.trim().replace(',', '.') || null,
+      sponsor: form.payment === 'sponset' && form.sponsor ? Number(form.sponsor) : null,
+    }
+    run(async () => {
+      const saved = editing ? await api.updateHotelBooking(editing, data) : await api.createHotelBooking(data)
+      setYear(saved.check_in.slice(0, 4))
+    })
+  }
+  const edit = (b: HotelBooking) => {
+    setEditing(b.id)
+    setForm({
+      guest_name: b.guest_name, guest_type: b.guest_type, artist: b.artist ? String(b.artist) : '', hotel: b.hotel ? String(b.hotel) : '', rooms: String(b.rooms),
+      check_in: b.check_in, check_out: b.check_out, status: b.status, cancel_by: b.cancel_by ?? '', payment: b.payment,
+      price: b.price ?? '', sponsor: b.sponsor ? String(b.sponsor) : '', notes: b.notes,
+    })
+  }
+  const hotels = donors.filter((d) => d.kind === 'hotel')
+  const chosenHotel = hotels.find((d) => String(d.id) === form.hotel)
+  const addHotel = async () => {
+    setError('')
+    try {
+      const made = await api.createDonor({ name: newHotel.trim(), kind: 'hotel' })
+      setNewHotel('')
+      setDonors(await api.donors())
+      setForm((f) => ({ ...f, hotel: String(made.id) }))
+    } catch (err) {
+      setError(message(err, 'Kunne ikke legge til hotellet.'))
+    }
+  }
+  const select = (key: keyof typeof EMPTY, label: string, options: [string, string][]) => (
+    <div>
+      <Label>{label}</Label>
+      <Select aria-label={label} value={form[key]} onChange={set(key)}>
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </Select>
+    </div>
+  )
+  const input = (key: keyof typeof EMPTY, label: string, extra: Record<string, unknown> = {}) => (
+    <div>
+      <Label>{label}</Label>
+      <Input aria-label={label} value={form[key]} onChange={set(key)} {...extra} />
+    </div>
+  )
+
+  return (
+    <div>
+      <PageHeader title="Hotell" subtitle="Rom til frivillige, ledere og artister. Trykk på et navn for å endre bookingen." />
+      <Card className="mb-4">
+        <form
+          className="grid grid-cols-2 gap-3 md:grid-cols-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            submit()
+          }}
+        >
+          {input('guest_name', 'Navn', { required: true, maxLength: 150 })}
+          {select('guest_type', 'Hvem', Object.entries(GUEST) as [string, string][])}
+          {form.guest_type === 'artist' && select('artist', 'Artist', [['', 'Velg …'], ...artists.map((a) => [String(a.id), a.name] as [string, string])])}
+          {select('hotel', 'Hotell', [['', 'Velg hotell …'], ...hotels.map((d) => [String(d.id), d.name] as [string, string])])}
+          {input('check_in', 'Innsjekk', { type: 'date', required: true })}
+          {input('check_out', 'Utsjekk', { type: 'date', required: true })}
+          {input('rooms', 'Antall rom', { type: 'number', min: 1, required: true })}
+          {select('status', 'Status', Object.entries(STATUS) as [string, string][])}
+          {input('cancel_by', 'Siste frist for avbestilling', { type: 'date' })}
+          {select('payment', 'Betaling', Object.entries(PAYMENT) as [string, string][])}
+          {form.payment === 'sponset' && select('sponsor', 'Sponsor', [['', 'Velg giver …'], ...donors.map((d) => [String(d.id), d.name] as [string, string])])}
+          {input('price', 'Pris (kr)', { inputMode: 'decimal' })}
+          <div className="col-span-2">{input('notes', 'Merknad', { maxLength: 500 })}</div>
+          <div className="col-span-2 flex items-end gap-2">
+            <Button type="submit">{editing ? 'Lagre' : 'Legg til booking'}</Button>
+            {editing && (
+              <>
+                <Button type="button" variant="secondary" onClick={reset}>
+                  Avbryt
+                </Button>
+                <Button type="button" variant="danger" onClick={() => confirm('Slette denne bookingen?') && run(() => api.deleteHotelBooking(editing))}>
+                  Slett
+                </Button>
+              </>
+            )}
+          </div>
+        </form>
+        <ErrorText>{error}</ErrorText>
+        <form
+          className="mt-4 flex flex-wrap gap-2 border-t border-cream-200 pt-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (newHotel.trim()) addHotel()
+          }}
+        >
+          <div className="w-64">
+            <Input aria-label="Navn på nytt hotell" placeholder="Nytt hotell …" maxLength={150} value={newHotel} onChange={(e) => setNewHotel(e.target.value)} />
+          </div>
+          <Button type="submit" variant="secondary" disabled={!newHotel.trim()}>
+            Legg til hotell
+          </Button>
+        </form>
+      </Card>
+
+      {chosenHotel && <HotelMail key={chosenHotel.id} hotel={chosenHotel} onContactAdded={() => api.donors().then(setDonors).catch(() => {})} />}
+
+      {soon.length > 0 && (
+        <div className="mb-3 rounded-lg bg-gold-500/10 px-4 py-2 text-sm text-ink-900" role="status">
+          {soon.map((b) => (
+            <p key={b.id}>
+              Fristen for å avbestille {b.guest_name}
+              {b.hotel_name && ` (${b.hotel_name})`} går ut {short(b.cancel_by!)}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-ink-600">Ingen bookinger ennå.</p>
+      ) : (
+        <>
+          {years.length > 1 && (
+            <div className="mb-3 w-32">
+              <Select aria-label="År" value={shownYear} onChange={(e) => setYear(e.target.value)}>
+                {years.map((y) => (
+                  <option key={y}>{y}</option>
+                ))}
+              </Select>
+            </div>
+          )}
+          <Card className="overflow-x-auto !p-0">
+            <table className="w-full text-sm text-ink-900">
+              <thead>
+                <tr className="border-b border-cream-200 text-xs text-ink-600">
+                  <th className="px-3 py-2 text-left font-semibold">Hvem</th>
+                  {nights.map((n) => (
+                    <th key={n} className="whitespace-nowrap px-1 py-2 font-semibold">
+                      {short(n)}
+                    </th>
+                  ))}
+                  <th className="px-3 py-2 text-left font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((b) => (
+                  <tr key={b.id} className={`border-b border-cream-200 ${editing === b.id ? 'bg-gold-500/10' : ''}`}>
+                    <td className="px-3 py-2">
+                      <button className="text-left font-medium underline-offset-2 hover:underline" onClick={() => edit(b)}>
+                        {b.guest_name}
+                      </button>
+                      <span className="block text-xs text-ink-600">
+                        {[GUEST[b.guest_type], b.artist_name, b.hotel_name, b.rooms > 1 ? `${b.rooms} rom` : ''].filter(Boolean).join(' · ')}
+                      </span>
+                    </td>
+                    {nights.map((n) => (
+                      <td key={n} className="px-1 py-2">
+                        {stays(b, n) && <span className={`block h-5 min-w-8 rounded ${CELL[b.status]}`} aria-label={`${b.guest_name} bor ${short(n)}`} />}
+                      </td>
+                    ))}
+                    <td className="px-3 py-2 text-xs text-ink-600">
+                      {STATUS[b.status]}
+                      <span className="block">
+                        {PAYMENT[b.payment]}
+                        {b.sponsor_name && `: ${b.sponsor_name}`}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+                <tr className="font-semibold">
+                  <td className="px-3 py-2">Rom per natt</td>
+                  {nights.map((n) => (
+                    <td key={n} className="px-1 py-2 text-center">
+                      {total(n)}
+                    </td>
+                  ))}
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+          </Card>
+        </>
+      )}
+    </div>
+  )
+}

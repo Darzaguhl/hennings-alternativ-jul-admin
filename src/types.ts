@@ -392,7 +392,8 @@ export interface DonorYear {
 export interface Donor {
   id: number
   name: string
-  kind: 'company' | 'individual' | 'other'
+  // 'hotel' = a hotel we book rooms with: contacts and history like a giver's, kept apart from the givers.
+  kind: 'company' | 'individual' | 'other' | 'hotel'
   relationship: DonorRelationship
   owner_name: string
   notes: string
@@ -981,7 +982,7 @@ export interface MatFeed {
 
 // A message in the donor inbox. What the AI made of it (`ai_*`) is a suggestion; `draft_*` is a reply draft.
 export type DonorMessageStatus = 'new' | 'handled' | 'dismissed'
-export type DonorMessageCategory = 'tilbud' | 'svar' | 'sporsmal' | 'avslag' | 'takk' | 'faktura' | 'annet'
+export type DonorMessageCategory = 'tilbud' | 'svar' | 'sporsmal' | 'avslag' | 'takk' | 'faktura' | 'hotell' | 'annet'
 export interface DonorMessage {
   id: number
   received_at: string
@@ -1028,7 +1029,7 @@ export interface DonorMessage {
 // A donor's whole story, newest first: what they wrote, what we noted about calls and meetings, and each gift line.
 export type DonorNoteKind = 'note' | 'call' | 'meeting' | 'email'
 export type DonorHistoryEvent =
-  | { type: 'message'; id: number; date: string; at: string; title: string; summary: string; category: DonorMessageCategory | ''; status: DonorMessageStatus; from_name: string; direction: 'in' | 'out'; to_email: string }
+  | { type: 'message'; id: number; date: string; at: string; title: string; summary: string; category: DonorMessageCategory | ''; status: DonorMessageStatus; from_name: string; direction: 'in' | 'out'; to_email: string; body: string }
   | { type: 'note'; id: number; date: string; at: string; kind: DonorNoteKind; text: string; by: string }
   | {
       type: 'line'; id: number; date: string; at: string; year: number; item_name: string; status: PlanStatus; kind: PlanKind
@@ -1111,9 +1112,46 @@ export interface Artist {
   applications: ArtistApplication[]
 }
 export type ArtistHistoryEvent =
+  | { type: 'slot'; id: number; date: string; at: string; start_time: string; end_time: string; stage: string }
+  | { type: 'hotel'; id: number; date: string; at: string; check_out: string; hotel: string; guest_name: string; status: HotelStatus }
   | { type: 'application'; id: number; date: string; at: string; year: number; status: ArtistStatus; source: ArtistApplication['source'] }
   | {
       type: 'message'; id: number; date: string; at: string; direction: 'in' | 'out'; subject: string; body: string; summary: string
       from_email: string; to_email: string; mailbox: string
     }
   | { type: 'note'; id: number; date: string; at: string; kind: DonorNoteKind; text: string; by: string }
+
+// The booking calendar.
+export interface ProgrammeSlot {
+  id: number
+  artist: number
+  artist_name: string
+  date: string
+  start_time: string
+  end_time: string
+  stage: string
+  note: string
+  clashes: string[]
+}
+export type HotelStatus = 'forespurt' | 'bekreftet' | 'avbestilt'
+export type HotelGuestType = 'volunteer' | 'leader' | 'artist' | 'other'
+export interface HotelBooking {
+  id: number
+  guest_name: string
+  guest_type: HotelGuestType
+  artist: number | null
+  artist_name: string | null
+  hotel: number | null
+  hotel_name: string | null
+  rooms: number
+  check_in: string
+  check_out: string
+  status: HotelStatus
+  cancel_by: string | null
+  payment: 'ukjent' | 'sponset' | 'betalt'
+  price: string | null
+  sponsor: number | null
+  sponsor_name: string | null
+  notes: string
+}
+

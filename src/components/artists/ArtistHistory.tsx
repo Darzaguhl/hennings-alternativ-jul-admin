@@ -15,6 +15,23 @@ function Event({ e, onDeleteNote }: { e: ArtistHistoryEvent; onDeleteNote: (id: 
       </p>
     )
   }
+  if (e.type === 'slot') {
+    return (
+      <p>
+        <Badge tone="success">Spiller</Badge> kl. {e.start_time}–{e.end_time}
+        {e.stage && ` · ${e.stage}`}
+      </p>
+    )
+  }
+  if (e.type === 'hotel') {
+    return (
+      <p>
+        <Badge tone={e.status === 'avbestilt' ? 'critical' : 'neutral'}>Hotell</Badge> {e.guest_name}
+        {e.hotel && ` · ${e.hotel}`} · til {day(e.check_out)}
+        {e.status !== 'bekreftet' && ` · ${e.status}`}
+      </p>
+    )
+  }
   if (e.type === 'note') {
     return (
       <>

@@ -86,7 +86,11 @@ const SECTIONS: SectionDef[] = [
   {
     key: 'booking',
     label: 'Booking',
-    tabs: [{ path: '/artister', label: 'Artister', soloLabel: 'Booking', show: admin }],
+    tabs: [
+      { path: '/artister', label: 'Artister', soloLabel: 'Booking', show: admin },
+      { path: '/program', label: 'Program', show: admin },
+      { path: '/hotell', label: 'Hotell', show: admin },
+    ],
   },
   {
     key: 'matserv',

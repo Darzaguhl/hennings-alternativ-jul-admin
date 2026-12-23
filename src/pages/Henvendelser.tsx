@@ -12,6 +12,7 @@ const CATEGORY: Record<DonorMessageCategory, { label: string; tone: 'neutral' | 
   avslag: { label: 'Avslag', tone: 'critical' },
   takk: { label: 'Takk', tone: 'neutral' },
   faktura: { label: 'Faktura', tone: 'neutral' },
+  hotell: { label: 'Hotell', tone: 'neutral' },
   annet: { label: 'Annet', tone: 'neutral' },
 }
 const SOURCE = { pasted: 'Limt inn', form: 'Nettskjema', feed: 'E-post' } as const
@@ -128,6 +129,10 @@ export default function Henvendelser() {
               setOpenId(null)
               load()
             }}
+            onHotel={() => {
+              api.donors().then(setDonors).catch(() => {})
+              load()
+            }}
           />
         ))}
         {messages.length === 0 && !error && <p className="text-sm text-ink-600">Ingen henvendelser her.</p>}
@@ -232,7 +237,7 @@ function NewMessage({ onCreated }: { onCreated: (m: DonorMessage) => void }) {
 }
 
 function MessageCard({
-  m, donors, open, onToggle, onChanged, onRemoved,
+  m, donors, open, onToggle, onChanged, onRemoved, onHotel,
 }: {
   m: DonorMessage
   donors: Donor[]
@@ -240,6 +245,7 @@ function MessageCard({
   onToggle: () => void
   onChanged: (m: DonorMessage) => void
   onRemoved: () => void
+  onHotel: () => void
 }) {
   const [instruction, setInstruction] = useState(m.draft_instruction)
   const [subject, setSubject] = useState(m.draft_subject)
@@ -422,6 +428,21 @@ function MessageCard({
               </>
             ) : (
               <Button variant="secondary" disabled={!!busy} onClick={() => run('status', () => api.updateDonorMessage(m.id, { status: 'new' }))}>Åpne igjen</Button>
+            )}
+            {!sent && (!m.donor || (m.ai_category === 'hotell' && donors.find((d) => d.id === m.donor)?.kind !== 'hotel')) && (
+              <Button
+                variant="secondary"
+                disabled={!!busy}
+                onClick={() =>
+                  run('hotel', async () => {
+                    const updated = await api.moveToHotel(m.id)
+                    onHotel()
+                    return updated
+                  })
+                }
+              >
+                Legg til som hotell
+              </Button>
             )}
             {!sent && (
               <Button
