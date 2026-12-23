@@ -58,7 +58,7 @@ export default function AllSignups({ eventId }: { eventId: number }) {
           options={[
             { value: 'waiting', label: `Venter (${count('waiting')})` },
             { value: 'approved', label: `Godkjent (${count('approved')})` },
-            { value: 'refused', label: `Avslått (${count('refused')})` },
+            { value: 'refused', label: `Avslått / kansellert (${count('refused')})` },
             { value: 'all', label: 'Alle' },
           ]}
         />

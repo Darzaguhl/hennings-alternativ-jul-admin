@@ -123,15 +123,16 @@ export default function SignupCard({
                   Godkjenn
                 </Button>
               )}
-              {(v.status === 'waiting' || v.status === 'approved') && (
-                <>
-                  <Button variant="danger" className={small} disabled={busy} onClick={() => decide('deny', [v])}>
-                    Avslå
-                  </Button>
-                  <Button variant="secondary" className={small} disabled={busy} onClick={() => decide('cancel', [v])}>
-                    Kanseller
-                  </Button>
-                </>
+              {/* A no answers a waiting signup; an approved one is called off. */}
+              {v.status === 'waiting' && (
+                <Button variant="danger" className={small} disabled={busy} onClick={() => decide('deny', [v])}>
+                  Avslå
+                </Button>
+              )}
+              {v.status === 'approved' && (
+                <Button variant="secondary" className={small} disabled={busy} onClick={() => decide('cancel', [v])}>
+                  Kanseller
+                </Button>
               )}
             </div>
           </div>
