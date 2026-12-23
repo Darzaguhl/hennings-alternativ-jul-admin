@@ -65,43 +65,42 @@ export default function AllSignups({ eventId }: { eventId: number }) {
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-col gap-2">
         {shown.map((p) => (
-          <Card key={p.user} className="!p-4">
+          <Card key={p.user} className="!p-0">
+            {/* The whole summary opens the card: the name, the vakter and the space around them. */}
             <button
               onClick={() => setOpenId(openId === p.user ? null : p.user)}
               aria-expanded={openId === p.user}
-              className="flex w-full flex-wrap items-center justify-between gap-2 text-left"
+              className="block w-full cursor-pointer rounded-2xl p-4 text-left"
             >
-              <span className="font-medium text-ink-900">{p.name}</span>
-              <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-600">
-                {p.sources
-                  .filter((s) => s !== 'unknown')
-                  .map((s) => (
-                    <Badge key={s} tone="neutral">
-                      {SOURCE[s]}
-                    </Badge>
-                  ))}
-                {p.x1 && <Badge tone="success">Vaktleder (X1)</Badge>}
-                {p.vakter.length === 0 && <Badge tone="warning">Meldt av alt</Badge>}
-                {p.last_at && at(p.last_at)}
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-ink-900">{p.name}</span>
+                <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-600">
+                  {p.sources
+                    .filter((s) => s !== 'unknown')
+                    .map((s) => (
+                      <Badge key={s} tone="neutral">
+                        {SOURCE[s]}
+                      </Badge>
+                    ))}
+                  {p.x1 && <Badge tone="success">Vaktleder (X1)</Badge>}
+                  {p.vakter.length === 0 && <Badge tone="warning">Meldt av alt</Badge>}
+                  {p.last_at && at(p.last_at)}
+                </span>
               </span>
+              {p.vakter.map((v) => (
+                <span key={v.shift} className="mt-2 block text-sm text-ink-900">
+                  <span className="font-medium">{v.title}</span>{' '}
+                  <span className="text-ink-600">
+                    {day(v.date)} {time(v.start_time)}–{time(v.end_time)}
+                  </span>
+                  <span className="block">
+                    {[...v.choices.map((c) => `${c.choice}. ${c.name}`), ...(v.fallback ? ['Hva som helst'] : [])].join(' · ')}
+                  </span>
+                </span>
+              ))}
             </button>
-            {p.vakter.length > 0 && (
-              <ul className="mt-2 flex flex-col gap-1 text-sm text-ink-900">
-                {p.vakter.map((v) => (
-                  <li key={v.shift}>
-                    <span className="font-medium">{v.title}</span>{' '}
-                    <span className="text-ink-600">
-                      {day(v.date)} {time(v.start_time)}–{time(v.end_time)}
-                    </span>
-                    <span className="block text-ink-900">
-                      {[...v.choices.map((c) => `${c.choice}. ${c.name}`), ...(v.fallback ? ['Hva som helst'] : [])].join(' · ')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
             {openId === p.user && (
-              <div className="mt-3 flex flex-col gap-3 border-t border-cream-200 pt-3 text-sm">
+              <div className="mx-4 flex flex-col gap-3 border-t border-cream-200 pb-4 pt-3 text-sm">
                 <p className="text-ink-600">
                   {[p.email, p.phone].filter(Boolean).join(' · ')} ·{' '}
                   <Link to={`/frivillige/${p.user}`} className="text-green-800 underline">
