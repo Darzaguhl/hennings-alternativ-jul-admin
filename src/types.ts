@@ -1219,6 +1219,8 @@ export interface SignupPerson {
   name: string
   email: string
   phone: string
+  // When they first signed up, and the latest thing that happened.
+  first_at: string | null
   last_at: string | null
   sources: SignupSource[]
   x1: boolean

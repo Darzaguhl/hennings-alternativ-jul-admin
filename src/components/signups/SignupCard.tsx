@@ -88,7 +88,8 @@ export default function SignupCard({
               ))}
             {p.x1 && <Badge tone="success">Vaktleder (X1)</Badge>}
             {p.vakter.length === 0 && <Badge tone="warning">Meldt av alt</Badge>}
-            {p.last_at && at(p.last_at)}
+            {p.first_at && <span>Påmeldt {at(p.first_at)}</span>}
+            {p.last_at && <span>· Sist endret {at(p.last_at)}</span>}
           </span>
         </div>
         <p data-opens className="mt-1 w-fit cursor-pointer text-xs text-ink-600">
