@@ -13,7 +13,6 @@ import {
   canApply,
   isClosed,
   isOver,
-  isReceiving,
   kr,
   message,
   OUTCOME_LABEL,
@@ -144,7 +143,6 @@ export default function Matplan() {
   )
   const thisYear = new Date().getFullYear()
   const over = year !== null && isOver(year)
-  const receiving = year !== null && isReceiving(year)
   const unconfirmed = (l: PlanLine) => l.status === 'planned' || l.status === 'asked' || l.status === 'discussing'
   // What is still missing depends on where the year stands: an answer, the goods, or how it went.
   const isMissing = (l: PlanLine) => {
@@ -269,7 +267,7 @@ export default function Matplan() {
 
   const columns = ['Matvare', 'Giver', 'Mengde', ...(planning ? ['Forslag'] : []), 'Status', ...(over ? ['Hvordan gikk det?'] : []), '']
 
-  // One button for what happens next. While deliveries are coming in that is «Mottatt», whatever was said before.
+  // One button for what happens next: an unconfirmed line is confirmed, a confirmed one received.
   const nextStep = (l: PlanLine) => {
     if (isClosed(l.status)) return null
     const today = () => new Date().toLocaleDateString('sv-SE')
@@ -292,7 +290,7 @@ export default function Matplan() {
       return null
     }
     if (l.year < thisYear) return null
-    return receiving || !unconfirmed(l) ? action('Mottatt', { status: 'delivered' }) : action('Bekreft', { status: 'confirmed' })
+    return unconfirmed(l) ? action('Bekreft', { status: 'confirmed' }) : action('Mottatt', { status: 'delivered' })
   }
 
   // The best figure there is, saying which one it is.

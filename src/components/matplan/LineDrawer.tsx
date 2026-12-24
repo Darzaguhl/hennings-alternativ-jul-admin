@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useCallback, useRef, type ReactNode } from 'react'
 import type { Acquisition, Donor, ForecastRow, PlanKind, PlanLine, PlanOutcome, PlanStatus } from '../../types'
 import { Button, Drawer, ErrorText, Input, Label, Select } from '../ui'
 import { DateTimeField, NumberField, TextField } from './Fields'
+import DonorHistory from '../givere/DonorHistory'
 import {
   ACQ_LABEL,
   ACTION_ICON,
@@ -101,6 +102,15 @@ export default function LineDrawer({
   onClose: () => void
 }) {
   const save = (patch: Record<string, unknown>) => onPatch(line.id, patch)
+  // A half-written note about the giver would be lost by stepping to the next line.
+  const noteDirty = useRef(false)
+  const onNoteDirty = useCallback((dirty: boolean) => {
+    noteDirty.current = dirty
+  }, [])
+  const stepTo = (delta: 1 | -1) => {
+    if (noteDirty.current && !confirm('Du har noe som ikke er lagret. Gå videre likevel?')) return
+    onStep(delta)
+  }
   const unit = line.unit ? ` (${line.unit})` : ''
 
   const field: Record<FieldKey, ReactNode> = {
@@ -292,13 +302,13 @@ export default function LineDrawer({
           {line.via_donor_name && ` via ${line.via_donor_name}`} · {line.year}
         </span>
         <span className="flex flex-shrink-0 items-center gap-1">
-          <Button variant="secondary" disabled={position.index <= 0} onClick={() => onStep(-1)} aria-label="Forrige linje">
+          <Button variant="secondary" disabled={position.index <= 0} onClick={() => stepTo(-1)} aria-label="Forrige linje">
             ‹
           </Button>
           <span className="px-1 text-xs">
             {position.index + 1} / {position.total}
           </span>
-          <Button variant="secondary" disabled={position.index >= position.total - 1} onClick={() => onStep(1)} aria-label="Neste linje">
+          <Button variant="secondary" disabled={position.index >= position.total - 1} onClick={() => stepTo(1)} aria-label="Neste linje">
             ›
           </Button>
         </span>
@@ -346,6 +356,12 @@ export default function LineDrawer({
       )}
 
       <div className="grid grid-cols-2 gap-3">{render(first)}</div>
+
+      {line.donor !== null && (
+        <div className="mt-5 border-t border-cream-200 pt-3">
+          <DonorHistory key={line.donor} donorId={line.donor} compact onDirtyChange={onNoteDirty} />
+        </div>
+      )}
 
       <details className="mt-5 border-t border-cream-200 pt-3">
         <summary className="cursor-pointer text-sm font-medium text-ink-900">Mer</summary>

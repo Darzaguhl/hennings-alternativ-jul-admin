@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Donor, DonorContact, DonorRelationship } from '../types'
@@ -323,7 +324,9 @@ export default function Givere() {
   const [relationship, setRelationship] = useState('')
   const [group, setGroup] = useState<'givers' | 'hotels' | 'all'>('givers')
   const [onlyAttention, setOnlyAttention] = useState(false)
-  const [openId, setOpenId] = useState<number | null>(null)
+  // «?giver=12» opens that one: the food plan links here.
+  const [params, setParams] = useSearchParams()
+  const [openId, setOpenId] = useState<number | null>(() => Number(params.get('giver')) || null)
   const [adding, setAdding] = useState(false)
 
   const load = () => {
@@ -485,7 +488,13 @@ export default function Givere() {
       )}
 
       {openDonor && (
-        <Drawer title={openDonor.name} onClose={() => setOpenId(null)}>
+        <Drawer
+          title={openDonor.name}
+          onClose={() => {
+            setOpenId(null)
+            if (params.has('giver')) setParams({}, { replace: true })
+          }}
+        >
           <DonorEditor key={openDonor.id} donor={openDonor} others={donors.filter((o) => o.id !== openDonor.id)} onChanged={load} />
         </Drawer>
       )}
