@@ -128,9 +128,6 @@ input[type="number"] {
 @keyframes landed {
   0%,
   35% {
-    background-color: rgb(201 154 61 / 0.28);
-  }
-  100% {
-    background-color: transparent;
+    background-color: rgb(201 154 61 / 0.7);
   }
 }
