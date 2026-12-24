@@ -402,7 +402,7 @@ export default function Planlegging() {
               {board.waiting > 0 && (
                 <>
                   {' '}·{' '}
-                  <Link to="/paameldinger" className="text-green-800 underline">
+                  <Link to="/paameldinger?vis=venter" className="text-green-800 underline">
                     {board.waiting} venter på godkjenning
                   </Link>
                 </>
