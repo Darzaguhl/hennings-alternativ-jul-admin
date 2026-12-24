@@ -4,6 +4,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Board, BoardPerson, BoardSlot, Shift, Suggestion, VaktProgress } from '../types'
 import ColourDot from '../components/ColourDot'
+import DropZone, { DropSlot, type DropHandlers, type DropState } from '../components/DropZone'
 import PrintSheet from '../components/PrintSheet'
 import NameTags from '../components/NameTags'
 import StrainBadges from '../components/StrainBadges'
@@ -12,6 +13,7 @@ import FeedbackQueue from '../components/FeedbackQueue'
 import PublishBar from '../components/PublishBar'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select, SearchInput } from '../components/ui'
+import { setDragLabel } from '../utils/dragImage'
 import { hasAdminAccess, worksTheEvent } from '../utils/roles'
 import { PRIORITY_LABEL, PROFILE_LABEL, priorityTone, standingText, standingTone } from '../utils/staffing'
 
@@ -60,7 +62,14 @@ export default function Planlegging() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null)
+  // Who is being dragged: the ref is what a drop reads, the state is what the board shows.
   const dragged = useRef<number[]>([])
+  const [dragging, setDragging] = useState<number[]>([])
+  // The card under the pointer: an oppgave id, null for «Uplassert», undefined for none.
+  const [over, setOver] = useState<number | null | undefined>(undefined)
+  // Dropped and waiting for the server, then marked for a moment where they landed.
+  const [moving, setMoving] = useState<{ ids: number[]; slot: number | null } | null>(null)
+  const [landed, setLanded] = useState<Set<number>>(new Set())
   // Only the newest request may fill the board.
   const latest = useRef(0)
 
@@ -119,6 +128,12 @@ export default function Planlegging() {
     return () => clearInterval(timer)
   }, [load])
 
+  useEffect(() => {
+    if (!landed.size) return
+    const timer = setTimeout(() => setLanded(new Set()), 1800)
+    return () => clearTimeout(timer)
+  }, [landed])
+
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
   if (!canPlan) {
     return (
@@ -134,6 +149,8 @@ export default function Planlegging() {
     setSelected(new Set())
     setSuggestion(null)
     setError('')
+    setMoving(null)
+    setLanded(new Set())
     setShiftId(id)
   }
 
@@ -141,13 +158,18 @@ export default function Planlegging() {
     if (!ids.length || shiftId === null) return
     setBusy(true)
     setError('')
+    setMoving({ ids, slot })
+    let moved = false
     try {
       await api.place(shiftId, ids, slot)
+      moved = true
       setSelected(new Set())
     } catch (err) {
       setError(message(err, 'Kunne ikke flytte.'))
     } finally {
       await load()
+      setMoving(null)
+      if (moved) setLanded(new Set(ids))
       setBusy(false)
     }
   }
@@ -220,23 +242,89 @@ export default function Planlegging() {
   const marked = people.filter((p) => selected.has(p.id))
   const one = marked.length === 1 ? marked[0] : null
 
+  const nameOf = (ids: number[]) =>
+    ids.length === 1 ? (people.find((p) => p.id === ids[0])?.name ?? '1 person') : `${ids.length} personer`
+  // Those of the dragged who aren't on this card already.
+  const newTo = (ids: number[], slot: number | null) => ids.filter((id) => people.find((p) => p.id === id)?.slot !== slot)
+  const mayDropOn = (slot: number | null) =>
+    slot === null || !!board?.can_place_anyone || !!board?.slots.find((s) => s.id === slot)?.mine
+  // Places left when those coming don't fit, else null. The server refuses the same move.
+  const noRoom = (ids: number[], slot: number | null) => {
+    const found = board?.slots.find((s) => s.id === slot)
+    if (!found || found.max === null || found.placed + newTo(ids, slot).length <= found.max) return null
+    return Math.max(found.max - found.placed, 0)
+  }
+  const dropState = (slot: number | null): DropState => {
+    if (!dragging.length) return 'idle'
+    if (!mayDropOn(slot)) return 'off'
+    if (!newTo(dragging, slot).length) return 'idle'
+    if (over !== slot) return 'ready'
+    return noRoom(dragging, slot) === null ? 'over' : 'blocked'
+  }
+
+  const endDrag = () => {
+    dragged.current = []
+    setDragging([])
+    setOver(undefined)
+  }
   const dragProps = (person: BoardPerson) => ({
     draggable: true,
     onDragStart: (e: DragEvent) => {
       // Dragging a marked person takes everyone marked along.
       dragged.current = selected.has(person.id) ? [...selected] : [person.id]
       e.dataTransfer.setData('text/plain', String(person.id))
+      e.dataTransfer.effectAllowed = 'move'
+      setDragLabel(e, nameOf(dragged.current))
+      // Chrome drops a drag if the page changes while it starts.
+      setTimeout(() => setDragging(dragged.current), 0)
     },
+    onDragEnd: endDrag,
   })
-  const dropProps = (slot: number | null) => ({
-    onDragOver: (e: DragEvent) => e.preventDefault(),
-    onDrop: (e: DragEvent) => {
+  const dropProps = (slot: number | null): DropHandlers => {
+    if (!mayDropOn(slot)) return {}
+    // Accepting is what makes the browser show the move cursor; a full card shows «not allowed» instead.
+    const accept = (e: DragEvent) => {
+      if (!newTo(dragged.current, slot).length) return
+      setOver(slot)
+      if (noRoom(dragged.current, slot) !== null) return
       e.preventDefault()
-      const ids = dragged.current
-      dragged.current = []
-      place(ids, slot)
-    },
-  })
+      e.dataTransfer.dropEffect = 'move'
+    }
+    return {
+      onDragEnter: accept,
+      onDragOver: accept,
+      onDragLeave: (e: DragEvent) => {
+        // Moving between things inside the card is not leaving it.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((now) => (now === slot ? undefined : now))
+      },
+      onDrop: (e: DragEvent) => {
+        e.preventDefault()
+        const ids = newTo(dragged.current, slot)
+        endDrag()
+        place(ids, slot)
+      },
+    }
+  }
+
+  // What the card under the pointer, or the one being filled, says.
+  const dropSlot = (slot: number | null, state: DropState) => {
+    if (moving && moving.slot === slot) return <DropSlot>Flytter {nameOf(moving.ids)} …</DropSlot>
+    if (state === 'blocked') {
+      const free = noRoom(dragging, slot)
+      return <DropSlot tone="stop">{free === 0 ? 'Fullt – det er ikke plass' : `Det er bare plass til ${free} til`}</DropSlot>
+    }
+    if (state !== 'over') return null
+    const coming = newTo(dragging, slot)
+    const name = board?.slots.find((s) => s.id === slot)?.name
+    const unwished = people.filter(
+      (p) => coming.includes(p.id) && name && !p.flexible && p.wishes.length > 0 && !p.wishes.includes(name),
+    ).length
+    return (
+      <DropSlot note={unwished ? (coming.length === 1 ? 'Utenfor ønske' : `${unwished} utenfor ønske`) : undefined}>
+        {slot === null ? `Slipp for å ta ${nameOf(coming)} av oppgaven` : `Slipp for å plassere ${nameOf(coming)} her`}
+      </DropSlot>
+    )
+  }
 
   const row = (person: BoardPerson) => (
     <li key={person.id}>
@@ -245,9 +333,9 @@ export default function Planlegging() {
         aria-pressed={selected.has(person.id)}
         onClick={() => toggle(person.id)}
         {...dragProps(person)}
-        className={`flex w-full flex-col gap-1 rounded-lg border px-2 py-1.5 text-left hover:bg-cream-50 ${
+        className={`flex w-full cursor-grab flex-col gap-1 rounded-lg border px-2 py-1.5 text-left transition-opacity hover:bg-cream-50 active:cursor-grabbing ${
           selected.has(person.id) ? 'border-gold-500 bg-cream-50' : 'border-transparent'
-        }`}
+        } ${dragging.includes(person.id) ? 'opacity-40' : ''} ${landed.has(person.id) ? 'animate-[landed_1.8s_ease-out]' : ''}`}
       >
         <span className="text-sm font-medium text-ink-900">{person.name}</span>
         <span className="flex flex-wrap items-center gap-1">
@@ -363,8 +451,7 @@ export default function Planlegging() {
           )}
 
           <div className="grid items-start gap-3 lg:grid-cols-[18rem_minmax(0,1fr)]">
-            <Card className="min-w-0 !p-3">
-              <div {...dropProps(null)}>
+            <DropZone state={dropState(null)} handlers={dropProps(null)}>
                 <h2 className="mb-2 flex justify-between text-sm font-semibold uppercase tracking-wide text-ink-600">
                   <span>Uplassert</span>
                   <span>{unplaced.length}</span>
@@ -392,32 +479,39 @@ export default function Planlegging() {
                     </button>
                   )}
                 </div>
+                {dropSlot(null, dropState(null))}
                 <ul className="mt-2 max-h-80 overflow-y-auto lg:max-h-[32rem]">
                   {shown.map(row)}
                   {shown.length === 0 && (
                     <li className="px-2 py-2 text-sm text-ink-400">{unplaced.length ? 'Ingen treff.' : 'Ingen uplasserte.'}</li>
                   )}
                 </ul>
-              </div>
-            </Card>
+            </DropZone>
 
             <div className="grid min-w-0 items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {board.slots.map((slot) => {
                 const members = people.filter((p) => p.slot === slot.id)
+                const state = dropState(slot.id)
+                const incoming = state === 'over' ? newTo(dragging, slot.id).length : 0
                 return (
-                  <Card key={slot.id} className="min-w-0 !p-3">
-                    <div {...(board.can_place_anyone || slot.mine ? dropProps(slot.id) : {})}>
-                      <SlotHeader key={`${slot.id}-${slot.min_own}-${slot.max}`} slot={slot} editable={isAdmin} onSaved={load} />
-                      <ul className="mt-2 max-h-72 overflow-y-auto">
-                        {members.map(row)}
-                        {members.length === 0 && (
-                          <li className="px-2 py-2 text-sm text-ink-400">
-                            {slot.placed > 0 ? `${slot.placed} plassert` : 'Ingen ennå.'}
-                          </li>
-                        )}
-                      </ul>
-                    </div>
-                  </Card>
+                  <DropZone key={slot.id} state={state} handlers={dropProps(slot.id)}>
+                    <SlotHeader
+                      key={`${slot.id}-${slot.min_own}-${slot.max}`}
+                      slot={slot}
+                      incoming={incoming}
+                      editable={isAdmin}
+                      onSaved={load}
+                    />
+                    {dropSlot(slot.id, state)}
+                    <ul className="mt-2 max-h-72 overflow-y-auto">
+                      {members.map(row)}
+                      {members.length === 0 && !incoming && moving?.slot !== slot.id && (
+                        <li className="px-2 py-2 text-sm text-ink-400">
+                          {slot.placed > 0 ? `${slot.placed} plassert` : 'Ingen ennå.'}
+                        </li>
+                      )}
+                    </ul>
+                  </DropZone>
                 )
               })}
             </div>
@@ -474,7 +568,17 @@ export default function Planlegging() {
 }
 
 // An oppgave's numbers. An admin can change what's needed and what fits.
-function SlotHeader({ slot, editable, onSaved }: { slot: BoardSlot; editable: boolean; onSaved: () => void }) {
+function SlotHeader({
+  slot,
+  incoming,
+  editable,
+  onSaved,
+}: {
+  slot: BoardSlot
+  incoming: number
+  editable: boolean
+  onSaved: () => void
+}) {
   const [open, setOpen] = useState(false)
   const [min, setMin] = useState(slot.min_own?.toString() ?? '')
   const [max, setMax] = useState(slot.max?.toString() ?? '')
@@ -504,6 +608,7 @@ function SlotHeader({ slot, editable, onSaved }: { slot: BoardSlot; editable: bo
         </h2>
         <span className="flex-shrink-0 font-semibold tabular-nums text-ink-900">
           {slot.placed}
+          {incoming > 0 && <span className="text-green-700"> → {slot.placed + incoming}</span>}
           {slot.max !== null ? ` / ${slot.max}` : ''}
         </span>
       </div>
