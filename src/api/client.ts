@@ -326,6 +326,9 @@ export const api = {
   updateDonorMessage: (id: number, data: Partial<DonorMessage>) =>
     request<DonorMessage>(`/api/donor-messages/${id}/`, { method: 'PATCH', body: data }),
   deleteDonorMessage: (id: number) => request<void>(`/api/donor-messages/${id}/`, { method: 'DELETE' }),
+  addPlanGood: (id: number, data: { item: number; item_name: string; quantity: string | null; unit: string; donor_name: string }) =>
+    request<DonorMessage>(`/api/donor-messages/${id}/add-plan/`, { method: 'POST', body: data }),
+  foodItems: () => request<{ id: number; name: string }[]>('/api/food-items/'),
   applyPlanSuggestion: (id: number, line: number) =>
     request<DonorMessage>(`/api/donor-messages/${id}/apply-plan/`, { method: 'POST', body: { line } }),
   undoPlanSuggestion: (id: number, line: number) =>
