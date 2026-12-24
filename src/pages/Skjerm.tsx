@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import type { DoorScreenFeed } from '../types'
 import { fetchWithin } from '../utils/fetchWithin'
+import { useWakeLock } from '../utils/useWakeLock'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string
 // A tablet must notice a dead connection quickly and try again.
@@ -79,19 +80,7 @@ export default function Skjerm() {
     }
   }, [])
 
-  // Keep the screen on while it is showing.
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null
-    const hold = () => {
-      if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {})
-    }
-    hold()
-    document.addEventListener('visibilitychange', hold)
-    return () => {
-      document.removeEventListener('visibilitychange', hold)
-      lock?.release().catch(() => {})
-    }
-  }, [])
+  useWakeLock()
 
   const goFullscreen = useCallback(() => {
     document.documentElement.requestFullscreen?.().catch(() => {})

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Event } from '../types'
+import IncidentAlerts from '../components/IncidentAlerts'
 import AISettings from '../components/AISettings'
 import VolunteerInfoCard from '../components/VolunteerInfoCard'
 import CheckinTimesCard from '../components/CheckinTimesCard'
@@ -346,6 +347,8 @@ export default function Arrangement() {
           {selectedEvent.station_checkin ? 'Slå av' : 'Slå på'}
         </Button>
       </Card>
+
+      <IncidentAlerts eventId={selectedEvent.id} />
 
       {hasAdminAccess(selectedEvent.viewer_role) && <AISettings eventId={selectedEvent.id} />}
 

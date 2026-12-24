@@ -1339,3 +1339,37 @@ export interface DrivePerson {
   /** The vakter they are placed on that day. */
   vakter: string[]
 }
+
+// Who gets a push when a hendelse is marked «haster».
+export interface IncidentAlerts {
+  to: string[]
+  groups: { value: string; label: string; people: number; with_app: number }[]
+}
+
+// What a wall screen is sent: counts only, no names (see the backend's wall.py).
+export interface WallFeed {
+  event: { title: string }
+  vakter: {
+    shift: { id: number; title: string; date: string; start_time: string; end_time: string }
+    standing: VaktStanding
+    expected: number
+    arrived: number
+    on_station: number
+    waiting: number
+    stations: {
+      id: number
+      name: string
+      color: string
+      priority: Priority
+      rank: number
+      min: number | null
+      planned: number
+      on_station: number
+      short: number
+      asking: boolean
+    }[]
+    help: { name: string; color: string; left: number }[]
+  }[]
+  incidents: { open: number; urgent: number }
+  screen_expires_at: string
+}

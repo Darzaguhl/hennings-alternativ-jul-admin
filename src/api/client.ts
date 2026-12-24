@@ -70,6 +70,7 @@ import type {
   LeaderGrid,
   Staffing,
   StaffingStandard,
+  IncidentAlerts,
   IncidentKind,
   LiveEntry,
   LiveResponse,
@@ -630,15 +631,18 @@ export const api = {
     }),
 
   checkinCode: (eventId: number) => request<DoorCodeReply>(`/api/events/${eventId}/checkin-code/`),
-  doorScreens: (eventId: number) => request<DoorScreen[]>(`/api/events/${eventId}/door-screens/`),
+  screens: (eventId: number, kind: 'door' | 'wall') => request<DoorScreen[]>(`/api/events/${eventId}/${kind}-screens/`),
   // The secret in the answer is shown once and not kept.
-  createDoorScreen: (eventId: number, label: string, hours: number) =>
-    request<{ id: number; label: string; token: string; expires_at: string }>(`/api/events/${eventId}/door-screens/`, {
+  createScreen: (eventId: number, kind: 'door' | 'wall', label: string, hours: number) =>
+    request<{ id: number; label: string; token: string; expires_at: string }>(`/api/events/${eventId}/${kind}-screens/`, {
       method: 'POST',
       body: { label, hours },
     }),
-  disconnectDoorScreen: (eventId: number, screenId: number) =>
-    request<void>(`/api/events/${eventId}/door-screens/${screenId}/`, { method: 'DELETE' }),
+  disconnectScreen: (eventId: number, kind: 'door' | 'wall', screenId: number) =>
+    request<void>(`/api/events/${eventId}/${kind}-screens/${screenId}/`, { method: 'DELETE' }),
+  incidentAlerts: (eventId: number) => request<IncidentAlerts>(`/api/events/${eventId}/incident-alerts/`),
+  setIncidentAlerts: (eventId: number, to: string[]) =>
+    request<IncidentAlerts>(`/api/events/${eventId}/incident-alerts/`, { method: 'PATCH', body: { to } }),
   // MatServ: the layout, the open orders and the screens, for staff.
   matserv: (eventId: number) => request<MatOverview>(`/api/events/${eventId}/matserv/`),
   saveMatLayout: (eventId: number, layout: MatLayout) =>
