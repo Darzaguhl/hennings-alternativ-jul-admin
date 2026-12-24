@@ -90,19 +90,20 @@ export default function VaktPicker({
         aria-pressed={open}
         title={`${s.title} · ${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`}
         onClick={() => onPick(s.id)}
-        // The same height open or closed, so choosing a vakt never moves the rows below it.
-        className={`flex h-[5.5rem] flex-col overflow-hidden rounded-lg border px-1.5 py-1.5 text-left ${sizing} ${
+        // The same height open or closed, so choosing a vakt never moves the rows below it. Tall enough for the open
+        // card's two lines of title and two of numbers.
+        className={`flex h-[6.5rem] flex-col overflow-hidden rounded-lg border px-1.5 py-1.5 text-left ${sizing} ${
           finished ? 'border-green-700 bg-green-700 text-cream-50' : 'border-cream-200 bg-white text-ink-900'
         } ${open ? 'px-2.5 ring-2 ring-gold-500 ring-offset-1' : ''}`}
       >
         {open ? (
           <>
-            <span className="line-clamp-2 text-sm font-semibold leading-snug">{s.title}</span>
-            <span className={`text-xs ${soft}`}>
+            <span className="line-clamp-2 shrink-0 text-sm font-semibold leading-snug">{s.title}</span>
+            <span className={`shrink-0 truncate text-xs ${soft}`}>
               {longDate(s.date)} · {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
             </span>
             {p && (
-              <span className="line-clamp-2 text-xs font-semibold">
+              <span className="line-clamp-2 shrink-0 text-xs font-semibold">
                 {p.people} påmeldt
                 {p.unplaced > 0 && ` · ${p.unplaced} uplassert`}
                 {p.short_critical > 0 ? ` · ${p.short_critical} mangler kritisk` : p.short > 0 && ` · mangler ${p.short}`}
