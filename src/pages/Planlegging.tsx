@@ -326,6 +326,12 @@ export default function Planlegging() {
     )
   }
 
+  // Gold while someone still waits for a place, green once they are on a card.
+  const tint = (person: BoardPerson) =>
+    person.slot === null
+      ? 'border-gold-500 bg-gold-300/45 hover:bg-gold-300/65'
+      : 'border-green-700/60 bg-green-700/20 hover:bg-green-700/25'
+
   const row = (person: BoardPerson) => (
     <li key={person.id}>
       <button
@@ -333,8 +339,8 @@ export default function Planlegging() {
         aria-pressed={selected.has(person.id)}
         onClick={() => toggle(person.id)}
         {...dragProps(person)}
-        className={`flex w-full cursor-grab flex-col gap-1 rounded-lg border px-2 py-1.5 text-left transition-opacity hover:bg-cream-50 active:cursor-grabbing ${
-          selected.has(person.id) ? 'border-gold-500 bg-cream-50' : 'border-transparent'
+        className={`flex w-full cursor-grab flex-col gap-1 rounded-md border px-3 py-1.5 text-left transition-opacity active:cursor-grabbing ${tint(person)} ${
+          selected.has(person.id) ? 'ring-2 ring-inset ring-green-900' : ''
         } ${dragging.includes(person.id) ? 'opacity-40' : ''} ${landed.has(person.id) ? 'animate-[landed_1.8s_ease-out]' : ''}`}
       >
         <span className="text-sm font-medium text-ink-900">{person.name}</span>
@@ -482,7 +488,7 @@ export default function Planlegging() {
                 </div>
                 {dropSlot(null, dropState(null))}
                 <ul
-                  className={`mt-2 max-h-80 overflow-y-auto ${
+                  className={`mt-2 max-h-80 space-y-1.5 overflow-y-auto ${
                     // Shorter while the bar for the marked covers the bottom of the screen.
                     marked.length ? 'lg:max-h-[max(8rem,calc(100vh-26rem))]' : 'lg:max-h-[max(8rem,calc(100vh-14rem))]'
                   }`}
@@ -509,7 +515,7 @@ export default function Planlegging() {
                       onSaved={load}
                     />
                     {dropSlot(slot.id, state)}
-                    <ul className="mt-2 max-h-72 overflow-y-auto">
+                    <ul className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
                       {members.map(row)}
                       {members.length === 0 && !incoming && moving?.slot !== slot.id && (
                         <li className="px-2 py-2 text-sm text-ink-400">
