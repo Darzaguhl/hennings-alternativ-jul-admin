@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import { useEvents } from '../context/EventContext'
 import type { Donor, DonorMessage, DonorMessageCategory, DonorMessageStatus } from '../types'
+import PlanSuggestions from '../components/matplan/PlanSuggestions'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 
@@ -360,6 +361,18 @@ function MessageCard({
               <Button variant="secondary" disabled={!!busy} onClick={() => run('sort', () => api.sortDonorMessage(m.id))} className="mt-2">
                 Sorter på nytt
               </Button>
+            )}
+          </div>
+          )}
+
+          {!sent && m.ai_status === 'done' && ((m.plan_suggestions?.length ?? 0) > 0 || (m.plan_unmatched?.length ?? 0) > 0) && (
+          <div className="rounded-lg border border-gold-300 bg-gold-300/10 p-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-600">Forslag til matplanen: sjekk selv</p>
+            <PlanSuggestions messageId={m.id} suggestions={m.plan_suggestions} onChanged={onChanged} />
+            {m.plan_unmatched.length > 0 && (
+              <p className="mt-2 text-xs text-ink-600">
+                Fant ingen linje i matplanen for: {m.plan_unmatched.join(', ')}. Har du byttet giver, trykk «Sorter på nytt».
+              </p>
             )}
           </div>
           )}

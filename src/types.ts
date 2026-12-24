@@ -1071,12 +1071,34 @@ export interface DonorMessage {
   draft_instruction: string
   draft_subject: string
   draft_body: string
+  plan_suggestions: PlanSuggestion[]
+  // Goods the mail names that no planned line was found for.
+  plan_unmatched: string[]
+}
+
+// What a mail would change on one food line, or did.
+export interface PlanSuggestion {
+  line: number
+  item_name: string
+  unit: string
+  year: number
+  changes: {
+    status?: PlanStatus
+    quantity_confirmed?: string
+    pickup_from?: string
+    delivery_date?: string
+    pickup_address?: string
+    needs_cold?: boolean
+    expiry_date?: string
+  }
+  warning: string
+  applied: { by: string; at: string } | null
 }
 
 // A donor's whole story, newest first: what they wrote, what we noted about calls and meetings, and each gift line.
 export type DonorNoteKind = 'note' | 'call' | 'meeting' | 'email'
 export type DonorHistoryEvent =
-  | { type: 'message'; id: number; date: string; at: string; title: string; summary: string; category: DonorMessageCategory | ''; status: DonorMessageStatus; from_name: string; direction: 'in' | 'out'; to_email: string; body: string }
+  | { type: 'message'; id: number; date: string; at: string; title: string; summary: string; category: DonorMessageCategory | ''; status: DonorMessageStatus; from_name: string; direction: 'in' | 'out'; to_email: string; body: string; plan_suggestions: PlanSuggestion[] }
   | { type: 'note'; id: number; date: string; at: string; kind: DonorNoteKind; text: string; by: string }
   | {
       type: 'line'; id: number; date: string; at: string; year: number; item_name: string; status: PlanStatus; kind: PlanKind
