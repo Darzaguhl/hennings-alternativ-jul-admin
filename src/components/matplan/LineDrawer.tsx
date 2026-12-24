@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useCallback, useRef, type ReactNode } from 'react'
 import type { Acquisition, Donor, ForecastRow, PlanKind, PlanLine, PlanOutcome, PlanStatus } from '../../types'
 import { Button, Drawer, ErrorText, Input, Label, Select } from '../ui'
 import { DateTimeField, NumberField, TextField } from './Fields'
+import DonorHistory from '../givere/DonorHistory'
 import {
   ACQ_LABEL,
   ACTION_ICON,
@@ -14,7 +15,6 @@ import {
   STATUS_LABEL,
   toLocalInput,
   trim,
-  type Mode,
 } from './shared'
 
 type FieldKey =
@@ -51,16 +51,28 @@ const ALL: FieldKey[] = [
   'date', 'delivery', 'pickupFrom', 'pickupTo', 'pickupAddress', 'pickupDriver', 'pickupVehicle', 'cold', 'expiry',
   'accounted', 'thanked', 'outcome', 'leftover', 'ranOut', 'comment', 'nextYear',
 ]
-// What you're most likely to touch in each season; the rest is one click away.
-const FIRST: Record<Mode, FieldKey[]> = {
-  plan: ['requested', 'status', 'nextAction', 'nextActionOn', 'donor', 'comment'],
-  mottak: ['confirmed', 'received', 'status', 'pickupFrom', 'pickupTo', 'pickupAddress', 'pickupDriver', 'cold', 'thanked', 'accounted'],
-  evaluering: ['outcome', 'leftover', 'ranOut', 'nextYear'],
+// Five things up front: who gives it, how much, how far it has come, the pickup and a comment. A step to follow
+// up joins them while we are asking, and how it went once the Christmas is over. The rest is under «Mer».
+const firstFields = (line: PlanLine, over: boolean): FieldKey[] => {
+  const amount: FieldKey =
+    line.status === 'delivered' ? 'received' : line.status === 'confirmed' || line.status === 'pickup_booked' ? 'confirmed' : 'requested'
+  const asking = line.status === 'asked' || line.status === 'discussing'
+  const coming: FieldKey[] = line.delivery_mode === 'delivery' ? ['date'] : ['pickupFrom', 'pickupAddress']
+  return [
+    'donor',
+    amount,
+    'status',
+    ...(asking ? (['nextAction', 'nextActionOn'] as FieldKey[]) : []),
+    ...coming,
+    ...(over ? (['outcome', 'leftover', 'nextYear'] as FieldKey[]) : []),
+    'comment',
+  ]
 }
 
 export default function LineDrawer({
   line,
-  mode,
+  planning,
+  over,
   suggestion,
   linesForItem,
   donors,
@@ -73,7 +85,9 @@ export default function LineDrawer({
   onClose,
 }: {
   line: PlanLine
-  mode: Mode
+  planning: boolean
+  /** That Christmas is over. */
+  over: boolean
   suggestion: ForecastRow | undefined
   linesForItem: number
   donors: Donor[]
@@ -88,6 +102,15 @@ export default function LineDrawer({
   onClose: () => void
 }) {
   const save = (patch: Record<string, unknown>) => onPatch(line.id, patch)
+  // A half-written note about the giver would be lost by stepping to the next line.
+  const noteDirty = useRef(false)
+  const onNoteDirty = useCallback((dirty: boolean) => {
+    noteDirty.current = dirty
+  }, [])
+  const stepTo = (delta: 1 | -1) => {
+    if (noteDirty.current && !confirm('Du har noe som ikke er lagret. Gå videre likevel?')) return
+    onStep(delta)
+  }
   const unit = line.unit ? ` (${line.unit})` : ''
 
   const field: Record<FieldKey, ReactNode> = {
@@ -168,7 +191,7 @@ export default function LineDrawer({
     ),
     value: <NumberField label="Verdi (kr, anslag)" value={line.estimated_value} onSave={(v) => save({ estimated_value: v })} />,
     pickupFrom: (
-      <DateTimeField label="Henting fra" value={toLocalInput(line.pickup_from)} onSave={(v) => save({ pickup_from: fromLocalInput(v) })} />
+      <DateTimeField label="Henting" value={toLocalInput(line.pickup_from)} onSave={(v) => save({ pickup_from: fromLocalInput(v) })} />
     ),
     pickupTo: (
       <DateTimeField label="Henting til" value={toLocalInput(line.pickup_to)} onSave={(v) => save({ pickup_to: fromLocalInput(v) })} />
@@ -258,6 +281,19 @@ export default function LineDrawer({
       ) : null,
     )
 
+  const first = firstFields(line, over)
+  // The other amounts on the line, so the one shown is not read on its own.
+  const otherAmounts = (
+    [
+      ['requested', 'Ønsket', line.quantity_requested],
+      ['confirmed', 'Bekreftet', line.quantity_confirmed],
+      ['received', 'Mottatt', line.quantity_received],
+    ] as const
+  )
+    .filter(([key, , value]) => value !== null && !first.includes(key))
+    .map(([, label, value]) => `${label} ${trim(value)}`)
+    .join(' · ')
+
   return (
     <Drawer title={line.item_name} onClose={onClose}>
       <div className="mb-4 flex items-center justify-between gap-3 text-sm text-ink-600">
@@ -266,13 +302,13 @@ export default function LineDrawer({
           {line.via_donor_name && ` via ${line.via_donor_name}`} · {line.year}
         </span>
         <span className="flex flex-shrink-0 items-center gap-1">
-          <Button variant="secondary" disabled={position.index <= 0} onClick={() => onStep(-1)} aria-label="Forrige linje">
+          <Button variant="secondary" disabled={position.index <= 0} onClick={() => stepTo(-1)} aria-label="Forrige linje">
             ‹
           </Button>
           <span className="px-1 text-xs">
             {position.index + 1} / {position.total}
           </span>
-          <Button variant="secondary" disabled={position.index >= position.total - 1} onClick={() => onStep(1)} aria-label="Neste linje">
+          <Button variant="secondary" disabled={position.index >= position.total - 1} onClick={() => stepTo(1)} aria-label="Neste linje">
             ›
           </Button>
         </span>
@@ -284,7 +320,9 @@ export default function LineDrawer({
       )}
       {line.quantity_note && <p className="mb-3 text-xs text-ink-600">Fra arket: {line.quantity_note}</p>}
 
-      {mode === 'plan' && suggestion && (
+      {otherAmounts && <p className="mb-3 text-xs text-ink-600">{otherAmounts}</p>}
+
+      {planning && suggestion && (
         <div className="mb-4 rounded-lg bg-gold-500/10 p-3 text-sm text-ink-900">
           <p className="font-medium">
             Forslag: {ACTION_ICON[suggestion.action]}{' '}
@@ -317,11 +355,17 @@ export default function LineDrawer({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">{render(FIRST[mode])}</div>
+      <div className="grid grid-cols-2 gap-3">{render(first)}</div>
+
+      {line.donor !== null && (
+        <div className="mt-5 border-t border-cream-200 pt-3">
+          <DonorHistory key={line.donor} donorId={line.donor} compact onDirtyChange={onNoteDirty} />
+        </div>
+      )}
 
       <details className="mt-5 border-t border-cream-200 pt-3">
-        <summary className="cursor-pointer text-sm font-medium text-ink-900">Alle felt</summary>
-        <div className="mt-3 grid grid-cols-2 gap-3">{render(ALL.filter((k) => !FIRST[mode].includes(k)))}</div>
+        <summary className="cursor-pointer text-sm font-medium text-ink-900">Mer</summary>
+        <div className="mt-3 grid grid-cols-2 gap-3">{render(ALL.filter((k) => !first.includes(k)))}</div>
         <div className="mt-5">
           <Button variant="danger" onClick={() => onDelete(line)}>
             Slett linjen

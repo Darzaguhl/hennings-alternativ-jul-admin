@@ -33,9 +33,15 @@ export function Button({
   return <button className={`${base} ${styles[variant]} ${className}`} {...props} />
 }
 
+// Safari shows today's date in grey in an empty date field, which reads as filled in. Marked, so index.css can
+// leave the field blank until it is used.
+const DATE_TYPES = ['date', 'datetime-local', 'time', 'month']
+
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+  const emptyDate = DATE_TYPES.includes(props.type ?? '') && !props.value && !props.defaultValue
   return (
     <input
+      data-empty={emptyDate || undefined}
       {...props}
       className={`w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none ${props.className ?? ''}`}
     />

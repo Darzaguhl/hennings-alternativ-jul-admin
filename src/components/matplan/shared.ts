@@ -1,14 +1,13 @@
 import { ApiError } from '../../api/client'
 import type { Acquisition, ForecastRow, PipelineView, PlanKind, PlanLine, PlanOutcome, PlanStatus } from '../../types'
 
-// The work changes with the season, so the plan shows one slice at a time.
-export type Mode = 'plan' | 'mottak' | 'evaluering'
-
-export const defaultMode = (year: number, today = new Date()): Mode => {
-  if (year < today.getFullYear()) return 'evaluering'
-  // From just before Christmas Eve the job is receiving deliveries.
-  return year === today.getFullYear() && today.getMonth() === 11 && today.getDate() >= 18 ? 'mottak' : 'plan'
-}
+// Where a year's work stands. From about 18 December that Christmas is no longer something to plan; from the 27th
+// it is over and what is left is to say how it went.
+const lateDecember = (from: number, today: Date) => today.getMonth() === 11 && today.getDate() >= from
+export const isOver = (year: number, today = new Date()) =>
+  year < today.getFullYear() || (year === today.getFullYear() && lateDecember(27, today))
+// The next Christmas still to be planned.
+export const upcomingYear = (today = new Date()) => today.getFullYear() + (lateDecember(18, today) ? 1 : 0)
 
 // In the order a gift goes: the status picker lists them like this.
 export const STATUS_LABEL: Record<PlanStatus, string> = {

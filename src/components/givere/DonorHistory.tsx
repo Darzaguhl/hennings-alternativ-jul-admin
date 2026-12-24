@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, ApiError } from '../../api/client'
 import type { DonorHistory as History, DonorHistoryEvent, DonorNoteKind } from '../../types'
 import { Badge, Button, ErrorText, Input, Label, Select } from '../ui'
+import { useUnsavedChanges } from '../unsaved'
 import { STATUS_LABEL, STATUS_TONE, kr, trim } from '../matplan/shared'
 
 const KIND_LABEL: Record<DonorNoteKind, string> = { note: 'Notat', call: 'Samtale', meeting: 'Møte', email: 'E-post' }
@@ -12,7 +14,18 @@ const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('nb-
 const today = () => new Date().toLocaleDateString('sv-SE')
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
 
-function Event({ e, onDeleteNote }: { e: DonorHistoryEvent; onDeleteNote: (id: number) => void }) {
+// The message itself, folded away, where the reader cannot go to Henvendelser without losing their place.
+function Body({ text }: { text: string }) {
+  if (!text) return null
+  return (
+    <details className="mt-0.5">
+      <summary className="cursor-pointer text-xs font-medium text-green-800">Les meldingen</summary>
+      <p className="mt-1 whitespace-pre-wrap text-ink-600">{text}</p>
+    </details>
+  )
+}
+
+function Event({ e, compact, onDeleteNote }: { e: DonorHistoryEvent; compact: boolean; onDeleteNote: (id: number) => void }) {
   if (e.type === 'message' && e.direction === 'out') {
     return (
       <>
@@ -21,6 +34,7 @@ function Event({ e, onDeleteNote }: { e: DonorHistoryEvent; onDeleteNote: (id: n
           <span className="font-medium">{e.title}</span>
         </div>
         {e.to_email && <p className="text-xs text-ink-400">Til {e.to_email}</p>}
+        {compact && <Body text={e.body} />}
       </>
     )
   }
@@ -34,7 +48,7 @@ function Event({ e, onDeleteNote }: { e: DonorHistoryEvent; onDeleteNote: (id: n
           <span className="font-medium">{e.title}</span>
         </div>
         {e.summary && e.summary !== e.title && <p className="mt-0.5 text-ink-600">{e.summary}</p>}
-        <p className="text-xs text-ink-400">Åpnes under Henvendelser</p>
+        {compact ? <Body text={e.body} /> : <p className="text-xs text-ink-400">Åpnes under Henvendelser</p>}
       </>
     )
   }
@@ -75,12 +89,30 @@ function Event({ e, onDeleteNote }: { e: DonorHistoryEvent; onDeleteNote: (id: n
 
 // A donor's whole story in one place: what they wrote, the calls and meetings we noted down, and every gift,
 // newest first, with a total per year. Notes are for what never came in as a message.
-export default function DonorHistory({ donorId, onNoteAdded }: { donorId: number; onNoteAdded: () => void }) {
+// `compact` is the short form beside a food line: only the mail and the notes, and the note form on request.
+export default function DonorHistory({
+  donorId,
+  onNoteAdded,
+  compact = false,
+  onDirtyChange,
+}: {
+  donorId: number
+  onNoteAdded?: () => void
+  compact?: boolean
+  onDirtyChange?: (dirty: boolean) => void
+}) {
   const [history, setHistory] = useState<History | null>(null)
   const [error, setError] = useState('')
   const [note, setNote] = useState({ kind: 'call' as DonorNoteKind, text: '', occurred_on: today() })
   const [busy, setBusy] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const [writing, setWriting] = useState(!compact)
+  const dirty = note.text.trim() !== ''
+  useUnsavedChanges(dirty)
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+    return () => onDirtyChange?.(false)
+  }, [dirty, onDirtyChange])
 
   const load = useCallback(
     () =>
@@ -104,7 +136,8 @@ export default function DonorHistory({ donorId, onNoteAdded }: { donorId: number
       await api.createDonorNote({ donor: donorId, ...note, text: note.text.trim() })
       setNote({ ...note, text: '' })
       await load()
-      onNoteAdded()
+      onNoteAdded?.()
+      if (compact) setWriting(false)
     } catch (err) {
       setError(message(err, 'Kunne ikke legge til notatet.'))
     } finally {
@@ -122,14 +155,32 @@ export default function DonorHistory({ donorId, onNoteAdded }: { donorId: number
     }
   }
 
-  const events = history?.events ?? []
-  const shown = showAll ? events : events.slice(0, 12)
+  const events = (history?.events ?? []).filter((e) => !compact || e.type !== 'line')
+  const shown = showAll ? events : events.slice(0, compact ? 4 : 12)
 
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Historikk</h3>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-ink-600">{compact ? 'Historikk med giveren' : 'Historikk'}</h3>
+        {compact && (
+          <Link
+            to={`/givere?giver=${donorId}`}
+            className="text-xs font-medium text-green-800 underline"
+            onClick={(e) => {
+              if (dirty && !confirm('Du har noe som ikke er lagret. Gå videre likevel?')) e.preventDefault()
+            }}
+          >
+            Alt om giveren
+          </Link>
+        )}
+      </div>
 
-      <div className="mb-4 rounded-lg bg-cream-50 p-3">
+      {!writing && (
+        <Button variant="secondary" className="mb-3 !px-3 !py-1 !text-xs" onClick={() => setWriting(true)}>
+          Noter en samtale
+        </Button>
+      )}
+      {writing && <div className="mb-4 rounded-lg bg-cream-50 p-3">
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label>Type</Label>
@@ -158,10 +209,10 @@ export default function DonorHistory({ donorId, onNoteAdded }: { donorId: number
         <Button className="mt-2" onClick={add} disabled={busy || !note.text.trim() || !note.occurred_on}>
           {busy ? 'Legger til …' : 'Legg til notat'}
         </Button>
-      </div>
+      </div>}
       <ErrorText>{error}</ErrorText>
 
-      {history && history.years.length > 0 && (
+      {!compact && history && history.years.length > 0 && (
         <div className="mb-3 flex flex-col gap-1 text-sm">
           {history.years.map((y) => (
             <p key={y.year} className="text-ink-900">
@@ -175,12 +226,14 @@ export default function DonorHistory({ donorId, onNoteAdded }: { donorId: number
       )}
 
       {!history && !error && <p className="text-sm text-ink-600">Laster …</p>}
-      {history && events.length === 0 && <p className="text-sm text-ink-600">Ingenting registrert ennå.</p>}
+      {history && events.length === 0 && (
+        <p className="text-sm text-ink-600">{compact ? 'Ingen e-poster eller notater ennå.' : 'Ingenting registrert ennå.'}</p>
+      )}
       <ol className="flex flex-col gap-3 border-l-2 border-cream-200 pl-4 text-sm text-ink-900">
         {shown.map((e) => (
           <li key={`${e.type}-${e.id}`}>
             <p className="text-xs text-ink-400">{day(e.date)}</p>
-            <Event e={e} onDeleteNote={removeNote} />
+            <Event e={e} compact={compact} onDeleteNote={removeNote} />
           </li>
         ))}
       </ol>
