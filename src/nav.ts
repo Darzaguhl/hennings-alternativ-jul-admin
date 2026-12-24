@@ -63,7 +63,6 @@ const SECTIONS: SectionDef[] = [
     label: 'Innsjekk',
     tabs: [
       { path: '/innsjekk', label: 'Innsjekk', show: checkin },
-      { path: '/oppmote', label: 'Oppmøte', show: run },
     ],
   },
   {

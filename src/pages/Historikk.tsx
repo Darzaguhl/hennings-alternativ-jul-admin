@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { OppgaveHistoryEntry } from '../types'
-import { Badge, Card, ErrorText, PageHeader } from '../components/ui'
+import Attendance from '../components/history/Attendance'
+import { Badge, Card, ErrorText, PageHeader, Segmented } from '../components/ui'
 
 const formatPercent = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)} %`)
 
+// What has happened: this year's attendance day by day, and the oppgaver across all years.
 export default function Historikk() {
+  const [view, setView] = useState<'attendance' | 'years'>('attendance')
   const [entries, setEntries] = useState<OppgaveHistoryEntry[] | null>(null)
   const [error, setError] = useState('')
 
@@ -20,8 +23,26 @@ export default function Historikk() {
 
   return (
     <div>
-      <PageHeader title="Historikk" subtitle="Påmeldte mot faktisk fylt, på tvers av alle år" />
+      <PageHeader
+        title="Historikk"
+        subtitle={view === 'attendance' ? 'Hvem møtte og hvem uteble, dag for dag' : 'Påmeldte mot faktisk fylt, på tvers av alle år'}
+      />
+      <div className="mb-4">
+        <Segmented
+          label="Vis"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'attendance', label: 'Oppmøte' },
+            { value: 'years', label: 'Oppgaver over år' },
+          ]}
+        />
+      </div>
 
+      {view === 'attendance' ? (
+        <Attendance />
+      ) : (
+      <>
       <ErrorText>{error}</ErrorText>
 
       <Card className="mb-6">
@@ -79,6 +100,8 @@ export default function Historikk() {
             </table>
           </div>
         </Card>
+      )}
+      </>
       )}
     </div>
   )
