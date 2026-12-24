@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api } from '../api/client'
-import type { CrmSummary, Donor, ForecastRow, GuestCount, PipelineView, PlanLine } from '../types'
-import { Badge, Button, Card, Drawer, ErrorText, Input, Menu, PageHeader, Segmented, Select, SearchInput } from '../components/ui'
+import type { CrmSummary, Donor, ForecastRow, GuestCount, PipelineView, PlanLine, PlanOutcome } from '../types'
+import { Badge, Button, Card, Drawer, ErrorText, Input, Menu, PageHeader, Select, SearchInput } from '../components/ui'
 import AddLineForm from '../components/matplan/AddLineForm'
 import GuestsPanel from '../components/matplan/GuestsPanel'
 import ImportPanel from '../components/matplan/ImportPanel'
@@ -11,9 +11,9 @@ import { isGiver } from '../utils/donors'
 import {
   ACTION_ICON,
   canApply,
-  defaultMode,
-  differsFromSuggestion,
   isClosed,
+  isOver,
+  isReceiving,
   kr,
   message,
   OUTCOME_LABEL,
@@ -23,49 +23,27 @@ import {
   STATUS_LABEL,
   STATUS_TONE,
   trim,
+  upcomingYear,
   when,
-  type Mode,
 } from '../components/matplan/shared'
 import { hasAdminAccess } from '../utils/roles'
 
-type Filter = 'all' | 'unconfirmed' | 'differs' | 'missing' | 'noOutcome' | 'guessed'
 type Panel = 'import' | 'guests' | 'add' | null
-
-const FILTERS: Record<Mode, { value: Filter; label: string }[]> = {
-  plan: [
-    { value: 'all', label: 'Alle linjer' },
-    { value: 'unconfirmed', label: 'Ikke bekreftet' },
-    { value: 'differs', label: 'Avviker fra forslaget' },
-  ],
-  mottak: [
-    { value: 'all', label: 'Alle linjer' },
-    { value: 'missing', label: 'Ikke mottatt' },
-  ],
-  evaluering: [
-    { value: 'all', label: 'Alle linjer' },
-    { value: 'noOutcome', label: 'Uten utfall' },
-    { value: 'guessed', label: 'Gjettet, ikke bekreftet' },
-  ],
-}
-
-const COLUMNS: Record<Mode, string[]> = {
-  plan: ['Matvare', 'Giver', 'Ønsket', 'Forslag', 'Status', 'Neste steg'],
-  mottak: ['Matvare', 'Giver', 'Bekreftet', 'Mottatt', 'Henting', 'Status'],
-  evaluering: ['Matvare', 'Giver', 'Mengde', 'Utfall', 'Til neste år'],
-}
 
 const categoryOf = (l: PlanLine) => l.category || 'Uten kategori'
 
-// The yearly food plan: who gives what, what arrived, how it went, and a
-// suggested amount for next time. One season-shaped view at a time, read-only
-// rows, and a side panel to edit one line. Admin-only.
+// The yearly food plan: who gives what, how much, and how far it has come. One list, with the next step as a
+// button on the row; the suggested amounts and guest numbers come out only when planning. Admin-only.
 export default function Matplan() {
   const { selectedEvent } = useEvents()
   const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
 
   const [summary, setSummary] = useState<CrmSummary | null>(null)
   const [year, setYear] = useState<number | null>(null)
-  const [mode, setMode] = useState<Mode>('plan')
+  // Planning shows the suggested amounts and what goes with them. `cameFrom` is the year to return to.
+  const [planning, setPlanning] = useState(false)
+  const [cameFrom, setCameFrom] = useState<number | null>(null)
+  const [onlyMissing, setOnlyMissing] = useState(false)
   const [lines, setLines] = useState<PlanLine[]>([])
   const [forecast, setForecast] = useState<ForecastRow[]>([])
   const [guests, setGuests] = useState<GuestCount[]>([])
@@ -75,7 +53,6 @@ export default function Matplan() {
   const [info, setInfo] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
   // One of the working lists (hentes i dag, mangler neste steg ...): the server works out which lines are on it.
   const [list, setList] = useState<PipelineView | null>(null)
   const [listIds, setListIds] = useState<Set<number> | null>(null)
@@ -94,8 +71,8 @@ export default function Matplan() {
 
   const chooseYear = (y: number) => {
     setYear(y)
-    setMode(defaultMode(y))
-    setFilter('all')
+    setPlanning(false)
+    setOnlyMissing(false)
     setList(null)
     setEditing(null)
     setInfo('')
@@ -108,7 +85,6 @@ export default function Matplan() {
       .then((s) => {
         const first = s.years.length ? s.year : new Date().getFullYear()
         setYear(first)
-        setMode(defaultMode(first))
       })
       .catch((err) => setError(message(err, 'Kunne ikke laste matplanen.')))
   }, [isAdmin, year])
@@ -166,17 +142,22 @@ export default function Matplan() {
     () => [...lines].sort((a, b) => categoryOf(a).localeCompare(categoryOf(b), 'no') || a.item_name.localeCompare(b.item_name, 'no')),
     [lines],
   )
+  const thisYear = new Date().getFullYear()
+  const over = year !== null && isOver(year)
+  const receiving = year !== null && isReceiving(year)
+  const unconfirmed = (l: PlanLine) => l.status === 'planned' || l.status === 'asked' || l.status === 'discussing'
+  // What is still missing depends on where the year stands: an answer, the goods, or how it went.
+  const isMissing = (l: PlanLine) => {
+    if (isClosed(l.status)) return false
+    if (planning) return unconfirmed(l)
+    return over ? !l.outcome : l.status !== 'delivered'
+  }
   const applicable = (l: PlanLine) => canApply(l, suggestionByItem.get(l.item), linesPerItem.get(l.item) ?? 0)
   const matches = (l: PlanLine) => {
     const q = search.trim().toLowerCase()
     if (q && !`${l.item_name} ${l.donor_name ?? ''}`.toLowerCase().includes(q)) return false
     if (list && (!listIds || !listIds.has(l.id))) return false
-    if (filter === 'unconfirmed') return l.status === 'planned' || l.status === 'asked' || l.status === 'discussing'
-    if (filter === 'differs') return differsFromSuggestion(l, suggestionByItem.get(l.item), linesPerItem.get(l.item) ?? 0)
-    if (filter === 'missing') return l.status !== 'delivered' && !isClosed(l.status)
-    if (filter === 'noOutcome') return !l.outcome && !isClosed(l.status)
-    if (filter === 'guessed') return l.outcome_source === 'imported'
-    return true
+    return !onlyMissing || isMissing(l)
   }
   const visible = sorted.filter(matches)
   const categories = [...new Set(visible.map(categoryOf))]
@@ -263,6 +244,18 @@ export default function Matplan() {
     }
   }
 
+  const target = Math.max(year ?? 0, upcomingYear())
+  const startPlanning = () => {
+    setCameFrom(year)
+    if (target !== year) chooseYear(target)
+    setPlanning(true)
+  }
+  const stopPlanning = () => {
+    if (cameFrom !== null && cameFrom !== year) chooseYear(cameFrom)
+    setPlanning(false)
+    setCameFrom(null)
+  }
+
   const step = (delta: 1 | -1) => {
     if (!editing) return
     const next = editing.order[editing.order.indexOf(editing.id) + delta]
@@ -274,12 +267,70 @@ export default function Matplan() {
   const confirmedCount = (summary?.by_status.confirmed ?? 0) + (summary?.by_status.pickup_booked ?? 0) + (summary?.by_status.delivered ?? 0)
   const loading = loadedYear !== year
 
+  const columns = ['Matvare', 'Giver', 'Mengde', ...(planning ? ['Forslag'] : []), 'Status', ...(over ? ['Hvordan gikk det?'] : []), '']
+
+  // One button for what happens next. While deliveries are coming in that is «Mottatt», whatever was said before.
+  const nextStep = (l: PlanLine) => {
+    if (isClosed(l.status)) return null
+    const today = () => new Date().toLocaleDateString('sv-SE')
+    const action = (label: string, patch: Record<string, unknown>) => (
+      <Button
+        variant="secondary"
+        className="!px-3 !py-1 !text-xs"
+        aria-label={`${label}: ${l.item_name}`}
+        onClick={(e) => {
+          e.stopPropagation()
+          patchLine(l.id, patch)
+        }}
+      >
+        {label}
+      </Button>
+    )
+    if (l.status === 'delivered') {
+      if (list === 'to_thank' && !l.thanked_on) return action('Takket', { thanked_on: today() })
+      if (list === 'to_account' && !l.accounted_on) return action('Bokført', { accounted_on: today() })
+      return null
+    }
+    if (l.year < thisYear) return null
+    return receiving || !unconfirmed(l) ? action('Mottatt', { status: 'delivered' }) : action('Bekreft', { status: 'confirmed' })
+  }
+
+  // The best figure there is, saying which one it is.
+  const amount = (l: PlanLine) => {
+    const [value, kind] =
+      l.quantity_received !== null
+        ? [l.quantity_received, 'mottatt']
+        : l.quantity_confirmed !== null
+          ? [l.quantity_confirmed, 'bekreftet']
+          : [l.quantity_requested, 'ønsket']
+    if (value === null) return <span className="text-ink-400">—</span>
+    return (
+      <>
+        {trim(value)} <span className="text-xs text-ink-400">{kind}</span>
+      </>
+    )
+  }
+
+  // Under the status, only what there is to say: the next thing to do, or when it is picked up.
+  const note = (l: PlanLine) => {
+    if (l.status === 'delivered' || isClosed(l.status)) return ''
+    return [
+      l.next_action,
+      l.next_action_on && shortDate(l.next_action_on),
+      l.pickup_from && `henting ${when(l.pickup_from)}`,
+      l.pickup_driver,
+      l.needs_cold && 'kjøling',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+
   const cells = (l: PlanLine) => {
-    if (mode === 'plan') {
-      const s = firstOfItem.has(l.id) ? suggestionByItem.get(l.item) : undefined
-      return (
-        <>
-          <td className="px-3 py-2 text-right tabular-nums">{trim(l.quantity_requested)}</td>
+    const s = planning && firstOfItem.has(l.id) ? suggestionByItem.get(l.item) : undefined
+    return (
+      <>
+        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{amount(l)}</td>
+        {planning && (
           <td className="px-3 py-2">
             {s ? (
               <span className="flex items-center gap-2" title={s.reasons.join(' · ')}>
@@ -304,119 +355,51 @@ export default function Matplan() {
               <span className="text-ink-400">—</span>
             )}
           </td>
+        )}
+        <td className="max-w-[18rem] px-3 py-2">
+          <Badge tone={STATUS_TONE[l.status]}>{l.status === 'declined' ? 'Takket nei' : STATUS_LABEL[l.status]}</Badge>
+          {note(l) && (
+            <p className="mt-0.5 truncate text-xs text-ink-600" title={note(l)}>
+              {note(l)}
+            </p>
+          )}
+        </td>
+        {over && (
           <td className="px-3 py-2">
-            <Badge tone={STATUS_TONE[l.status]}>{STATUS_LABEL[l.status]}</Badge>
-          </td>
-          <td className="max-w-[16rem] truncate px-3 py-2 text-ink-600" title={l.next_action}>
-            {l.next_action || l.next_action_on ? (
-              <>
-                {l.next_action}
-                {l.next_action_on && <span className="ml-1 text-xs text-ink-400">{shortDate(l.next_action_on)}</span>}
-              </>
-            ) : (
+            {isClosed(l.status) ? (
               <span className="text-ink-400">—</span>
-            )}
-          </td>
-        </>
-      )
-    }
-    if (mode === 'mottak') {
-      return (
-        <>
-          <td className="px-3 py-2 text-right tabular-nums">
-            {l.quantity_confirmed !== null || l.quantity_requested === null ? (
-              trim(l.quantity_confirmed)
             ) : (
-              // Not confirmed: show what we asked for, clearly marked as that.
-              <span className="text-ink-400">ønsket {trim(l.quantity_requested)}</span>
-            )}
-          </td>
-          <td className="px-3 py-2 text-right tabular-nums">{trim(l.quantity_received)}</td>
-          <td className="px-3 py-2 text-xs text-ink-600">
-            {l.pickup_from ? (
-              <>
-                {when(l.pickup_from)}
-                {l.pickup_driver && ` · ${l.pickup_driver}`}
-                {l.needs_cold && ' · kjøling'}
-              </>
-            ) : (
-              <span className="text-ink-400">—</span>
-            )}
-          </td>
-          <td className="px-3 py-2">
-            {l.status === 'delivered' || isClosed(l.status) ? (
-              <span className="flex flex-wrap items-center gap-1.5">
-                <Badge tone={STATUS_TONE[l.status]}>{l.status === 'declined' ? 'Takket nei' : STATUS_LABEL[l.status]}</Badge>
-                {l.status === 'delivered' && (
-                  <>
-                    {l.thanked_on ? (
-                      <span className="text-xs text-ink-400">takket</span>
-                    ) : (
-                      <button
-                        className="text-xs font-medium text-green-800 underline"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          patchLine(l.id, { thanked_on: new Date().toLocaleDateString('sv-SE') })
-                        }}
-                      >
-                        Takket ✓
-                      </button>
-                    )}
-                    {l.accounted_on ? (
-                      <span className="text-xs text-ink-400">bokført</span>
-                    ) : (
-                      <button
-                        className="text-xs font-medium text-green-800 underline"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          patchLine(l.id, { accounted_on: new Date().toLocaleDateString('sv-SE') })
-                        }}
-                      >
-                        Bokført ✓
-                      </button>
-                    )}
-                  </>
+              <span className="flex items-center gap-2">
+                <select
+                  aria-label={`Hvordan gikk det: ${l.item_name}`}
+                  className="rounded-lg border border-cream-200 bg-white px-2 py-1 text-sm text-ink-900"
+                  value={l.outcome}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => patchLine(l.id, { outcome: e.target.value })}
+                >
+                  {(Object.keys(OUTCOME_LABEL) as PlanOutcome[]).map((o) => (
+                    <option key={o} value={o}>
+                      {OUTCOME_LABEL[o]}
+                    </option>
+                  ))}
+                </select>
+                {l.outcome_source === 'imported' && (
+                  <button
+                    className="text-xs font-medium text-gold-600 underline"
+                    title="Gjettet fra gamle kommentarer"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      patchLine(l.id, { outcome: l.outcome })
+                    }}
+                  >
+                    Stemmer
+                  </button>
                 )}
               </span>
-            ) : (
-              <Button
-                variant="secondary"
-                className="!px-3 !py-1 !text-xs"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  patchLine(l.id, { status: 'delivered' })
-                }}
-              >
-                Mottatt ✓
-              </Button>
             )}
           </td>
-        </>
-      )
-    }
-    return (
-      <>
-        <td className="px-3 py-2 text-right tabular-nums">{trim(l.quantity_confirmed ?? l.quantity_requested)}</td>
-        <td className="px-3 py-2">
-          <span className="flex items-center gap-2">
-            <span className={l.outcome ? '' : 'text-ink-400'}>{l.outcome ? OUTCOME_LABEL[l.outcome] : '—'}</span>
-            {l.outcome_source === 'imported' && (
-              <button
-                className="text-xs font-medium text-gold-600 underline"
-                title="Gjettet fra gamle kommentarer"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  patchLine(l.id, { outcome: l.outcome })
-                }}
-              >
-                Bekreft gjetningen
-              </button>
-            )}
-          </span>
-        </td>
-        <td className="max-w-[16rem] truncate px-3 py-2 text-ink-600" title={l.next_year_note}>
-          {l.next_year_note}
-        </td>
+        )}
+        <td className="px-3 py-2 text-right">{nextStep(l)}</td>
       </>
     )
   }
@@ -439,7 +422,14 @@ export default function Matplan() {
         action={
           <div className="flex items-center gap-2">
             <div className="w-28">
-              <Select aria-label="År" value={year ?? ''} onChange={(e) => chooseYear(Number(e.target.value))}>
+              <Select
+                aria-label="År"
+                value={year ?? ''}
+                onChange={(e) => {
+                  setCameFrom(null)
+                  chooseYear(Number(e.target.value))
+                }}
+              >
                 {years.map((y) => (
                   <option key={y} value={y}>
                     {y}
@@ -447,12 +437,15 @@ export default function Matplan() {
                 ))}
               </Select>
             </div>
+            {!planning && year !== null && (
+              <Button variant="secondary" onClick={startPlanning}>
+                Planlegg {target}
+              </Button>
+            )}
             <Menu
               label="Mer"
               items={[
-                { label: `Planlegg ${year ?? ''} fra tidligere år`, onSelect: planYear },
                 { label: 'Legg til linje', onSelect: () => setPanel('add') },
-                { label: 'Gjester per dag', onSelect: () => setPanel('guests') },
                 { label: 'Importer fra Excel', onSelect: () => setPanel('import') },
               ]}
             />
@@ -460,35 +453,45 @@ export default function Matplan() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Segmented
-          label="Visning"
-          value={mode}
-          onChange={(m) => {
-            setMode(m)
-            setFilter('all')
-          }}
-          options={[
-            { value: 'plan', label: 'Planlegging' },
-            { value: 'mottak', label: 'Mottak' },
-            { value: 'evaluering', label: 'Evaluering' },
-          ]}
-        />
-        {summary && !loading && (
-          <p className="text-sm text-ink-600">
-            {summary.lines} linjer · {confirmedCount} bekreftet · {summary.by_status.delivered ?? 0} mottatt · anslått{' '}
-            {kr(summary.estimated_cost)}
-            {summary.unpriced_purchase_lines > 0 && ` (${summary.unpriced_purchase_lines} kjøp uten pris)`}
-            {summary.guests ? ` · ${summary.guests} gjester` : ''}
-          </p>
-        )}
-      </div>
-
       {summary && !loading && (
+        <p className="mb-3 text-sm text-ink-600">
+          {summary.lines} linjer · {confirmedCount} bekreftet · {summary.by_status.delivered ?? 0} mottatt
+          {planning && ` · anslått ${kr(summary.estimated_cost)}`}
+          {planning && summary.unpriced_purchase_lines > 0 && ` (${summary.unpriced_purchase_lines} kjøp uten pris)`}
+          {planning && summary.guests ? ` · ${summary.guests} gjester` : ''}
+        </p>
+      )}
+
+      {planning && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-gold-500/10 px-4 py-3">
+          <p className="mr-auto text-sm font-semibold text-ink-900">Planlegger julen {year}</p>
+          <div className="w-44">
+            <Input
+              aria-label="Forventede gjester"
+              inputMode="numeric"
+              placeholder="Forventede gjester"
+              value={expectedInput}
+              onChange={(e) => setExpectedInput(e.target.value)}
+              onBlur={() => setExpectedGuests(Number(expectedInput) > 0 ? Number(expectedInput) : undefined)}
+            />
+          </div>
+          {!loading && toApply.length > 0 && (
+            <Button variant="secondary" disabled={!!bulk || forecastStale} onClick={applyAll}>
+              Bruk alle forslag ({toApply.length})
+            </Button>
+          )}
+          <Button variant="secondary" onClick={() => setPanel('guests')}>
+            Gjester per dag
+          </Button>
+          <Button onClick={stopPlanning}>Ferdig</Button>
+        </div>
+      )}
+
+      {summary && !loading && (Object.keys(PIPELINE_LABEL) as PipelineView[]).some((v) => (summary.pipeline?.[v] ?? 0) > 0 || list === v) && (
         <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Arbeidslister">
-          {(Object.keys(PIPELINE_LABEL) as PipelineView[]).map((v) => {
-            const count = summary.pipeline?.[v] ?? 0
-            return (
+          {(Object.keys(PIPELINE_LABEL) as PipelineView[])
+            .filter((v) => (summary.pipeline?.[v] ?? 0) > 0 || list === v)
+            .map((v) => (
               <button
                 key={v}
                 aria-pressed={list === v}
@@ -497,15 +500,12 @@ export default function Matplan() {
                 className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
                   list === v
                     ? 'border-green-800 bg-green-800 text-cream-50'
-                    : count > 0
-                      ? 'border-gold-500 bg-gold-500/10 text-ink-900 hover:bg-gold-500/20'
-                      : 'border-cream-200 bg-white text-ink-400'
+                    : 'border-gold-500 bg-gold-500/10 text-ink-900 hover:bg-gold-500/20'
                 }`}
               >
-                {PIPELINE_LABEL[v]} · {count}
+                {PIPELINE_LABEL[v]} · {summary.pipeline?.[v] ?? 0}
               </button>
-            )
-          })}
+            ))}
         </div>
       )}
 
@@ -513,34 +513,10 @@ export default function Matplan() {
         <div className="w-64">
           <SearchInput aria-label="Søk" placeholder="Søk matvare eller giver" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        <div className="w-56">
-          <Select aria-label="Filter" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
-            {FILTERS[mode].map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {mode === 'plan' && (
-          <>
-            <div className="w-44">
-              <Input
-                aria-label="Forventede gjester"
-                inputMode="numeric"
-                placeholder="Forventede gjester"
-                value={expectedInput}
-                onChange={(e) => setExpectedInput(e.target.value)}
-                onBlur={() => setExpectedGuests(Number(expectedInput) > 0 ? Number(expectedInput) : undefined)}
-              />
-            </div>
-            {!loading && toApply.length > 0 && (
-              <Button variant="secondary" disabled={!!bulk || forecastStale} onClick={applyAll}>
-                Bruk alle forslag ({toApply.length})
-              </Button>
-            )}
-          </>
-        )}
+        <label className="flex items-center gap-2 text-sm text-ink-900">
+          <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
+          Vis bare det som mangler
+        </label>
         {categories.length > 1 && (
           <button
             className="ml-auto text-sm text-ink-600 underline"
@@ -556,7 +532,7 @@ export default function Matplan() {
         {info && <p className="text-sm text-green-800">{info}</p>}
       </div>
 
-      {mode === 'plan' && !loading && lines.length > 0 && unplanned.length > 0 && (
+      {planning && !loading && lines.length > 0 && unplanned.length > 0 && (
         <p className="mb-3 rounded-lg bg-gold-500/10 px-4 py-2 text-sm text-ink-900">
           {unplanned.length} {unplanned.length === 1 ? 'vare' : 'varer'} fra tidligere år er ikke planlagt for {year}.{' '}
           <button className="font-medium text-green-800 underline" onClick={planYear}>
@@ -585,11 +561,8 @@ export default function Matplan() {
           <table className="w-full text-sm text-ink-900">
             <thead>
               <tr className="border-b border-cream-200 text-xs uppercase tracking-wide text-ink-600">
-                {COLUMNS[mode].map((c) => (
-                  <th
-                    key={c}
-                    className={`px-3 py-3 font-semibold ${['Ønsket', 'Bekreftet', 'Mottatt', 'Mengde'].includes(c) ? 'text-right' : 'text-left'}`}
-                  >
+                {columns.map((c) => (
+                  <th key={c} className={`px-3 py-3 font-semibold ${c === 'Mengde' ? 'text-right' : 'text-left'}`}>
                     {c}
                   </th>
                 ))}
@@ -602,7 +575,7 @@ export default function Matplan() {
                 return (
                   <Fragment key={category}>
                     <tr className="border-b border-cream-200 bg-cream-100">
-                      <td colSpan={COLUMNS[mode].length} className="px-3 py-2">
+                      <td colSpan={columns.length} className="px-3 py-2">
                         <button
                           aria-expanded={!closed}
                           className="text-xs font-semibold uppercase tracking-wide text-ink-600"
@@ -650,7 +623,8 @@ export default function Matplan() {
         <LineDrawer
           key={editingLine.id}
           line={editingLine}
-          mode={mode}
+          planning={planning}
+          over={over}
           suggestion={suggestionByItem.get(editingLine.item)}
           linesForItem={linesPerItem.get(editingLine.item) ?? 1}
           donors={donors}

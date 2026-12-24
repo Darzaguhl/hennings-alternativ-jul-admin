@@ -14,7 +14,6 @@ import {
   STATUS_LABEL,
   toLocalInput,
   trim,
-  type Mode,
 } from './shared'
 
 type FieldKey =
@@ -51,16 +50,28 @@ const ALL: FieldKey[] = [
   'date', 'delivery', 'pickupFrom', 'pickupTo', 'pickupAddress', 'pickupDriver', 'pickupVehicle', 'cold', 'expiry',
   'accounted', 'thanked', 'outcome', 'leftover', 'ranOut', 'comment', 'nextYear',
 ]
-// What you're most likely to touch in each season; the rest is one click away.
-const FIRST: Record<Mode, FieldKey[]> = {
-  plan: ['requested', 'status', 'nextAction', 'nextActionOn', 'donor', 'comment'],
-  mottak: ['confirmed', 'received', 'status', 'pickupFrom', 'pickupTo', 'pickupAddress', 'pickupDriver', 'cold', 'thanked', 'accounted'],
-  evaluering: ['outcome', 'leftover', 'ranOut', 'nextYear'],
+// Five things up front: who gives it, how much, how far it has come, the pickup and a comment. A step to follow
+// up joins them while we are asking, and how it went once the Christmas is over. The rest is under «Mer».
+const firstFields = (line: PlanLine, over: boolean): FieldKey[] => {
+  const amount: FieldKey =
+    line.status === 'delivered' ? 'received' : line.status === 'confirmed' || line.status === 'pickup_booked' ? 'confirmed' : 'requested'
+  const asking = line.status === 'asked' || line.status === 'discussing'
+  const coming: FieldKey[] = line.delivery_mode === 'delivery' ? ['date'] : ['pickupFrom', 'pickupAddress']
+  return [
+    'donor',
+    amount,
+    'status',
+    ...(asking ? (['nextAction', 'nextActionOn'] as FieldKey[]) : []),
+    ...coming,
+    ...(over ? (['outcome', 'leftover', 'nextYear'] as FieldKey[]) : []),
+    'comment',
+  ]
 }
 
 export default function LineDrawer({
   line,
-  mode,
+  planning,
+  over,
   suggestion,
   linesForItem,
   donors,
@@ -73,7 +84,9 @@ export default function LineDrawer({
   onClose,
 }: {
   line: PlanLine
-  mode: Mode
+  planning: boolean
+  /** That Christmas is over. */
+  over: boolean
   suggestion: ForecastRow | undefined
   linesForItem: number
   donors: Donor[]
@@ -168,7 +181,7 @@ export default function LineDrawer({
     ),
     value: <NumberField label="Verdi (kr, anslag)" value={line.estimated_value} onSave={(v) => save({ estimated_value: v })} />,
     pickupFrom: (
-      <DateTimeField label="Henting fra" value={toLocalInput(line.pickup_from)} onSave={(v) => save({ pickup_from: fromLocalInput(v) })} />
+      <DateTimeField label="Henting" value={toLocalInput(line.pickup_from)} onSave={(v) => save({ pickup_from: fromLocalInput(v) })} />
     ),
     pickupTo: (
       <DateTimeField label="Henting til" value={toLocalInput(line.pickup_to)} onSave={(v) => save({ pickup_to: fromLocalInput(v) })} />
@@ -258,6 +271,19 @@ export default function LineDrawer({
       ) : null,
     )
 
+  const first = firstFields(line, over)
+  // The other amounts on the line, so the one shown is not read on its own.
+  const otherAmounts = (
+    [
+      ['requested', 'Ønsket', line.quantity_requested],
+      ['confirmed', 'Bekreftet', line.quantity_confirmed],
+      ['received', 'Mottatt', line.quantity_received],
+    ] as const
+  )
+    .filter(([key, , value]) => value !== null && !first.includes(key))
+    .map(([, label, value]) => `${label} ${trim(value)}`)
+    .join(' · ')
+
   return (
     <Drawer title={line.item_name} onClose={onClose}>
       <div className="mb-4 flex items-center justify-between gap-3 text-sm text-ink-600">
@@ -284,7 +310,9 @@ export default function LineDrawer({
       )}
       {line.quantity_note && <p className="mb-3 text-xs text-ink-600">Fra arket: {line.quantity_note}</p>}
 
-      {mode === 'plan' && suggestion && (
+      {otherAmounts && <p className="mb-3 text-xs text-ink-600">{otherAmounts}</p>}
+
+      {planning && suggestion && (
         <div className="mb-4 rounded-lg bg-gold-500/10 p-3 text-sm text-ink-900">
           <p className="font-medium">
             Forslag: {ACTION_ICON[suggestion.action]}{' '}
@@ -317,11 +345,11 @@ export default function LineDrawer({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">{render(FIRST[mode])}</div>
+      <div className="grid grid-cols-2 gap-3">{render(first)}</div>
 
       <details className="mt-5 border-t border-cream-200 pt-3">
-        <summary className="cursor-pointer text-sm font-medium text-ink-900">Alle felt</summary>
-        <div className="mt-3 grid grid-cols-2 gap-3">{render(ALL.filter((k) => !FIRST[mode].includes(k)))}</div>
+        <summary className="cursor-pointer text-sm font-medium text-ink-900">Mer</summary>
+        <div className="mt-3 grid grid-cols-2 gap-3">{render(ALL.filter((k) => !first.includes(k)))}</div>
         <div className="mt-5">
           <Button variant="danger" onClick={() => onDelete(line)}>
             Slett linjen

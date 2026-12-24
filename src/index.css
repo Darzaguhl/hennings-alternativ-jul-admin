@@ -45,6 +45,11 @@ h4 {
 /* The default up/down spinner looks like a leftover native form control
    next to the rest of the app's custom-styled rounded inputs -- typing or
    the keyboard up/down arrows still work without it. */
+/* An empty date field stays blank until it is clicked (see Input in components/ui.tsx). */
+input[data-empty]:not(:focus)::-webkit-datetime-edit {
+  opacity: 0;
+}
+
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
