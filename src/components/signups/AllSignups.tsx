@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { SignupPerson, SignupSource } from '../../types'
-import { ErrorText, Input, Segmented, Select } from '../ui'
+import { ErrorText, Segmented, Select, SearchInput } from '../ui'
 import { message } from '../artists/shared'
 import { SOURCE } from './shared'
 import SignupCard from './SignupCard'
@@ -65,7 +65,7 @@ export default function AllSignups({ eventId }: { eventId: number }) {
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="w-64">
-          <Input aria-label="Søk" placeholder="Søk navn, e-post eller telefon" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SearchInput aria-label="Søk" placeholder="Søk påmeldinger …" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="w-44">
           <Select aria-label="Kom fra" value={source} onChange={(e) => setSource(e.target.value as SignupSource | '')}>

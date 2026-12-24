@@ -42,6 +42,22 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   )
 }
 
+// A box for looking somebody or something up. Safari takes a box that speaks of «navn» or «e-post» for the reader's
+// own contact card and offers to fill it in, whatever autocomplete says, so call this with words that don't.
+export function SearchInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <Input
+      type="search"
+      name="search"
+      autoComplete="off"
+      autoCorrect="off"
+      autoCapitalize="off"
+      spellCheck={false}
+      {...props}
+    />
+  )
+}
+
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select

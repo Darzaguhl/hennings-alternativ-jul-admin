@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Donor, DonorContact, DonorRelationship } from '../types'
-import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
+import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select, SearchInput } from '../components/ui'
 import { useUnsavedChanges } from '../components/unsaved'
 import DonorHistory from '../components/givere/DonorHistory'
 import { isGiver } from '../utils/donors'
@@ -384,7 +384,7 @@ export default function Givere() {
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="min-w-[14rem] flex-1">
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søk navn, kontakt eller e-post" />
+          <SearchInput aria-label="Søk" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søk givere …" />
         </div>
         <div className="w-44">
           <Select aria-label="Vis" value={group} onChange={(e) => setGroup(e.target.value as 'givers' | 'hotels' | 'all')}>

@@ -11,7 +11,7 @@ import SuggestionPanel from '../components/SuggestionPanel'
 import FeedbackQueue from '../components/FeedbackQueue'
 import PublishBar from '../components/PublishBar'
 import VaktPicker from '../components/VaktPicker'
-import { Badge, Button, Card, ErrorText, Input, PageHeader, Select } from '../components/ui'
+import { Badge, Button, Card, ErrorText, Input, PageHeader, Select, SearchInput } from '../components/ui'
 import { hasAdminAccess, worksTheEvent } from '../utils/roles'
 import { PRIORITY_LABEL, PROFILE_LABEL, priorityTone, standingText, standingTone } from '../utils/staffing'
 
@@ -370,7 +370,7 @@ export default function Planlegging() {
                   <span>{unplaced.length}</span>
                 </h2>
                 <div className="flex flex-col gap-2">
-                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søk på navn" aria-label="Søk på navn" />
+                  <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søk frivillig" aria-label="Søk frivillig" />
                   <Select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Vis">
                     <option value="all">Alle uplasserte</option>
                     <option value="arrived">Har møtt</option>

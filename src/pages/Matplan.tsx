@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api } from '../api/client'
 import type { CrmSummary, Donor, ForecastRow, GuestCount, PipelineView, PlanLine } from '../types'
-import { Badge, Button, Card, Drawer, ErrorText, Input, Menu, PageHeader, Segmented, Select } from '../components/ui'
+import { Badge, Button, Card, Drawer, ErrorText, Input, Menu, PageHeader, Segmented, Select, SearchInput } from '../components/ui'
 import AddLineForm from '../components/matplan/AddLineForm'
 import GuestsPanel from '../components/matplan/GuestsPanel'
 import ImportPanel from '../components/matplan/ImportPanel'
@@ -511,7 +511,7 @@ export default function Matplan() {
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="w-64">
-          <Input aria-label="Søk" placeholder="Søk matvare eller giver" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SearchInput aria-label="Søk" placeholder="Søk matvare eller giver" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="w-56">
           <Select aria-label="Filter" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>

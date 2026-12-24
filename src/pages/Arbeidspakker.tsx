@@ -5,7 +5,7 @@ import { api, ApiError } from '../api/client'
 import type { LeaderGrid, Shift, Skill, WorkPackage } from '../types'
 import WorkPackageCard from '../components/WorkPackageCard'
 import WorkPackageForm from '../components/WorkPackageForm'
-import { Button, Card, Drawer, ErrorText, Input, PageHeader, Segmented, Select } from '../components/ui'
+import { Button, Card, Drawer, ErrorText, PageHeader, Segmented, Select, SearchInput } from '../components/ui'
 import { eventDayLabel } from '../utils/dates'
 import { worksTheEvent } from '../utils/roles'
 
@@ -169,7 +169,7 @@ export default function Arbeidspakker() {
               </div>
               <div className="flex flex-wrap gap-2">
                 <div className="min-w-[12rem] flex-1">
-                  <Input aria-label="Søk" placeholder="Søk i arbeidspakker …" value={search} onChange={(e) => setSearch(e.target.value)} />
+                  <SearchInput aria-label="Søk" placeholder="Søk i arbeidspakker …" value={search} onChange={(e) => setSearch(e.target.value)} />
                 </div>
                 <div className="w-full sm:w-64">
                   <Select aria-label="Vakt" value={shiftFilter} onChange={(e) => setShiftFilter(e.target.value)}>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Shift, Standing, StandingLevel, User } from '../types'
-import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
+import { Badge, Button, Card, Drawer, ErrorText, Label, PageHeader, Select, SearchInput } from '../components/ui'
 import PersonLink from '../components/PersonLink'
 import VolunteerImport from '../components/VolunteerImport'
 import StandingPanel from '../components/StandingPanel'
@@ -159,8 +159,8 @@ export default function Frivillige() {
       <Card className="mb-6">
         <div className={`grid grid-cols-1 gap-3 ${isAdmin ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
           <div>
-            <Label>Søk på navn/e-post</Label>
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Navn eller navn@epost.no" />
+            <Label>Finn frivillig</Label>
+            <SearchInput aria-label="Finn frivillig" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søk …" />
           </div>
           <div>
             <Label>Vakt</Label>
