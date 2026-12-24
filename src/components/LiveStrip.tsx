@@ -72,7 +72,7 @@ export default function LiveStrip({ eventId }: { eventId: number }) {
           <span className="text-sm text-ink-600">
             {time(live.shift.start_time)}–{time(live.shift.end_time)}
           </span>
-          {running && <Badge tone={standingTone(live.standing)}>{standingText(live.standing)}</Badge>}
+          {running && <Badge tone={standingTone(live.standing, live.stations)}>{standingText(live.standing, live.stations)}</Badge>}
         </div>
         <Link to="/live" className="text-sm font-semibold text-green-800 underline">
           Åpne Live

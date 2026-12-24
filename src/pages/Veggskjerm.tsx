@@ -117,7 +117,7 @@ export default function Veggskjerm() {
                 {time(v.shift.start_time)}–{time(v.shift.end_time)}
               </p>
               <p className={`text-xl font-semibold ${v.standing.level === 'ok' ? 'text-cream-200' : 'text-gold-300'}`}>
-                {standingText(v.standing)}
+                {standingText(v.standing, v.stations)}
               </p>
             </div>
 

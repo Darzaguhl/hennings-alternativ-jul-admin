@@ -407,7 +407,7 @@ export default function Planlegging() {
             </p>
             <span className="flex items-center gap-1.5">
               <Badge tone="neutral">{PROFILE_LABEL[board.shift.profile]} bemanning</Badge>
-              <Badge tone={standingTone(board.standing)}>{standingText(board.standing)}</Badge>
+              <Badge tone={standingTone(board.standing, board.slots)}>{standingText(board.standing, board.slots)}</Badge>
             </span>
             <div className="flex gap-2">
               {board.can_place_anyone && board.unplaced > 0 && !suggestion && (
@@ -451,7 +451,8 @@ export default function Planlegging() {
           )}
 
           <div className="grid items-start gap-3 lg:grid-cols-[18rem_minmax(0,1fr)]">
-            <DropZone state={dropState(null)} handlers={dropProps(null)}>
+            {/* Stays in view while the cards scroll, so there is always someone to drag. */}
+            <DropZone state={dropState(null)} handlers={dropProps(null)} className="lg:sticky lg:top-3">
                 <h2 className="mb-2 flex justify-between text-sm font-semibold uppercase tracking-wide text-ink-600">
                   <span>Uplassert</span>
                   <span>{unplaced.length}</span>
@@ -480,7 +481,12 @@ export default function Planlegging() {
                   )}
                 </div>
                 {dropSlot(null, dropState(null))}
-                <ul className="mt-2 max-h-80 overflow-y-auto lg:max-h-[32rem]">
+                <ul
+                  className={`mt-2 max-h-80 overflow-y-auto ${
+                    // Shorter while the bar for the marked covers the bottom of the screen.
+                    marked.length ? 'lg:max-h-[max(8rem,calc(100vh-26rem))]' : 'lg:max-h-[max(8rem,calc(100vh-14rem))]'
+                  }`}
+                >
                   {shown.map(row)}
                   {shown.length === 0 && (
                     <li className="px-2 py-2 text-sm text-ink-400">{unplaced.length ? 'Ingen treff.' : 'Ingen uplasserte.'}</li>
