@@ -252,6 +252,12 @@ export interface ArrivalVakt {
   // Check-in on this vakt has closed: those missing are «ikke møtt».
   closed: boolean
   missing: { user: number; email: string; name: string; oppgaver: string[] }[]
+  // When the vakt can be checked in to.
+  opens: string
+  closes: string
+  // Everyone checked in to the vakt (walk-ins too), and those signed up who have no answer yet.
+  here: number[]
+  waiting: number[]
 }
 
 export interface OppgaveHistoryYear {
