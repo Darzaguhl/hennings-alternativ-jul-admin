@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { SignupPerson, SignupSource } from '../../types'
 import { ErrorText, Segmented, Select, SearchInput } from '../ui'
@@ -14,7 +15,9 @@ const has = (p: SignupPerson, answer: Answer) =>
 // answer to it. Those still waiting come first to hand; whoever did something last is at the top.
 export default function AllSignups({ eventId }: { eventId: number }) {
   const [people, setPeople] = useState<SignupPerson[] | null>(null)
-  const [answer, setAnswer] = useState<Answer>('waiting')
+  // Opens on everyone; «?vis=venter» (the link on Planlegging) opens those waiting for an answer.
+  const [params] = useSearchParams()
+  const [answer, setAnswer] = useState<Answer>(params.get('vis') === 'venter' ? 'waiting' : 'all')
   const [search, setSearch] = useState('')
   const [source, setSource] = useState<SignupSource | ''>('')
   const [openId, setOpenId] = useState<number | null>(null)
