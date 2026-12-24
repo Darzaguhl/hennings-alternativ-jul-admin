@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { useEvents } from '../context/EventContext'
 import type { Artist, ArtistStatus } from '../types'
-import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
+import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select, SearchInput } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 import ApplicationView from '../components/artists/ApplicationView'
 import ArtistContacts from '../components/artists/ArtistContacts'
@@ -76,7 +76,7 @@ export default function Artister() {
       <PageHeader title="Artister" subtitle="Alle som spiller eller vil spille: fra nettskjemaet, fra e-post og lagt til for hånd. Dere vurderer og bestemmer." />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="w-56">
-          <Input aria-label="Søk" placeholder="Søk navn, sjanger eller kontakt" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <SearchInput aria-label="Søk" placeholder="Søk artister …" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="w-40">
           <Select aria-label="Status" value={filter} onChange={(e) => setFilter(e.target.value as ArtistStatus | '')}>

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { ArrivalVakt, User } from '../../types'
 import { displayName } from '../../utils/names'
 import PersonLink from '../PersonLink'
-import { Badge, Button, Card, Input, Label } from '../ui'
+import { Badge, Button, Card, Label, SearchInput } from '../ui'
 import { ORDER, standingOf, type Standing } from './current'
 
 const MOST = 20
@@ -114,10 +114,10 @@ export default function FindPerson({
 
   return (
     <Card>
-      <Label>Søk på navn eller e-post</Label>
-      <Input
+      <Label>Finn frivillig</Label>
+      <SearchInput
+        aria-label="Finn frivillig"
         autoFocus
-        autoComplete="off"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Skriv minst 2 tegn …"

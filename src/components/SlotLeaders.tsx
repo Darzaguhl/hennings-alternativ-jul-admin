@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { User } from '../types'
 import { displayName } from '../utils/names'
-import { Input } from './ui'
+import { SearchInput } from './ui'
 import Avatar from './Avatar'
 
 // Who leads one oppgave on one vakt. Ticking or unticking saves at once.
@@ -25,10 +25,9 @@ export default function SlotLeaders({
 
   return (
     <div className="mt-2">
-      <Input
-        type="text"
+      <SearchInput
         aria-label="Søk etter leder"
-        placeholder="Søk på navn eller e-post …"
+        placeholder="Søk etter leder …"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         className="mb-2"
