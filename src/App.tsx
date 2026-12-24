@@ -29,6 +29,7 @@ import Matplan from './pages/Matplan'
 import AcceptInvite from './pages/AcceptInvite'
 import Skjerm from './pages/Skjerm'
 import MatSkjerm from './pages/MatSkjerm'
+import Veggskjerm from './pages/Veggskjerm'
 import MatServ from './pages/MatServ'
 import MatServOppsett from './pages/MatServOppsett'
 import Profil from './pages/Profil'
@@ -43,6 +44,7 @@ export default function App() {
           {/* The screen at the entrance: its own secret link, nobody signed in. */}
           <Route path="/skjerm" element={<Skjerm />} />
           <Route path="/matskjerm" element={<MatSkjerm />} />
+          <Route path="/veggskjerm" element={<Veggskjerm />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route index element={<Dashboard />} />

@@ -4,7 +4,7 @@ import { PageHeader } from '../components/ui'
 import { worksTheEvent } from '../utils/roles'
 import CheckinDesk from '../components/checkin/CheckinDesk'
 import DoorCode from '../components/DoorCode'
-import DoorScreens from '../components/DoorScreens'
+import ScreenLinks from '../components/ScreenLinks'
 
 // Checking people in at the door. Where they go is planned under Planlegging.
 export default function Innsjekk() {
@@ -25,7 +25,7 @@ export default function Innsjekk() {
       <CheckinDesk key={selectedEvent.id} eventId={selectedEvent.id} rehearsal={!!selectedEvent.is_rehearsal} />
 
       <DoorCode eventId={selectedEvent.id} />
-      <DoorScreens eventId={selectedEvent.id} />
+      <ScreenLinks eventId={selectedEvent.id} kind="door" />
     </div>
   )
 }

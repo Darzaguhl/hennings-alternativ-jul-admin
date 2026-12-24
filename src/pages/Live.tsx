@@ -6,6 +6,7 @@ import type { HelpAsk, Live as LiveData, LiveEntry, LiveResponse, LiveStation } 
 import ColourDot from '../components/ColourDot'
 import HelpPanel from '../components/HelpPanel'
 import IncidentPanel from '../components/IncidentPanel'
+import ScreenLinks from '../components/ScreenLinks'
 import { emptyDraft, type IncidentDraft } from '../utils/incidents'
 import StrainBadges from '../components/StrainBadges'
 import { Badge, Button, Card, ErrorText, PageHeader } from '../components/ui'
@@ -46,6 +47,7 @@ export default function Live() {
   // Fullscreen shows Live alone, without the menu: for a screen on the wall or a tablet on the counter.
   const page = useRef<HTMLDivElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
+  const [screens, setScreens] = useState(false)
   useEffect(() => {
     const changed = () => setFullscreen(document.fullscreenElement !== null)
     document.addEventListener('fullscreenchange', changed)
@@ -116,20 +118,32 @@ export default function Live() {
         title="Live"
         subtitle="Hvem som er hvor, mens vakten pågår"
         action={
-          // Not offered where the browser can't (iPhone).
-          document.fullscreenEnabled ? (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                const change = fullscreen ? document.exitFullscreen() : page.current?.requestFullscreen()
-                change?.catch(() => setActionError('Nettleseren tillot ikke fullskjerm.'))
-              }}
-            >
-              {fullscreen ? 'Avslutt fullskjerm' : 'Fullskjerm'}
-            </Button>
-          ) : undefined
+          <div className="flex flex-wrap gap-2">
+            {worksTheEvent(role) && !fullscreen && (
+              <Button variant="secondary" aria-expanded={screens} onClick={() => setScreens((v) => !v)}>
+                Veggskjerm
+              </Button>
+            )}
+            {/* Not offered where the browser can't (iPhone). */}
+            {document.fullscreenEnabled && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const change = fullscreen ? document.exitFullscreen() : page.current?.requestFullscreen()
+                  change?.catch(() => setActionError('Nettleseren tillot ikke fullskjerm.'))
+                }}
+              >
+                {fullscreen ? 'Avslutt fullskjerm' : 'Fullskjerm'}
+              </Button>
+            )}
+          </div>
         }
       />
+      {screens && !fullscreen && (
+        <div className="mb-6">
+          <ScreenLinks eventId={selectedEvent.id} kind="wall" />
+        </div>
+      )}
       <ErrorText>{actionError || error}</ErrorText>
 
       {!data && !error && <p className="text-ink-600">Laster …</p>}

@@ -7,13 +7,32 @@ import { Button, Card, ErrorText, Input, Label, Select } from './ui'
 const when = (iso: string) =>
   new Date(iso).toLocaleString('no-NO', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
-// Screens at the entrance (a tablet on the wall). Each gets its own secret link that can show the
-// check-in code and nothing else, so the tablet is never signed in as a person. A link expires, and
-// can be cut off here.
-export default function DoorScreens({ eventId }: { eventId: number }) {
+const KINDS = {
+  door: {
+    path: 'skjerm',
+    hours: '24',
+    title: 'Skjermer ved inngangen',
+    intro:
+      'Åpne lenken på en nettbrett-skjerm ved inngangen, så vises koden stor og fullskjerm. Skjermen er ikke logget inn som noen og kan bare vise koden. Lenken utløper, og du kan koble den fra her.',
+    example: 'F.eks. Hovedinngang',
+  },
+  wall: {
+    path: 'veggskjerm',
+    hours: '72',
+    title: 'Veggskjermer',
+    intro:
+      'Åpne lenken på en skjerm i pauserommet eller på kjøkkenet. Den viser bare tall og oppgaver: ingen navn og ingen tekst fra hendelsene. Skjermen er ikke logget inn som noen. Lenken utløper, og du kan koble den fra her.',
+    example: 'F.eks. Pauserommet',
+  },
+} as const
+
+// Screens on the wall. Each gets its own secret link that can show one thing and nothing else, so the
+// screen is never signed in as a person. A link expires, and can be cut off here.
+export default function ScreenLinks({ eventId, kind }: { eventId: number; kind: keyof typeof KINDS }) {
+  const config = KINDS[kind]
   const [screens, setScreens] = useState<DoorScreen[]>([])
   const [label, setLabel] = useState('')
-  const [hours, setHours] = useState('24')
+  const [hours, setHours] = useState<string>(config.hours)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   // The link just made. It is shown once: only a hash of it is kept on the server.
@@ -22,8 +41,8 @@ export default function DoorScreens({ eventId }: { eventId: number }) {
   const qr = useRef<HTMLCanvasElement>(null)
 
   const load = useCallback(() => {
-    api.doorScreens(eventId).then(setScreens).catch(() => {})
-  }, [eventId])
+    api.screens(eventId, kind).then(setScreens).catch(() => {})
+  }, [eventId, kind])
 
   useEffect(() => {
     load()
@@ -40,8 +59,8 @@ export default function DoorScreens({ eventId }: { eventId: number }) {
     setError('')
     setCopied(false)
     try {
-      const made = await api.createDoorScreen(eventId, label.trim(), Number(hours))
-      setFresh({ link: `${window.location.origin}/skjerm#${made.token}`, label: made.label, expires: made.expires_at })
+      const made = await api.createScreen(eventId, kind, label.trim(), Number(hours))
+      setFresh({ link: `${window.location.origin}/${config.path}#${made.token}`, label: made.label, expires: made.expires_at })
       setLabel('')
       load()
     } catch (err) {
@@ -54,7 +73,7 @@ export default function DoorScreens({ eventId }: { eventId: number }) {
   const disconnect = async (screen: DoorScreen) => {
     if (!confirm(`Koble fra «${screen.label || 'skjermen'}»? Lenken slutter å virke med en gang.`)) return
     try {
-      await api.disconnectDoorScreen(eventId, screen.id)
+      await api.disconnectScreen(eventId, kind, screen.id)
       load()
     } catch (err) {
       setError(err instanceof ApiError ? err.message || 'Kunne ikke koble fra.' : 'Kunne ikke koble fra.')
@@ -73,16 +92,13 @@ export default function DoorScreens({ eventId }: { eventId: number }) {
 
   return (
     <Card className="mt-6 max-w-md">
-      <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-ink-600">Skjermer ved inngangen</h2>
-      <p className="mb-4 text-sm text-ink-600">
-        Åpne lenken på en nettbrett-skjerm ved inngangen, så vises koden stor og fullskjerm. Skjermen er ikke logget
-        inn som noen og kan bare vise koden. Lenken utløper, og du kan koble den fra her.
-      </p>
+      <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-ink-600">{config.title}</h2>
+      <p className="mb-4 text-sm text-ink-600">{config.intro}</p>
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1 basis-36">
           <Label>Navn (valgfritt)</Label>
-          <Input value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} placeholder="F.eks. Hovedinngang" />
+          <Input value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} placeholder={config.example} />
         </div>
         <div>
           <Label>Varer i</Label>
