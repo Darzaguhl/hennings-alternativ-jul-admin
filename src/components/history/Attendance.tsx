@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { useEvents } from '../context/EventContext'
-import { api, ApiError } from '../api/client'
-import type { AttendanceDay, AttendanceStatus } from '../types'
-import PersonLink from '../components/PersonLink'
-import { Badge, Button, Card, ErrorText, Input, PageHeader } from '../components/ui'
-import { canRunEvent } from '../utils/roles'
+import { useEvents } from '../../context/EventContext'
+import { api, ApiError } from '../../api/client'
+import type { AttendanceDay, AttendancePerson, AttendanceStatus } from '../../types'
+import PersonLink from '../PersonLink'
+import { Badge, Button, Card, ErrorText, Input, SearchInput } from '../ui'
+import { canRunEvent } from '../../utils/roles'
 
 const STATUS: Record<AttendanceStatus, { label: string; tone: 'success' | 'critical' | 'neutral' | 'warning' }> = {
   attended: { label: 'Møtt', tone: 'success' },
@@ -17,19 +17,24 @@ const STATUS: Record<AttendanceStatus, { label: string; tone: 'success' | 'criti
 const formatDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' })
 
-// Per-day attendance: who signed up, who actually checked in, who didn't.
-// This is the record behind "uteblitt" in Standing. Check-in is expected
-// every day, so a past signup with no check-in is an absence -- unless an
-// admin excuses it (one person, or every absentee that day at once), e.g. a
-// late sick call. Excused absences don't count against anyone.
-export default function Oppmote() {
+// «uteblitt» and «unntatt» are what somebody has to look at; the rest is folded away.
+const isAbsence = (p: AttendancePerson) => p.status === 'no_show' || p.status === 'excused'
+
+// Attendance so far, newest day first. This is the record behind "uteblitt" in
+// Standing. Check-in is expected every day, so a past signup with no check-in is
+// an absence -- unless an admin excuses it (one person, or every absentee that
+// day at once), e.g. a late sick call. Excused absences don't count against
+// anyone. What is still to come is left out: it is not history yet.
+export default function Attendance() {
   const { selectedEvent } = useEvents()
   const isAdmin = canRunEvent(selectedEvent?.viewer_role)
 
   const [days, setDays] = useState<AttendanceDay[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [onlyAbsent, setOnlyAbsent] = useState(false)
+  // The days where those who came are shown too.
+  const [open, setOpen] = useState<string[]>([])
+  const [search, setSearch] = useState('')
 
   // Which person-day's excuse note box is open (key = `${date}-${user}`).
   const [excusing, setExcusing] = useState<string | null>(null)
@@ -58,9 +63,13 @@ export default function Oppmote() {
   )
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun ledere og admin har tilgang til oppmøte.</p>
+  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til oppmøtet.</p>
 
-  const shown = onlyAbsent ? days.filter((d) => d.no_shows > 0) : days
+  const today = new Date().toLocaleDateString('sv-SE')
+  const term = search.trim().toLowerCase()
+  const found = (p: AttendancePerson) => `${p.user_name} ${p.user_email}`.toLowerCase().includes(term)
+  const past = days.filter((d) => d.date <= today)
+  const shown = term ? past.filter((d) => d.people.some((p) => p.status !== 'upcoming' && found(p))) : past
 
   // Apply an excuse/un-excuse to the list in place (no reload, so the page
   // doesn't jump): `userId` undefined = every current absentee that day,
@@ -140,10 +149,6 @@ export default function Oppmote() {
 
   return (
     <div>
-      <PageHeader
-        title="Oppmøte"
-        subtitle={`${selectedEvent.title} — påmeldt, møtt og uteblitt, vakt for vakt.`}
-      />
       <div className="mb-4">
         <ErrorText>{error}</ErrorText>
       </div>
@@ -157,18 +162,23 @@ export default function Oppmote() {
               {totals.noShows} uteblitt totalt
               {totals.excused > 0 ? ` · ${totals.excused} unntatt` : ''}
             </p>
-            <Button variant="secondary" onClick={() => setOnlyAbsent((v) => !v)} aria-pressed={onlyAbsent}>
-              {onlyAbsent ? 'Vis alle dager' : 'Vis bare dager med uteblitte'}
-            </Button>
+            <div className="w-64">
+              <SearchInput aria-label="Søk frivillig" placeholder="Søk frivillig …" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
           </div>
 
           {shown.length === 0 ? (
             <Card>
-              <p className="text-ink-600">{days.length === 0 ? 'Ingen påmeldinger eller innsjekker ennå.' : 'Ingen dager matcher.'}</p>
+              <p className="text-ink-600">{term ? 'Ingen treff.' : 'Ingen dager å vise ennå.'}</p>
             </Card>
           ) : (
             <div className="flex flex-col gap-4">
-              {shown.map((day) => (
+              {shown.map((day) => {
+                const happened = day.people.filter((p) => p.status !== 'upcoming')
+                const all = term !== '' || open.includes(day.date)
+                const listed = happened.filter((p) => (term ? found(p) : all || isAbsence(p)))
+                const folded = happened.length - happened.filter(isAbsence).length
+                return (
                 <Card key={day.date}>
                   <p className="font-medium capitalize text-ink-900">
                     {formatDate(day.date)}{' '}
@@ -195,7 +205,7 @@ export default function Oppmote() {
                     </Button>
                   )}
                   <div className="mt-3 flex flex-col gap-1">
-                    {[...day.people]
+                    {listed
                       .sort((x, y) => (x.shift_title ?? '').localeCompare(y.shift_title ?? '', 'no', { numeric: true }))
                       .map((p, index, people) => {
                         const key = `${day.date}-${p.shift}-${p.user}`
@@ -256,8 +266,19 @@ export default function Oppmote() {
                         )
                       })}
                   </div>
+                  {!term && folded > 0 && (
+                    <button
+                      type="button"
+                      className="mt-2 text-sm text-green-800 underline-offset-2 hover:underline"
+                      aria-expanded={all}
+                      onClick={() => setOpen((o) => (all ? o.filter((d) => d !== day.date) : [...o, day.date]))}
+                    >
+                      {all ? 'Skjul de som møtte' : `Vis de som møtte (${folded})`}
+                    </button>
+                  )}
                 </Card>
-              ))}
+                )
+              })}
             </div>
           )}
         </>

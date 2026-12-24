@@ -19,7 +19,6 @@ import Historikk from './pages/Historikk'
 import Oppgaver from './pages/Oppgaver'
 import Lager from './pages/Lager'
 import Team from './pages/Team'
-import Oppmote from './pages/Oppmote'
 import Givere from './pages/Givere'
 import Henvendelser from './pages/Henvendelser'
 import Paameldinger from './pages/Paameldinger'
@@ -65,7 +64,7 @@ export default function App() {
               <Route path="oppgaver" element={<Oppgaver />} />
               <Route path="lager" element={<Lager />} />
               <Route path="team" element={<Team />} />
-              <Route path="oppmote" element={<Oppmote />} />
+              <Route path="oppmote" element={<Navigate to="/historikk" replace />} />
               <Route path="givere" element={<Givere />} />
               <Route path="henvendelser" element={<Henvendelser />} />
               <Route path="paameldinger" element={<Paameldinger />} />
