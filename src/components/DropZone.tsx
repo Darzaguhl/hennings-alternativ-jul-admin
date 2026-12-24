@@ -22,9 +22,19 @@ export interface DropHandlers {
 }
 
 // The handlers sit on a wrapper that never moves, so lifting the card can't move it out from under the pointer.
-export default function DropZone({ state, handlers, children }: { state: DropState; handlers: DropHandlers; children: ReactNode }) {
+export default function DropZone({
+  state,
+  handlers,
+  className = '',
+  children,
+}: {
+  state: DropState
+  handlers: DropHandlers
+  className?: string
+  children: ReactNode
+}) {
   return (
-    <div className="min-w-0" data-drop={state} {...handlers}>
+    <div className={`min-w-0 ${className}`} data-drop={state} {...handlers}>
       <Card className={`!p-3 transition duration-150 ${LOOK[state]}`}>{children}</Card>
     </div>
   )

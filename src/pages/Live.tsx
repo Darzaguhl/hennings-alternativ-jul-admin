@@ -226,7 +226,7 @@ function Vakt({
           {live.shift.start_time.slice(0, 5)}–{live.shift.end_time.slice(0, 5)}
         </span>
         <Badge tone="neutral">{PROFILE_LABEL[live.shift.profile]} bemanning</Badge>
-        <Badge tone={standingTone(live.standing)}>{standingText(live.standing)}</Badge>
+        <Badge tone={standingTone(live.standing, live.stations)}>{standingText(live.standing, live.stations)}</Badge>
       </div>
 
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
