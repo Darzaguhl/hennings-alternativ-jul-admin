@@ -2,13 +2,20 @@ import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { OppgaveHistoryEntry } from '../types'
 import Attendance from '../components/history/Attendance'
+import Incidents from '../components/history/Incidents'
 import { Badge, Card, ErrorText, PageHeader, Segmented } from '../components/ui'
 
 const formatPercent = (value: number | null) => (value === null ? '—' : `${Math.round(value * 100)} %`)
 
-// What has happened: this year's attendance day by day, and the oppgaver across all years.
+const SUBTITLE = {
+  attendance: 'Hvem møtte og hvem uteble, dag for dag',
+  incidents: 'Det lederne meldte fra om, vakt for vakt',
+  years: 'Påmeldte mot faktisk fylt, på tvers av alle år',
+}
+
+// What has happened: this year's attendance and hendelser, and the oppgaver across all years.
 export default function Historikk() {
-  const [view, setView] = useState<'attendance' | 'years'>('attendance')
+  const [view, setView] = useState<'attendance' | 'incidents' | 'years'>('attendance')
   const [entries, setEntries] = useState<OppgaveHistoryEntry[] | null>(null)
   const [error, setError] = useState('')
 
@@ -25,7 +32,7 @@ export default function Historikk() {
     <div>
       <PageHeader
         title="Historikk"
-        subtitle={view === 'attendance' ? 'Hvem møtte og hvem uteble, dag for dag' : 'Påmeldte mot faktisk fylt, på tvers av alle år'}
+        subtitle={SUBTITLE[view]}
       />
       <div className="mb-4">
         <Segmented
@@ -34,6 +41,7 @@ export default function Historikk() {
           onChange={setView}
           options={[
             { value: 'attendance', label: 'Oppmøte' },
+            { value: 'incidents', label: 'Hendelser' },
             { value: 'years', label: 'Oppgaver over år' },
           ]}
         />
@@ -41,6 +49,8 @@ export default function Historikk() {
 
       {view === 'attendance' ? (
         <Attendance />
+      ) : view === 'incidents' ? (
+        <Incidents />
       ) : (
       <>
       <ErrorText>{error}</ErrorText>

@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
-import type { HelpAsk, Live as LiveData, LiveResponse, LiveStation } from '../types'
+import type { HelpAsk, Live as LiveData, LiveEntry, LiveResponse, LiveStation } from '../types'
 import ColourDot from '../components/ColourDot'
 import HelpPanel from '../components/HelpPanel'
+import IncidentPanel from '../components/IncidentPanel'
+import { emptyDraft, type IncidentDraft } from '../utils/incidents'
 import StrainBadges from '../components/StrainBadges'
-import { Badge, Button, Card, ErrorText, PageHeader, Select } from '../components/ui'
+import { Badge, Button, Card, ErrorText, PageHeader } from '../components/ui'
 import { worksTheEvent } from '../utils/roles'
 import {
   PRIORITY_LABEL,
@@ -29,28 +31,30 @@ const phase = (s: LiveData['shift']) => {
   return now < start ? 'ikke startet' : now <= end ? 'pågår nå' : 'ferdig'
 }
 
-// The vakt that is running now: who is at which station.
+// The vakter that are running now: who is at which station, and what the leaders tell each other.
 export default function Live() {
   const { selectedEvent } = useEvents()
   const role = selectedEvent?.viewer_role
   const canSee = worksTheEvent(role) || role === 'shift_leader'
 
   const [data, setData] = useState<LiveResponse | null>(null)
-  const [chosen, setChosen] = useState<number | undefined>(undefined)
   const [error, setError] = useState('')
+  // Kept apart from the loading error: the reload after an action must not wipe what went wrong.
+  const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [draft, setDraft] = useState<IncidentDraft | null>(null)
 
   const eventId = selectedEvent?.id
   const load = useCallback(() => {
     if (eventId === undefined || !canSee) return Promise.resolve()
     return api
-      .live(eventId, chosen)
+      .live(eventId)
       .then((d) => {
         setData(d)
         setError('')
       })
       .catch((err) => setError(message(err, 'Kunne ikke laste.')))
-  }, [eventId, canSee, chosen])
+  }, [eventId, canSee])
 
   useEffect(() => {
     load()
@@ -67,122 +71,163 @@ export default function Live() {
     )
   }
 
-  const live = data?.live ?? null
-  const explicit = live?.explicit ?? false
-
-  const mark = async (shiftId: number, userId: number, on: boolean) => {
-    setBusy(true)
-    setError('')
-    try {
-      await api.markOnStation(shiftId, [userId], on)
-    } catch (err) {
-      setError(message(err, 'Kunne ikke lagre.'))
-    } finally {
-      await load()
-      setBusy(false)
-    }
-  }
+  const vakter = data?.running ?? []
 
   // The same refresh after every action, so what the screen shows is what the server has.
   const act = async (action: () => Promise<unknown>, failed: string) => {
     setBusy(true)
-    setError('')
+    setActionError('')
     try {
       await action()
     } catch (err) {
-      setError(message(err, failed))
+      setActionError(message(err, failed))
     } finally {
       await load()
       setBusy(false)
     }
   }
+  const mark = (shiftId: number, userId: number, on: boolean) =>
+    act(() => api.markOnStation(shiftId, [userId], on), 'Kunne ikke lagre.')
   const askForHelp = (slot: number, needed: number, note: string) =>
     act(() => api.askForHelp(selectedEvent.id, slot, needed, note), 'Kunne ikke sende forespørselen.')
   const sendHelp = (ask: HelpAsk, userId: number) =>
     act(() => api.sendHelp(selectedEvent.id, ask.id, userId), 'Kunne ikke sende personen.')
   const closeHelp = (ask: HelpAsk) => act(() => api.closeHelp(selectedEvent.id, ask.id), 'Kunne ikke lukke forespørselen.')
+  const report = () =>
+    act(async () => {
+      if (!draft) return
+      await api.reportIncident(selectedEvent.id, { ...draft, text: draft.text.trim() })
+      setDraft(null)
+    }, 'Kunne ikke sende hendelsen.')
+  const handle = (entry: LiveEntry, resolution: string) =>
+    act(() => api.handleIncident(selectedEvent.id, entry.id, resolution), 'Kunne ikke lagre.')
 
   return (
     <div>
       <PageHeader title="Live" subtitle="Hvem som er hvor, mens vakten pågår" />
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{actionError || error}</ErrorText>
 
       {!data && !error && <p className="text-ink-600">Laster …</p>}
 
-      {data && !live && (
+      {data && vakter.length === 0 && (
         <Card>
-          <p className="text-ink-600">Ingen vakter å vise.</p>
+          <p className="text-ink-600">Ingen vakt pågår, og ingen flere kommer. Hendelser finner du under Historikk.</p>
         </Card>
       )}
 
-      {data && live && (
-        <>
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <Select
-              aria-label="Vakt"
-              value={live.shift.id}
-              onChange={(e) => setChosen(Number(e.target.value))}
-              className="!w-auto min-w-0 max-w-full"
-            >
-              {data.shifts.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            </Select>
-            <Badge tone={phase(live.shift) === 'pågår nå' ? 'success' : 'neutral'}>{phase(live.shift)}</Badge>
-            <span className="text-sm text-ink-600">
-              {live.shift.start_time.slice(0, 5)}–{live.shift.end_time.slice(0, 5)}
-            </span>
-            <Badge tone="neutral">{PROFILE_LABEL[live.shift.profile]} bemanning</Badge>
-            <Badge tone={standingTone(live.standing)}>{standingText(live.standing)}</Badge>
-          </div>
+      {data && vakter.length > 0 && (
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <aside className="min-w-0 lg:sticky lg:top-4 lg:order-2 lg:w-80 lg:flex-shrink-0 2xl:w-96" aria-label="Hendelser">
+            <IncidentPanel
+              vakter={vakter}
+              log={data.log}
+              kinds={data.incident_kinds}
+              busy={busy}
+              draft={draft}
+              onDraft={setDraft}
+              onReport={report}
+              onHandle={handle}
+            />
+          </aside>
 
-          <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Figure label="Forventet" value={live.expected} />
-            <Figure label="Møtt" value={live.arrived} note={`${Math.max(live.expected - live.arrived, 0)} ikke møtt ennå`} />
-            <Figure label="På plass" value={live.on_station} />
-            <Figure label="Møtt, uten oppgave" value={live.unplaced_arrived.length} />
-          </div>
-
-          <p className="mb-4 text-xs text-ink-600">
-            {explicit
-              ? 'Innsjekk på stasjonen er på: de frivillige melder selv ifra når de er på plass (æresystem), og lederen kan merke dem.'
-              : 'Innsjekk på stasjonen er av: den som har sjekket inn og er plassert, regnes som på plass.'}
-          </p>
-
-          <HelpPanel live={live} busy={busy} onSend={sendHelp} onClose={closeHelp} />
-
-          <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {byPriority(live.stations).map((station) => (
-              <Station
-                key={station.id}
-                station={station}
-                explicit={explicit}
-                maxInARow={live.max_in_a_row}
+          <div className="flex min-w-0 flex-1 flex-col gap-6">
+            {vakter.length > 1 && (
+              <p className="text-sm font-semibold text-gold-600">{vakter.length} vakter pågår samtidig.</p>
+            )}
+            {/* A setting for the whole event, so it is said once. */}
+            <p className="-mb-3 text-xs text-ink-600">
+              {vakter[0].explicit
+                ? 'Innsjekk på stasjonen er på: de frivillige melder selv ifra når de er på plass (æresystem), og lederen kan merke dem.'
+                : 'Innsjekk på stasjonen er av: den som har sjekket inn og er plassert, regnes som på plass.'}
+            </p>
+            {vakter.map((live) => (
+              <Vakt
+                key={live.shift.id}
+                live={live}
                 busy={busy}
-                canAsk={station.mine || live.staff}
                 onAsk={askForHelp}
+                onSend={sendHelp}
+                onClose={closeHelp}
+                onReport={(slot) => setDraft({ ...(draft ?? emptyDraft(live.shift.id)), shift: live.shift.id, slot })}
                 onMark={(userId, on) => mark(live.shift.id, userId, on)}
               />
             ))}
-            {live.stations.length === 0 && <p className="text-ink-600">Vakten har ingen oppgaver.</p>}
           </div>
-
-          {live.unplaced_arrived.length > 0 && (
-            <Card className="mt-4">
-              <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-ink-600">
-                Møtt, uten oppgave ({live.unplaced_arrived.length})
-              </h2>
-              <p className="text-sm text-ink-700">{live.unplaced_arrived.map((p) => p.name).join(' · ')}</p>
-              <Link to="/planlegging" className="mt-2 inline-block text-sm font-semibold text-green-800 underline">
-                Plasser dem under Planlegging
-              </Link>
-            </Card>
-          )}
-        </>
+        </div>
       )}
     </div>
+  )
+}
+
+// One vakt: its figures, who needs help, and its stations.
+function Vakt({
+  live,
+  busy,
+  onAsk,
+  onSend,
+  onClose,
+  onReport,
+  onMark,
+}: {
+  live: LiveData
+  busy: boolean
+  onAsk: (slot: number, needed: number, note: string) => Promise<void>
+  onSend: (ask: HelpAsk, userId: number) => void
+  onClose: (ask: HelpAsk) => void
+  onReport: (slot: number) => void
+  onMark: (userId: number, on: boolean) => void
+}) {
+  const when = phase(live.shift)
+  return (
+    <section aria-label={live.shift.title}>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="font-display text-xl font-semibold text-green-900">{live.shift.title}</h2>
+        <Badge tone={when === 'pågår nå' ? 'success' : 'neutral'}>{when}</Badge>
+        <span className="text-sm text-ink-600">
+          {live.shift.start_time.slice(0, 5)}–{live.shift.end_time.slice(0, 5)}
+        </span>
+        <Badge tone="neutral">{PROFILE_LABEL[live.shift.profile]} bemanning</Badge>
+        <Badge tone={standingTone(live.standing)}>{standingText(live.standing)}</Badge>
+      </div>
+
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+        <Figure label="Forventet" value={live.expected} />
+        <Figure label="Møtt" value={live.arrived} note={`${Math.max(live.expected - live.arrived, 0)} ikke møtt ennå`} />
+        <Figure label="På plass" value={live.on_station} />
+        <Figure label="Møtt, uten oppgave" value={live.unplaced_arrived.length} />
+      </div>
+
+      <HelpPanel live={live} busy={busy} onSend={onSend} onClose={onClose} />
+
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] items-start gap-3">
+        {byPriority(live.stations).map((station) => (
+          <Station
+            key={station.id}
+            station={station}
+            explicit={live.explicit}
+            maxInARow={live.max_in_a_row}
+            busy={busy}
+            canAsk={station.mine || live.staff}
+            onAsk={onAsk}
+            onReport={onReport}
+            onMark={onMark}
+          />
+        ))}
+        {live.stations.length === 0 && <p className="text-ink-600">Vakten har ingen oppgaver.</p>}
+      </div>
+
+      {live.unplaced_arrived.length > 0 && (
+        <Card className="mt-4">
+          <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-ink-600">
+            Møtt, uten oppgave ({live.unplaced_arrived.length})
+          </h3>
+          <p className="text-sm text-ink-700">{live.unplaced_arrived.map((p) => p.name).join(' · ')}</p>
+          <Link to="/planlegging" className="mt-2 inline-block text-sm font-semibold text-green-800 underline">
+            Plasser dem under Planlegging
+          </Link>
+        </Card>
+      )}
+    </section>
   )
 }
 
@@ -209,6 +254,7 @@ function Station({
   busy,
   canAsk,
   onAsk,
+  onReport,
   onMark,
 }: {
   station: LiveStation
@@ -217,6 +263,7 @@ function Station({
   busy: boolean
   canAsk: boolean
   onAsk: (slot: number, needed: number, note: string) => Promise<void>
+  onReport: (slot: number) => void
   onMark: (userId: number, on: boolean) => void
 }) {
   const [asking, setAsking] = useState(false)
@@ -267,11 +314,16 @@ function Station({
       {station.leaders.length > 0 && <p className="mt-1 text-xs text-ink-400">Leder: {station.leaders.join(', ')}</p>}
 
       {canAsk && station.asking && <p className="mt-2 text-xs font-semibold text-gold-600">Ber om hjelp (se øverst)</p>}
-      {canAsk && !station.asking && !asking && (
-        <Button variant="secondary" onClick={() => setAsking(true)} className="mt-2 !px-3 !py-1.5 !text-xs">
-          Hent hjelp
+      <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
+        {canAsk && !station.asking && !asking && (
+          <Button variant="secondary" onClick={() => setAsking(true)} className="!px-3 !py-1.5 !text-xs">
+            Hent hjelp
+          </Button>
+        )}
+        <Button variant="secondary" onClick={() => onReport(station.id)} className="!px-3 !py-1.5 !text-xs">
+          Meld hendelse
         </Button>
-      )}
+      </div>
       {canAsk && asking && (
         <form
           className="mt-2 flex flex-wrap items-end gap-2"

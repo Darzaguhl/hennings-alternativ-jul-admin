@@ -683,6 +683,37 @@ export interface HelpAsk {
   suggestions: HelpSuggestions
 }
 
+// One line in the list of hendelser on Live: something a leader reported, or a «Hent hjelp» request.
+export interface LiveEntry {
+  key: string
+  id: number
+  type: 'incident' | 'help'
+  kind: string
+  urgent: boolean
+  // The oppgave it is about; empty for the vakt as a whole.
+  name: string
+  color: string
+  text: string
+  by: string
+  created_at: string
+  // When it was dealt with, or the request closed.
+  closed_at: string | null
+  closed_by: string
+  resolution: string
+  can_close: boolean
+  // The vakt it was reported on.
+  shift: number
+  vakt: string
+  // Help requests only.
+  needed?: number
+  sent?: number
+}
+
+export interface IncidentKind {
+  value: string
+  label: string
+}
+
 export interface Live {
   shift: { id: number; title: string; date: string; start_time: string; end_time: string; profile: Profile }
   standing: VaktStanding
@@ -700,6 +731,10 @@ export interface Live {
 export interface LiveResponse {
   shifts: { id: number; title: string; date: string }[]
   live: Live | null
+  // Every vakt going on now (two when they overlap), or the next one when none is.
+  running: Live[]
+  log: LiveEntry[]
+  incident_kinds: IncidentKind[]
 }
 
 // Who leads what, vakt by vakt: the leader view.
