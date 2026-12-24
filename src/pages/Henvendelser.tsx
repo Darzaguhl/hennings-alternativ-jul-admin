@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import { useEvents } from '../context/EventContext'
 import type { Donor, DonorMessage, DonorMessageCategory, DonorMessageStatus } from '../types'
+import PlanNewGoods from '../components/matplan/PlanNewGoods'
 import PlanSuggestions from '../components/matplan/PlanSuggestions'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented, Select } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
@@ -65,7 +66,11 @@ export default function Henvendelser() {
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
   if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til henvendelser.</p>
 
-  const replace = (updated: DonorMessage) => setMessages((all) => all.map((m) => (m.id === updated.id ? updated : m)))
+  const replace = (updated: DonorMessage) => {
+    setMessages((all) => all.map((m) => (m.id === updated.id ? updated : m)))
+    // Adding goods to the food plan can have made the giver.
+    if (updated.donor && !donors.some((d) => d.id === updated.donor)) api.donors().then(setDonors).catch(() => {})
+  }
 
   return (
     <div>
@@ -365,15 +370,17 @@ function MessageCard({
           </div>
           )}
 
-          {!sent && m.ai_status === 'done' && ((m.plan_suggestions?.length ?? 0) > 0 || (m.plan_unmatched?.length ?? 0) > 0) && (
+          {!sent && m.ai_status === 'done' && ((m.plan_suggestions?.length ?? 0) > 0 || (m.plan_new_goods?.length ?? 0) > 0) && (
           <div className="rounded-lg border border-gold-300 bg-gold-300/10 p-3">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-600">Forslag til matplanen: sjekk selv</p>
-            <PlanSuggestions messageId={m.id} suggestions={m.plan_suggestions} onChanged={onChanged} />
-            {m.plan_unmatched.length > 0 && (
-              <p className="mt-2 text-xs text-ink-600">
-                Fant ingen linje i matplanen for: {m.plan_unmatched.join(', ')}. Har du byttet giver, trykk «Sorter på nytt».
-              </p>
-            )}
+            <div className="flex flex-col gap-3">
+              {m.plan_suggestions.length > 0 && (
+                <PlanSuggestions messageId={m.id} suggestions={m.plan_suggestions} onChanged={onChanged} />
+              )}
+              {(m.plan_new_goods?.length ?? 0) > 0 && (
+                <PlanNewGoods messageId={m.id} goods={m.plan_new_goods} askDonor={!m.donor} onChanged={onChanged} />
+              )}
+            </div>
           </div>
           )}
 

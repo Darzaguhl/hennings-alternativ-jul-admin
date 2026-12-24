@@ -8,6 +8,7 @@ const describe = ({ changes: c, unit }: PlanSuggestion) =>
   [
     c.status && (c.status === 'declined' ? 'Takket nei' : STATUS_LABEL[c.status]),
     c.quantity_confirmed && `${trim(c.quantity_confirmed)} ${unit}`.trim(),
+    c.quantity_requested && `${trim(c.quantity_requested)} ${unit}`.trim(),
     c.pickup_from && `hentes ${when(c.pickup_from)}`,
     c.delivery_date && `dato ${shortDate(c.delivery_date)}`,
     c.pickup_address,
@@ -52,7 +53,12 @@ export default function PlanSuggestions({
             {showItem && <span className="font-medium">{s.item_name} → </span>}
             {describe(s)}
             {s.warning && <span className="block text-xs text-gold-600">{s.warning}</span>}
-            {s.applied && <span className="block text-xs text-ink-400">Brukt av {s.applied.by}</span>}
+            {s.applied && (
+              <span className="block text-xs text-ink-400">
+                {s.created ? 'Lagt til' : 'Brukt'} av {s.applied.by}
+                {s.created && '. «Angre» fjerner linjen.'}
+              </span>
+            )}
           </p>
           {s.applied ? (
             <button

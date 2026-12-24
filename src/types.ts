@@ -1072,8 +1072,20 @@ export interface DonorMessage {
   draft_subject: string
   draft_body: string
   plan_suggestions: PlanSuggestion[]
-  // Goods the mail names that no planned line was found for.
-  plan_unmatched: string[]
+  // Goods the mail offers that there is no food line for.
+  plan_new_goods: PlanNewGood[]
+}
+
+export interface PlanNewGood {
+  item: number
+  what: string
+  item_name: string
+  quantity: string | null
+  unit: string
+  status: PlanStatus
+  year: number
+  // Only filled in when we don't know who the mail is from.
+  donor_name: string
 }
 
 // What a mail would change on one food line, or did.
@@ -1085,6 +1097,7 @@ export interface PlanSuggestion {
   changes: {
     status?: PlanStatus
     quantity_confirmed?: string
+    quantity_requested?: string
     pickup_from?: string
     delivery_date?: string
     pickup_address?: string
@@ -1093,6 +1106,8 @@ export interface PlanSuggestion {
   }
   warning: string
   applied: { by: string; at: string } | null
+  // The line was made from the mail, so «Angre» removes it.
+  created: boolean
 }
 
 // A donor's whole story, newest first: what they wrote, what we noted about calls and meetings, and each gift line.
