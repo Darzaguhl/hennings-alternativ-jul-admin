@@ -187,15 +187,12 @@ export default function Planlegging() {
     }
   }
 
-  const acceptSuggestion = async () => {
-    if (shiftId === null || !suggestion) return
+  const acceptSuggestion = async (placements: { user_id: number; slot: number }[]) => {
+    if (shiftId === null) return
     setBusy(true)
     setError('')
     try {
-      await api.applySuggestion(
-        shiftId,
-        suggestion.placements.map((p) => ({ user_id: p.user, slot: p.slot })),
-      )
+      await api.applySuggestion(shiftId, placements)
     } catch (err) {
       setError(message(err, 'Kunne ikke bruke forslaget.'))
     } finally {
@@ -433,7 +430,8 @@ export default function Planlegging() {
           {suggestion && (
             <SuggestionPanel
               suggestion={suggestion}
-              colours={new Map(board.slots.map((s) => [s.id, s.color]))}
+              slots={board.slots}
+              people={board.people}
               busy={busy}
               onAccept={acceptSuggestion}
               onCancel={() => setSuggestion(null)}
