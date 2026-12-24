@@ -123,3 +123,14 @@ input[type="number"] {
     text-transform: uppercase;
   }
 }
+
+/* The people just moved on the planning board, marked for a moment where they ended up. */
+@keyframes landed {
+  0%,
+  35% {
+    background-color: rgb(201 154 61 / 0.28);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
