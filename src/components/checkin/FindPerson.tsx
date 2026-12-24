@@ -16,6 +16,7 @@ export default function FindPerson({
   failed,
   busyUserId,
   onCheckin,
+  onSwitch,
 }: {
   users: User[]
   vakt: ArrivalVakt | undefined
@@ -24,6 +25,8 @@ export default function FindPerson({
   failed: boolean
   busyUserId: number | null
   onCheckin: (userId: number, shiftId?: number) => Promise<boolean>
+  // Puts another vakt on the desk. The search stays, so the person can be checked in there.
+  onSwitch: (shiftId: number) => void
 }) {
   const [search, setSearch] = useState('')
   const term = search.trim().toLowerCase()
@@ -77,7 +80,15 @@ export default function FindPerson({
         return row(u.id, name, <span className="text-ink-600">{at.oppgaver.join(', ')}</span>, button(u.id, vakt?.shift))
       if (at.kind === 'here') return row(u.id, name, email, <Badge tone="success">Sjekket inn</Badge>)
       if (at.kind === 'other')
-        return row(u.id, name, warning(`Ikke på denne vakta. Påmeldt ${at.vakt.title}.`), null, true)
+        return row(
+          u.id,
+          name,
+          warning(`Ikke på denne vakta. Påmeldt ${at.vakt.title}.`),
+          <Button variant="secondary" className="flex-shrink-0 whitespace-nowrap" onClick={() => onSwitch(at.vakt.shift)}>
+            Bytt til den vakta
+          </Button>,
+          true,
+        )
       if (at.kind === 'waiting')
         return row(u.id, name, warning('Ikke godkjent ennå. Påmeldingen må godkjennes under Påmeldinger først.'), null, true)
       return row(

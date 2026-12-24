@@ -1,10 +1,14 @@
 import type { ArrivalVakt } from '../../types'
 
+export function isOpen(vakt: ArrivalVakt, now = Date.now()): boolean {
+  return Date.parse(vakt.opens) <= now && now < Date.parse(vakt.closes)
+}
+
 /** The vakt people are arriving for: the one open for check-in that started last, else the next to open, else
  *  the last of the day. */
 export function currentVakt(vakter: ArrivalVakt[], now = Date.now()): ArrivalVakt | undefined {
   const byOpening = [...vakter].sort((a, b) => Date.parse(a.opens) - Date.parse(b.opens))
-  const open = byOpening.filter((v) => Date.parse(v.opens) <= now && now < Date.parse(v.closes))
+  const open = byOpening.filter((v) => isOpen(v, now))
   return open[open.length - 1] ?? byOpening.find((v) => Date.parse(v.opens) > now) ?? byOpening[byOpening.length - 1]
 }
 
