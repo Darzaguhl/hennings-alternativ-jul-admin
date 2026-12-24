@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
@@ -43,6 +43,14 @@ export default function Live() {
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState<IncidentDraft | null>(null)
+  // Fullscreen shows Live alone, without the menu: for a screen on the wall or a tablet on the counter.
+  const page = useRef<HTMLDivElement>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+  useEffect(() => {
+    const changed = () => setFullscreen(document.fullscreenElement !== null)
+    document.addEventListener('fullscreenchange', changed)
+    return () => document.removeEventListener('fullscreenchange', changed)
+  }, [])
 
   const eventId = selectedEvent?.id
   const load = useCallback(() => {
@@ -103,8 +111,25 @@ export default function Live() {
     act(() => api.handleIncident(selectedEvent.id, entry.id, resolution), 'Kunne ikke lagre.')
 
   return (
-    <div>
-      <PageHeader title="Live" subtitle="Hvem som er hvor, mens vakten pågår" />
+    <div ref={page} className={fullscreen ? 'h-full overflow-y-auto bg-cream-100 p-6' : undefined}>
+      <PageHeader
+        title="Live"
+        subtitle="Hvem som er hvor, mens vakten pågår"
+        action={
+          // Not offered where the browser can't (iPhone).
+          document.fullscreenEnabled ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const change = fullscreen ? document.exitFullscreen() : page.current?.requestFullscreen()
+                change?.catch(() => setActionError('Nettleseren tillot ikke fullskjerm.'))
+              }}
+            >
+              {fullscreen ? 'Avslutt fullskjerm' : 'Fullskjerm'}
+            </Button>
+          ) : undefined
+        }
+      />
       <ErrorText>{actionError || error}</ErrorText>
 
       {!data && !error && <p className="text-ink-600">Laster …</p>}
