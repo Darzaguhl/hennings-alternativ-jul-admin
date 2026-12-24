@@ -636,6 +636,7 @@ export default function Matplan() {
           position={{ index: editing.order.indexOf(editing.id), total: editing.order.length }}
           onStep={step}
           onPatch={patchLine}
+          onPlanChanged={reload}
           onDelete={deleteLine}
           onClose={() => setEditing(null)}
         />

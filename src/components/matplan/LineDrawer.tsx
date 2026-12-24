@@ -81,6 +81,7 @@ export default function LineDrawer({
   position,
   onStep,
   onPatch,
+  onPlanChanged,
   onDelete,
   onClose,
 }: {
@@ -98,6 +99,8 @@ export default function LineDrawer({
   position: { index: number; total: number }
   onStep: (delta: 1 | -1) => void
   onPatch: (id: number, patch: Record<string, unknown>) => void
+  /** A line was changed from a mail's suggestion. */
+  onPlanChanged: () => void
   onDelete: (line: PlanLine) => void
   onClose: () => void
 }) {
@@ -359,7 +362,7 @@ export default function LineDrawer({
 
       {line.donor !== null && (
         <div className="mt-5 border-t border-cream-200 pt-3">
-          <DonorHistory key={line.donor} donorId={line.donor} compact onDirtyChange={onNoteDirty} />
+          <DonorHistory key={line.donor} donorId={line.donor} compact lineId={line.id} onPlanChanged={onPlanChanged} onDirtyChange={onNoteDirty} />
         </div>
       )}
 

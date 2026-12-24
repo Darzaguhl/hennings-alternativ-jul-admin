@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api/client'
 import type { DonorHistory as History, DonorHistoryEvent, DonorNoteKind } from '../../types'
 import { Badge, Button, ErrorText, Input, Label, Select } from '../ui'
 import { useUnsavedChanges } from '../unsaved'
+import PlanSuggestions from '../matplan/PlanSuggestions'
 import { STATUS_LABEL, STATUS_TONE, kr, trim } from '../matplan/shared'
 
 const KIND_LABEL: Record<DonorNoteKind, string> = { note: 'Notat', call: 'Samtale', meeting: 'Møte', email: 'E-post' }
@@ -94,11 +95,16 @@ export default function DonorHistory({
   donorId,
   onNoteAdded,
   compact = false,
+  lineId,
+  onPlanChanged,
   onDirtyChange,
 }: {
   donorId: number
   onNoteAdded?: () => void
   compact?: boolean
+  // The food line it sits beside: what the mail suggests for it is shown on top.
+  lineId?: number
+  onPlanChanged?: () => void
   onDirtyChange?: (dirty: boolean) => void
 }) {
   const [history, setHistory] = useState<History | null>(null)
@@ -157,6 +163,11 @@ export default function DonorHistory({
 
   const events = (history?.events ?? []).filter((e) => !compact || e.type !== 'line')
   const shown = showAll ? events : events.slice(0, compact ? 4 : 12)
+  // Newest first. An older mail's suggestion is not offered once a newer one is about the same line.
+  const aboutLine = events.flatMap((e) =>
+    e.type === 'message' ? (e.plan_suggestions ?? []).filter((s) => s.line === lineId).map((s) => ({ mail: e, s })) : [],
+  )
+  const offered = aboutLine.filter(({ s }, i) => i === 0 || s.applied)
 
   return (
     <div>
@@ -174,6 +185,24 @@ export default function DonorHistory({
           </Link>
         )}
       </div>
+
+      {offered.map(({ mail, s }) => (
+        <div key={mail.id} className="mb-3 rounded-lg border border-gold-300 bg-gold-300/10 p-3">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-600">
+            {s.applied ? 'Brukt fra' : 'Forslag fra'} e-post {day(mail.date)}
+          </p>
+          <PlanSuggestions
+            messageId={mail.id}
+            suggestions={[s]}
+            showItem={false}
+            onChanged={() => {
+              load()
+              onPlanChanged?.()
+            }}
+          />
+          <Body text={mail.body} />
+        </div>
+      ))}
 
       {!writing && (
         <Button variant="secondary" className="mb-3 !px-3 !py-1 !text-xs" onClick={() => setWriting(true)}>

@@ -326,6 +326,10 @@ export const api = {
   updateDonorMessage: (id: number, data: Partial<DonorMessage>) =>
     request<DonorMessage>(`/api/donor-messages/${id}/`, { method: 'PATCH', body: data }),
   deleteDonorMessage: (id: number) => request<void>(`/api/donor-messages/${id}/`, { method: 'DELETE' }),
+  applyPlanSuggestion: (id: number, line: number) =>
+    request<DonorMessage>(`/api/donor-messages/${id}/apply-plan/`, { method: 'POST', body: { line } }),
+  undoPlanSuggestion: (id: number, line: number) =>
+    request<DonorMessage>(`/api/donor-messages/${id}/undo-plan/`, { method: 'POST', body: { line } }),
   sortDonorMessage: (id: number) => request<DonorMessage>(`/api/donor-messages/${id}/sort/`, { method: 'POST' }),
   draftDonorMessage: (id: number, instruction: string) =>
     request<DonorMessage>(`/api/donor-messages/${id}/draft/`, { method: 'POST', body: { instruction } }),
