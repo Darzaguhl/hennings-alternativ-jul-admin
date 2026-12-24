@@ -70,6 +70,8 @@ import type {
   LeaderGrid,
   Staffing,
   StaffingStandard,
+  IncidentKind,
+  LiveEntry,
   LiveResponse,
   Suggestion,
   User,
@@ -509,8 +511,13 @@ export const api = {
     }),
   leaderGrid: (eventId: number) => request<LeaderGrid>(`/api/events/${eventId}/leader-grid/`),
   board: (shiftId: number) => request<Board>(`/api/shifts/${shiftId}/board/`),
-  live: (eventId: number, shiftId?: number) =>
-    request<LiveResponse>(`/api/events/${eventId}/live/`, { params: shiftId ? { shift: shiftId } : undefined }),
+  live: (eventId: number) => request<LiveResponse>(`/api/events/${eventId}/live/`),
+  incidents: (eventId: number) =>
+    request<{ log: LiveEntry[]; incident_kinds: IncidentKind[] }>(`/api/events/${eventId}/incidents/`),
+  reportIncident: (eventId: number, body: { shift: number; slot: number | null; kind: string; text: string; urgent: boolean }) =>
+    request<{ id: number }>(`/api/events/${eventId}/incidents/`, { method: 'POST', body }),
+  handleIncident: (eventId: number, incidentId: number, resolution: string) =>
+    request<{ open: boolean }>(`/api/events/${eventId}/incidents/${incidentId}/handle/`, { method: 'POST', body: { resolution } }),
   askForHelp: (eventId: number, slot: number, needed: number, note: string) =>
     request<{ id: number }>(`/api/events/${eventId}/help/`, { method: 'POST', body: { slot, needed, note } }),
   sendHelp: (eventId: number, requestId: number, userId: number) =>
