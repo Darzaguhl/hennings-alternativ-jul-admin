@@ -356,10 +356,10 @@ export default function Matplan() {
             )}
           </td>
         )}
-        <td className="max-w-[18rem] px-3 py-2">
+        <td className="px-3 py-2">
           <Badge tone={STATUS_TONE[l.status]}>{l.status === 'declined' ? 'Takket nei' : STATUS_LABEL[l.status]}</Badge>
           {note(l) && (
-            <p className="mt-0.5 truncate text-xs text-ink-600" title={note(l)}>
+            <p className="mt-0.5 w-fit max-w-[14rem] truncate text-xs text-ink-600" title={note(l)}>
               {note(l)}
             </p>
           )}
@@ -562,7 +562,10 @@ export default function Matplan() {
             <thead>
               <tr className="border-b border-cream-200 text-xs uppercase tracking-wide text-ink-600">
                 {columns.map((c) => (
-                  <th key={c} className={`px-3 py-3 font-semibold ${c === 'Mengde' ? 'text-right' : 'text-left'}`}>
+                  <th
+                    key={c}
+                    className={`px-3 py-3 font-semibold ${c === 'Mengde' ? 'text-right' : 'text-left'} ${c === 'Giver' ? 'hidden lg:table-cell' : ''}`}
+                  >
                     {c}
                   </th>
                 ))}
@@ -603,8 +606,10 @@ export default function Matplan() {
                           <td className="px-3 py-2">
                             <button className="text-left font-medium">{l.item_name}</button>
                             {l.unit && <span className="ml-1 text-xs text-ink-400">({l.unit})</span>}
+                            {/* A narrow window has no room for its own column. */}
+                            {l.donor_name && <span className="block text-xs text-ink-600 lg:hidden">{l.donor_name}</span>}
                           </td>
-                          <td className="px-3 py-2 text-ink-600">
+                          <td className="hidden px-3 py-2 text-ink-600 lg:table-cell">
                             {l.donor_name ?? '—'}
                             {l.via_donor_name && <span className="text-xs text-ink-400"> via {l.via_donor_name}</span>}
                           </td>
