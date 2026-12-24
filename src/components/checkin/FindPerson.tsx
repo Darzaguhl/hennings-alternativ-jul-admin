@@ -32,13 +32,14 @@ export default function FindPerson({
   const checkIn = (userId: number, shiftId?: number) =>
     onCheckin(userId, shiftId).then((done) => done && setSearch(''))
 
-  const button = (userId: number, shiftId: number | undefined, label = 'Sjekk inn') => (
+  // Only ever to the vakt on the desk: the door checks in one vakt at a time.
+  const button = (userId: number, shiftId: number | undefined) => (
     <Button
       className="flex-shrink-0 whitespace-nowrap !py-2.5"
       disabled={busyUserId === userId}
       onClick={() => checkIn(userId, shiftId)}
     >
-      {busyUserId === userId ? 'Sjekker inn …' : label}
+      {busyUserId === userId ? 'Sjekker inn …' : 'Sjekk inn'}
     </Button>
   )
 
@@ -76,13 +77,7 @@ export default function FindPerson({
         return row(u.id, name, <span className="text-ink-600">{at.oppgaver.join(', ')}</span>, button(u.id, vakt?.shift))
       if (at.kind === 'here') return row(u.id, name, email, <Badge tone="success">Sjekket inn</Badge>)
       if (at.kind === 'other')
-        return row(
-          u.id,
-          name,
-          warning(`Ikke på denne vakta. Påmeldt ${at.vakt.title}.`),
-          button(u.id, at.vakt.shift, `Sjekk inn til ${at.vakt.start_time.slice(0, 5)}-vakta`),
-          true,
-        )
+        return row(u.id, name, warning(`Ikke på denne vakta. Påmeldt ${at.vakt.title}.`), null, true)
       if (at.kind === 'waiting')
         return row(u.id, name, warning('Ikke godkjent ennå. Påmeldingen må godkjennes under Påmeldinger først.'), null, true)
       return row(
