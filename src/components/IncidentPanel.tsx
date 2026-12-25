@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { IncidentKind, Live, LiveEntry } from '../types'
 import { Badge, Button, Card, Select } from './ui'
 import IncidentEntry from './IncidentEntry'
-import { emptyDraft, type IncidentDraft } from '../utils/incidents'
+import { emptyDraft, showHelpCard, type IncidentDraft } from '../utils/incidents'
 
 // «Hendelser»: what the leaders tell each other during the vakt. One line each; a long one is cut with «…»
 // and opens when pressed.
@@ -30,6 +30,8 @@ export default function IncidentPanel({
   const unfinished = log.filter((e) => e.closed_at === null).length
   const shown = vakter.map((v) => v.shift.id)
   const newest = shown[shown.length - 1]
+  // The help requests that have a card on the screen.
+  const asked = new Set(vakter.flatMap((v) => v.help.map((h) => h.id)))
 
   return (
     <Card className="!p-3">
@@ -61,6 +63,7 @@ export default function IncidentPanel({
               busy={busy}
               onToggle={() => setOpen(open === entry.key ? null : entry.key)}
               onHandle={onHandle}
+              onShowRequest={entry.type === 'help' && asked.has(entry.id) ? () => showHelpCard(entry.id) : undefined}
             />
           ))}
         </ul>
