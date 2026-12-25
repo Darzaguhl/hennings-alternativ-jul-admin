@@ -13,6 +13,7 @@ export default function IncidentEntry({
   busy,
   onToggle,
   onHandle,
+  onShowRequest,
 }: {
   entry: LiveEntry
   label: string
@@ -22,6 +23,8 @@ export default function IncidentEntry({
   busy: boolean
   onToggle: () => void
   onHandle: (entry: LiveEntry, resolution: string) => void
+  // For an open help request: go to its card. Left out where there is no card on the page.
+  onShowRequest?: () => void
 }) {
   const [resolution, setResolution] = useState('')
   const done = entry.closed_at !== null
@@ -56,7 +59,14 @@ export default function IncidentEntry({
             : `Løst ${clock(entry.closed_at!)}${entry.closed_by ? ` av ${entry.closed_by}` : ''}${entry.resolution ? ` · ${entry.resolution}` : ''}`}
         </p>
       )}
-      {open && !done && entry.type === 'help' && <p className="mt-1 text-xs text-ink-600">Svar på den under «Trenger hjelp».</p>}
+      {open && !done && entry.type === 'help' &&
+        (onShowRequest ? (
+          <button type="button" onClick={onShowRequest} className="mt-1 text-xs font-semibold text-green-800 underline">
+            Vis forespørselen
+          </button>
+        ) : (
+          <p className="mt-1 text-xs text-ink-600">Den besvares på Live-siden mens vakten pågår.</p>
+        ))}
       {open && entry.can_close && (
         <form
           className="mt-1.5 flex flex-wrap items-center gap-2"
