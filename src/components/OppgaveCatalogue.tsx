@@ -241,10 +241,16 @@ export default function OppgaveCatalogue() {
                 </div>
               )}
               {renaming?.id !== skill.id && (
-                <InstructionEditor
-                  skill={skill}
-                  onSaved={(updated) => setSkills((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))}
-                />
+                <>
+                  <SummaryEditor
+                    skill={skill}
+                    onSaved={(updated) => setSkills((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))}
+                  />
+                  <InstructionEditor
+                    skill={skill}
+                    onSaved={(updated) => setSkills((prev) => prev.map((s) => (s.id === updated.id ? updated : s)))}
+                  />
+                </>
               )}
             </Card>
           ))}
@@ -252,6 +258,66 @@ export default function OppgaveCatalogue() {
         </div>
       )}
     </div>
+  )
+}
+
+const SUMMARY_MAX = 200
+
+// The line about the oppgave that anyone can open on the signup page, before they choose.
+function SummaryEditor({ skill, onSaved }: { skill: Skill; onSaved: (skill: Skill) => void }) {
+  const [text, setText] = useState(skill.summary)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const changed = text !== skill.summary
+
+  const save = async () => {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const updated = await api.updateSkill(skill.id, { summary: text.trim() })
+      onSaved(updated)
+      setText(updated.summary)
+      setMessage('Lagret.')
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message || 'Kunne ikke lagre.' : 'Kunne ikke lagre.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <details className="mt-3 border-t border-cream-200 pt-3">
+      <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-ink-700">
+        Kort beskrivelse på påmeldingssiden
+        {skill.summary ? <Badge tone="success">skrevet</Badge> : <Badge tone="neutral">ikke skrevet</Badge>}
+      </summary>
+      <div className="mt-2">
+        <textarea
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setMessage('')
+          }}
+          rows={2}
+          maxLength={SUMMARY_MAX}
+          aria-label={`Kort beskrivelse av ${skill.name}`}
+          placeholder="Én eller to setninger om hva oppgaven går ut på."
+          className="w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Button onClick={save} disabled={busy || !changed} className="!px-3 !py-1.5 !text-xs">
+            {busy ? 'Lagrer …' : 'Lagre beskrivelse'}
+          </Button>
+          <span className="text-xs text-ink-400">
+            {text.length} av {SUMMARY_MAX} tegn. Alle kan lese dette.
+          </span>
+          {message && <span className="text-sm text-green-800">{message}</span>}
+        </div>
+        <ErrorText>{error}</ErrorText>
+      </div>
+    </details>
   )
 }
 
