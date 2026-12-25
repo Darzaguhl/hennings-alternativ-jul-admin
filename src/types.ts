@@ -62,6 +62,8 @@ export interface Event {
   signup_opens_at: string | null
   signup_closes_at: string | null
   signups_open: boolean
+  // On: volunteers see how many have signed up for each vakt.
+  show_vakt_counts: boolean
   // Off: checked in and placed counts as at the station. On: a check-in at the station too («på plass»).
   station_checkin: boolean
   // On: the code shown at the door changes every half minute. Off: one fixed code that can be printed.
