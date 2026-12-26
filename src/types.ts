@@ -64,6 +64,11 @@ export interface Event {
   signups_open: boolean
   // On: volunteers see how many have signed up for each vakt.
   show_vakt_counts: boolean
+  // What the numbers volunteers see count, and whether each oppgave shows them too.
+  vakt_counts_mode: 'requests' | 'approved'
+  show_oppgave_counts: boolean
+  // Leaving a vakt is a request with a message that the planners answer.
+  cancel_needs_approval: boolean
   // Off: checked in and placed counts as at the station. On: a check-in at the station too («på plass»).
   station_checkin: boolean
   // On: the code shown at the door changes every half minute. Off: one fixed code that can be printed.
@@ -864,7 +869,7 @@ export interface AISettings {
 }
 
 export interface TodoItem {
-  key: 'help' | 'short_critical' | 'work_late' | 'feedback' | 'unplaced' | 'short' | 'unpublished' | 'no_leader' | 'work_unowned'
+  key: 'help' | 'short_critical' | 'work_late' | 'feedback' | 'unplaced' | 'short' | 'unpublished' | 'no_leader' | 'work_unowned' | 'cancel_requests'
   count: number
   severity: 'urgent' | 'normal'
   /** The first vakt it is about, to open it directly. */
@@ -1287,11 +1292,11 @@ export interface MyHotelRequest {
 
 // Signups, however they came in.
 export type SignupSource = 'web' | 'app' | 'email' | 'import' | 'admin' | 'unknown'
-export type SignupAnswer = 'approve' | 'deny' | 'cancel'
+export type SignupAnswer = 'approve' | 'deny' | 'cancel' | 'release' | 'keep'
 export type SignupStatus = 'waiting' | 'approved' | 'denied' | 'cancelled'
 export interface SignupLogEntry {
   at: string
-  action: 'signup' | 'withdraw' | SignupAnswer
+  action: 'signup' | 'withdraw' | 'approve' | 'deny' | 'cancel' | 'request' | 'retract' | 'keep'
   source: SignupSource
   label: string
   event: number
@@ -1326,6 +1331,9 @@ export interface SignupVakt {
     fallback: boolean
     status: SignupStatus
     message: string
+    // The volunteer's request to be taken off; open while cancel_requested_at is set.
+    cancel_reason: string
+    cancel_requested_at: string | null
 }
 
 
