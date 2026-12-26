@@ -129,6 +129,16 @@ export default function Arrangement() {
     }
   }
 
+  const toggleVaktCounts = async () => {
+    setSignupWindowError('')
+    try {
+      await api.updateEvent(selectedEvent.id, { show_vakt_counts: !selectedEvent.show_vakt_counts })
+      refresh()
+    } catch (err) {
+      setSignupWindowError(err instanceof ApiError ? err.message : 'Kunne ikke endre innstillingen.')
+    }
+  }
+
   const toggleStationCheckin = async () => {
     setError('')
     try {
@@ -318,6 +328,17 @@ export default function Arrangement() {
           {signupWindowStatus && <p className="text-sm text-green-800">{signupWindowStatus}</p>}
           <Button onClick={handleSaveSignupWindow} disabled={savingSignupWindow} className="self-start">
             {savingSignupWindow ? 'Lagrer …' : 'Lagre'}
+          </Button>
+        </div>
+        <div className="mt-4 border-t border-cream-200 pt-3">
+          <h3 className="mb-1 text-sm font-semibold text-ink-900">Antall påmeldte per vakt</h3>
+          <p className="mb-3 text-sm text-ink-600">
+            {selectedEvent.show_vakt_counts
+              ? 'Vises: de frivillige ser på påmeldingssiden og i appen hvor mange som er påmeldt hver vakt, og hvor mange som mangler der bemanningen har et minimum.'
+              : 'Skjult: de frivillige ser ingen tall.'}
+          </p>
+          <Button variant="secondary" onClick={toggleVaktCounts}>
+            {selectedEvent.show_vakt_counts ? 'Skjul antallet' : 'Vis antallet'}
           </Button>
         </div>
       </Card>
