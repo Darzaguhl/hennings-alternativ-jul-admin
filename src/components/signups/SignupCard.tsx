@@ -51,8 +51,8 @@ export default function SignupCard({
 
   const decide = (action: SignupAnswer, vakter: SignupVakt[]) => {
     const what = vakter.map((v) => v.title).join(', ')
-    if (action !== 'approve') {
-      const verb = action === 'deny' ? 'Avslå' : 'Kansellere'
+    if (action === 'deny' || action === 'cancel' || action === 'release') {
+      const verb = action === 'deny' ? 'Avslå' : action === 'cancel' ? 'Kansellere' : 'Melde av'
       if (!confirm(`${verb} ${what} for ${p.name}? Påmeldingen på vakten fjernes, og personen får beskjed.`)) return
     }
     run(async () => {
@@ -115,6 +115,15 @@ export default function SignupCard({
                 {[...v.choices.map((c) => `${c.choice}. ${c.name}`), ...(v.fallback ? ['Hva som helst'] : [])].join(' · ')}
               </span>
               {v.message && <span className="block text-xs text-ink-600">Sendt med svaret: {v.message}</span>}
+              {v.cancel_requested_at && (
+                <span className="mt-1 block rounded-lg bg-gold-300/20 px-3 py-2">
+                  <span className="block text-xs font-semibold text-ink-900">Vil bli meldt av · {at(v.cancel_requested_at)}</span>
+                  <span className="block whitespace-pre-wrap">{v.cancel_reason}</span>
+                </span>
+              )}
+              {!v.cancel_requested_at && v.status === 'cancelled' && v.cancel_reason && (
+                <span className="block text-xs text-ink-600">Ba om å bli meldt av: {v.cancel_reason}</span>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone={STATUS[v.status].tone}>{STATUS[v.status].label}</Badge>
@@ -123,13 +132,23 @@ export default function SignupCard({
                   Godkjenn
                 </Button>
               )}
+              {v.cancel_requested_at && (
+                <>
+                  <Button variant="danger" className={small} disabled={busy} onClick={() => decide('release', [v])}>
+                    Meld av
+                  </Button>
+                  <Button variant="secondary" className={small} disabled={busy} onClick={() => decide('keep', [v])}>
+                    Behold på vakten
+                  </Button>
+                </>
+              )}
               {/* A no answers a waiting signup; an approved one is called off. */}
-              {v.status === 'waiting' && (
+              {!v.cancel_requested_at && v.status === 'waiting' && (
                 <Button variant="danger" className={small} disabled={busy} onClick={() => decide('deny', [v])}>
                   Avslå
                 </Button>
               )}
-              {v.status === 'approved' && (
+              {!v.cancel_requested_at && v.status === 'approved' && (
                 <Button variant="secondary" className={small} disabled={busy} onClick={() => decide('cancel', [v])}>
                   Kanseller
                 </Button>

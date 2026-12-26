@@ -8,7 +8,10 @@ export const ranked = (names: string[]) => {
   return [...(specific.length > 1 ? specific.map((n, i) => `${i + 1}. ${n}`) : specific), ...names.filter((n) => n === 'Hva som helst')].join(', ')
 }
 
-const DID = { signup: 'Meldte på', withdraw: 'Meldte av', approve: 'Godkjent', deny: 'Avslått', cancel: 'Kansellert' }
+const DID = {
+  signup: 'Meldte på', withdraw: 'Meldte av', approve: 'Godkjent', deny: 'Avslått', cancel: 'Kansellert',
+  request: 'Ba om å bli meldt av', retract: 'Trakk forespørselen', keep: 'Beholdt på vakten',
+}
 
 export function SignupHistory({ entries }: { entries: SignupLogEntry[] }) {
   return (

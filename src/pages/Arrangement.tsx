@@ -6,7 +6,7 @@ import IncidentAlerts from '../components/IncidentAlerts'
 import AISettings from '../components/AISettings'
 import VolunteerInfoCard from '../components/VolunteerInfoCard'
 import CheckinTimesCard from '../components/CheckinTimesCard'
-import { Badge, Button, Card, ErrorText, Input, Label, PageHeader } from '../components/ui'
+import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
 
 const eventYearLabel = (event: Event) => {
@@ -129,10 +129,11 @@ export default function Arrangement() {
     }
   }
 
-  const toggleVaktCounts = async () => {
+  // What volunteers are shown about signups, and how they leave a vakt.
+  const changeSignupSetting = async (data: Partial<Event>) => {
     setSignupWindowError('')
     try {
-      await api.updateEvent(selectedEvent.id, { show_vakt_counts: !selectedEvent.show_vakt_counts })
+      await api.updateEvent(selectedEvent.id, data)
       refresh()
     } catch (err) {
       setSignupWindowError(err instanceof ApiError ? err.message : 'Kunne ikke endre innstillingen.')
@@ -334,11 +335,50 @@ export default function Arrangement() {
           <h3 className="mb-1 text-sm font-semibold text-ink-900">Antall påmeldte per vakt</h3>
           <p className="mb-3 text-sm text-ink-600">
             {selectedEvent.show_vakt_counts
-              ? 'Vises: de frivillige ser på påmeldingssiden og i appen hvor mange som er påmeldt hver vakt, og hvor mange som mangler der bemanningen har et minimum.'
-              : 'Skjult: de frivillige ser ingen tall.'}
+              ? 'Vises: de frivillige ser på nettsiden og i appen hvor mange det er på hver vakt, og hvor mange som mangler der bemanningen har et minimum.'
+              : 'Skjult: de frivillige ser ingen tall per vakt.'}
           </p>
-          <Button variant="secondary" onClick={toggleVaktCounts}>
+          <Button variant="secondary" onClick={() => changeSignupSetting({ show_vakt_counts: !selectedEvent.show_vakt_counts })}>
             {selectedEvent.show_vakt_counts ? 'Skjul antallet' : 'Vis antallet'}
+          </Button>
+        </div>
+        <div className="mt-4 border-t border-cream-200 pt-3">
+          <h3 className="mb-1 text-sm font-semibold text-ink-900">Antall per oppgave</h3>
+          <p className="mb-3 text-sm text-ink-600">
+            {selectedEvent.show_oppgave_counts
+              ? 'Vises: de frivillige ser også hvor mange det er på hver oppgave.'
+              : 'Skjult: de frivillige ser ingen tall per oppgave.'}
+          </p>
+          <Button variant="secondary" onClick={() => changeSignupSetting({ show_oppgave_counts: !selectedEvent.show_oppgave_counts })}>
+            {selectedEvent.show_oppgave_counts ? 'Skjul antallet per oppgave' : 'Vis antallet per oppgave'}
+          </Button>
+        </div>
+        <div className="mt-4 border-t border-cream-200 pt-3">
+          <h3 className="mb-1 text-sm font-semibold text-ink-900">Hva tallene teller</h3>
+          <p className="mb-3 text-sm text-ink-600">
+            {selectedEvent.vakt_counts_mode === 'approved'
+              ? 'Bare godkjente: de som venter på svar er ikke med.'
+              : 'Alle påmeldte: også de som venter på godkjenning.'}
+          </p>
+          <Segmented
+            label="Hva tallene teller"
+            value={selectedEvent.vakt_counts_mode}
+            onChange={(vakt_counts_mode) => changeSignupSetting({ vakt_counts_mode })}
+            options={[
+              { value: 'requests', label: 'Alle påmeldte' },
+              { value: 'approved', label: 'Bare godkjente' },
+            ]}
+          />
+        </div>
+        <div className="mt-4 border-t border-cream-200 pt-3">
+          <h3 className="mb-1 text-sm font-semibold text-ink-900">Avmelding</h3>
+          <p className="mb-3 text-sm text-ink-600">
+            {selectedEvent.cancel_needs_approval
+              ? 'Påmeldingen er bindende: den frivillige sender en forespørsel med en melding, og dere svarer under Påmeldinger.'
+              : 'Den frivillige melder seg av selv.'}
+          </p>
+          <Button variant="secondary" onClick={() => changeSignupSetting({ cancel_needs_approval: !selectedEvent.cancel_needs_approval })}>
+            {selectedEvent.cancel_needs_approval ? 'La frivillige melde seg av selv' : 'Krev forespørsel'}
           </Button>
         </div>
       </Card>

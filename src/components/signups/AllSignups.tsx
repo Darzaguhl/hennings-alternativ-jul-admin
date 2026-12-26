@@ -7,17 +7,25 @@ import { message } from '../artists/shared'
 import { SOURCE } from './shared'
 import SignupCard from './SignupCard'
 
-type Answer = 'waiting' | 'approved' | 'refused' | 'all'
+type Answer = 'waiting' | 'leaving' | 'approved' | 'refused' | 'all'
 const has = (p: SignupPerson, answer: Answer) =>
-  answer === 'all' || p.vakter.some((v) => (answer === 'refused' ? v.status === 'denied' || v.status === 'cancelled' : v.status === answer))
+  answer === 'all' ||
+  p.vakter.some((v) => {
+    if (answer === 'leaving') return v.cancel_requested_at !== null
+    if (answer === 'refused') return v.status === 'denied' || v.status === 'cancelled'
+    return v.status === answer
+  })
 
 // Everyone's signups, however they came in: what each person wants, vakt by vakt and in priority order, and the
 // answer to it. Those still waiting come first to hand; whoever did something last is at the top.
 export default function AllSignups({ eventId }: { eventId: number }) {
   const [people, setPeople] = useState<SignupPerson[] | null>(null)
-  // Opens on everyone; «?vis=venter» (the link on Planlegging) opens those waiting for an answer.
+  // Opens on everyone; «?vis=venter» (the link on Planlegging) opens those waiting for an answer, and
+  // «?vis=avmelding» (the link on Oversikt) those asking to be taken off.
   const [params] = useSearchParams()
-  const [answer, setAnswer] = useState<Answer>(params.get('vis') === 'venter' ? 'waiting' : 'all')
+  const [answer, setAnswer] = useState<Answer>(
+    params.get('vis') === 'venter' ? 'waiting' : params.get('vis') === 'avmelding' ? 'leaving' : 'all',
+  )
   const [search, setSearch] = useState('')
   const [source, setSource] = useState<SignupSource | ''>('')
   const [openId, setOpenId] = useState<number | null>(null)
@@ -60,6 +68,7 @@ export default function AllSignups({ eventId }: { eventId: number }) {
           onChange={setAnswer}
           options={[
             { value: 'waiting', label: `Venter (${count('waiting')})` },
+            { value: 'leaving', label: `Vil bli meldt av (${count('leaving')})` },
             { value: 'approved', label: `Godkjent (${count('approved')})` },
             { value: 'refused', label: `Avslått / kansellert (${count('refused')})` },
             { value: 'all', label: 'Alle' },

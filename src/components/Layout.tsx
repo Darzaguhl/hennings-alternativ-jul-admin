@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventContext'
 import { visibleSections } from '../nav'
 import RehearsalBanner from './RehearsalBanner'
+import OrganisersOnly from './OrganisersOnly'
+import { usesDashboard } from '../utils/roles'
 
 const itemClass = (active: boolean) =>
   `block whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
@@ -20,6 +22,11 @@ export default function Layout() {
   const { events, selectedEvent, selectEvent, loading } = useEvents()
   const { pathname } = useLocation()
   const [accountOpen, setAccountOpen] = useState(false)
+
+  // Decided over all arrangements, so picking another year never locks an organiser out.
+  if (events.length > 0 && !events.some((e) => usesDashboard(e.viewer_role))) {
+    return <OrganisersOnly email={user?.email ?? ''} onLogout={logout} />
+  }
 
   const sections = visibleSections(selectedEvent?.viewer_role)
   // A page under a tab (a volunteer's page) keeps that section highlighted.

@@ -14,6 +14,11 @@ const vaktLink = (vakt: number | null) => (vakt ? `/planlegging?vakt=${vakt}` : 
 
 // What each kind of item says and where it is dealt with.
 const ITEM: Record<TodoItem['key'], (i: TodoItem) => { text: string; to: string; action: string }> = {
+  cancel_requests: (i) => ({
+    text: `${plural(i.count, 'forespørsel', 'forespørsler')} om å bli meldt av en vakt`,
+    to: '/paameldinger?vis=avmelding',
+    action: 'Svar',
+  }),
   help: (i) => ({ text: `${plural(i.count, 'hjelpeforespørsel venter', 'hjelpeforespørsler venter')}`, to: '/live', action: 'Åpne Live' }),
   short_critical: (i) => ({
     text: `${plural(i.count, 'vakt mangler', 'vakter mangler')} kritisk bemanning`,
