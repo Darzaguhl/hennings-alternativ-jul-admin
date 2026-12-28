@@ -56,7 +56,10 @@ const SECTIONS: SectionDef[] = [
   {
     key: 'live',
     label: 'Live',
-    tabs: [{ path: '/live', label: 'Live', show: pool }],
+    tabs: [
+      { path: '/live', label: 'Live', show: pool },
+      { path: '/kart', label: 'Kart', show: pool },
+    ],
   },
   {
     key: 'innsjekk',
