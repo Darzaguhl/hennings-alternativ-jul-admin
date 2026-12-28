@@ -407,6 +407,16 @@ export const api = {
   startRehearsal: () => request<Event>('/api/events/rehearsal/', { method: 'POST' }),
   restartRehearsal: (id: number) => request<Event>(`/api/events/${id}/rehearsal/restart/`, { method: 'POST' }),
   deleteEvent: (id: number) => request<void>(`/api/events/${id}/`, { method: 'DELETE' }),
+  eventMap: (eventId: number) => request<{ html: string; can_edit: boolean }>(`/api/events/${eventId}/map/`),
+  saveMapItem: (eventId: number, kind: 'places' | 'rooms', key: string, item: object) =>
+    request<void>(`/api/events/${eventId}/map/${kind}/${encodeURIComponent(key)}/`, { method: 'PUT', body: item }),
+  removeMapItem: (eventId: number, kind: 'places' | 'rooms', key: string) =>
+    request<void>(`/api/events/${eventId}/map/${kind}/${encodeURIComponent(key)}/`, { method: 'DELETE' }),
+  uploadVenueMap: (files: File[]) => {
+    const body = new FormData()
+    files.forEach((file) => body.append('files', file))
+    return request<{ uploaded_at: string }>('/api/venue-map/', { method: 'POST', body })
+  },
   activateEvent: (id: number) => request<Event>(`/api/events/${id}/activate/`, { method: 'POST' }),
   deactivateEvent: (id: number) => request<Event>(`/api/events/${id}/deactivate/`, { method: 'POST' }),
 

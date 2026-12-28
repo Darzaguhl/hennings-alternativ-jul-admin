@@ -8,6 +8,7 @@ import Vakter from './pages/Vakter'
 import Roller from './pages/Roller'
 import Innsjekk from './pages/Innsjekk'
 import Live from './pages/Live'
+import Kart from './pages/Kart'
 import Ledere from './pages/Ledere'
 import Planlegging from './pages/Planlegging'
 import Arbeidspakker from './pages/Arbeidspakker'
@@ -60,6 +61,7 @@ export default function App() {
               {/* Bemanning became a section of Oppgaver. */}
               <Route path="bemanning" element={<Navigate to="/oppgaver" replace />} />
               <Route path="live" element={<Live />} />
+              <Route path="kart" element={<Kart />} />
               <Route path="roller" element={<Roller />} />
               <Route path="arrangement" element={<Arrangement />} />
               <Route path="historikk" element={<Historikk />} />
