@@ -6,6 +6,7 @@ import IncidentAlerts from '../components/IncidentAlerts'
 import AISettings from '../components/AISettings'
 import VolunteerInfoCard from '../components/VolunteerInfoCard'
 import CheckinTimesCard from '../components/CheckinTimesCard'
+import AppCard from '../components/AppCard'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
 
@@ -384,6 +385,8 @@ export default function Arrangement() {
       </Card>
 
       <CheckinTimesCard event={selectedEvent} onSaved={refresh} />
+
+      <AppCard event={selectedEvent} onSaved={refresh} />
 
       <Card className="mb-8 max-w-lg">
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk-kode ved inngangen</h2>

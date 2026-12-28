@@ -69,6 +69,10 @@ export interface Event {
   show_oppgave_counts: boolean
   // Leaving a vakt is a request with a message that the planners answer.
   cancel_needs_approval: boolean
+  // Where the app is downloaded; blank until it is out. And whether volunteers see achievements.
+  app_ios_url: string
+  app_android_url: string
+  show_achievements: boolean
   // Off: checked in and placed counts as at the station. On: a check-in at the station too («på plass»).
   station_checkin: boolean
   // On: the code shown at the door changes every half minute. Off: one fixed code that can be printed.
