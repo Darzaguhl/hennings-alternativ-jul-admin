@@ -91,7 +91,7 @@ export default function Kart() {
       <PageHeader title="Kart over huset" />
       <p className="mb-3 max-w-2xl text-sm text-ink-600">
         {canEdit
-          ? 'Trykk «Rediger» for å sette ut vaktposter, lager og områder. Det lagres for dette arrangementet. Frivillige med godkjent vakt ser kartet, men ikke lagrene.'
+          ? 'Trykk «Rediger» for å sette ut oppgaver, lager og områder. Det lagres for dette arrangementet. Frivillige med godkjent vakt ser kartet, men ikke lagrene.'
           : 'Dra for å snu, knip eller rull for å zoome.'}
       </p>
       {error && <ErrorText>{error}</ErrorText>}
