@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../api/client'
+import { useAuth } from '../../context/AuthContext'
+import { myName, signed } from '../../utils/mail'
 import { message } from '../matplan/shared'
 import { Button, ErrorText, Input } from '../ui'
 import { useUnsavedChanges } from '../unsaved'
@@ -9,6 +11,8 @@ type Draft = Awaited<ReturnType<typeof api.thankDraft>>
 // A thank-you for what arrived that year, to read, change and send from one's own mail program. Nothing is saved
 // here; the sent mail is what goes into the history, when it goes from a mailbox that is fed in.
 export default function ThankDraft({ donorId, year, onClose }: { donorId: number; year: number; onClose: () => void }) {
+  const { user } = useAuth()
+  const name = myName(user)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
@@ -25,7 +29,8 @@ export default function ThankDraft({ donorId, year, onClose }: { donorId: number
       setBusy(true)
       setError('')
       try {
-        const next = await api.thankDraft(donorId, year, wish)
+        const answer = await api.thankDraft(donorId, year, wish)
+        const next = { ...answer, body: signed(answer.body, name) }
         setDraft(next)
         setSubject(next.subject)
         setBody(next.body)
@@ -37,7 +42,7 @@ export default function ThankDraft({ donorId, year, onClose }: { donorId: number
         setBusy(false)
       }
     },
-    [donorId, year],
+    [donorId, year, name],
   )
   // Once: asking the AI twice for the same draft costs money.
   const started = useRef(false)
@@ -68,7 +73,8 @@ export default function ThankDraft({ donorId, year, onClose }: { donorId: number
           />
           <p className="text-xs text-ink-600">
             {draft.ai ? 'Utkast fra AI. Les det og rett det.' : draft.ai_message ? `AI svarte ikke (${draft.ai_message}), så dette er en enkel mal.` : 'En enkel mal (AI er av).'}{' '}
-            Skriv inn navnet ditt, og send fra den felles postkassen så den kommer med i historikken.
+            {name ? 'Send' : 'Skriv inn navnet ditt, og send'} fra en postkasse som er koblet til (post@ eller din egen), så den
+            kommer med i historikken.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {draft.email ? (

@@ -1073,6 +1073,10 @@ export interface DonorMessage {
   history: string
   status: DonorMessageStatus
   handled_at: string | null
+  /** Set when a sent mail fed in from a mailbox answered this one. */
+  answered_at: string | null
+  answered_from: string
+  answered_by_name: string
   ai_status: 'pending' | 'done' | 'failed' | 'off'
   ai_category: DonorMessageCategory | ''
   ai_urgency: 'haster' | 'vanlig' | ''
