@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import { useEvents } from '../context/EventContext'
+import { useAuth } from '../context/AuthContext'
+import ConnectMail from '../components/ConnectMail'
+import { answeredText, myAddress, myName, signed } from '../utils/mail'
 import type { Donor, DonorMessage, DonorMessageCategory, DonorMessageStatus } from '../types'
 import PlanNewGoods from '../components/matplan/PlanNewGoods'
 import PlanSuggestions from '../components/matplan/PlanSuggestions'
@@ -27,6 +30,9 @@ const when = (iso: string) =>
 export default function Henvendelser() {
   const { selectedEvent } = useEvents()
   const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const { user } = useAuth()
+  // Their own mailbox, when mail from it is fed in.
+  const mine = myAddress(user)
   const [filter, setFilter] = useState<DonorMessageStatus | 'all'>('new')
   const [messages, setMessages] = useState<DonorMessage[]>([])
   const [donors, setDonors] = useState<Donor[]>([])
@@ -100,7 +106,8 @@ export default function Henvendelser() {
           <div className="w-64">
             <Select aria-label="Postboks" value={mailbox} onChange={(e) => setMailbox(e.target.value)}>
               <option value="">Alle postbokser</option>
-              {mailboxes.map((b) => (
+              {mailboxes.includes(mine) && <option value={mine}>Mine ({mine})</option>}
+              {mailboxes.filter((b) => b !== mine).map((b) => (
                 <option key={b} value={b}>
                   {b}
                 </option>
@@ -144,53 +151,6 @@ export default function Henvendelser() {
         {messages.length === 0 && !error && <p className="text-sm text-ink-600">Ingen henvendelser her.</p>}
       </div>
     </div>
-  )
-}
-
-// How mail from the shared mailbox (post@) gets in without anyone pasting it. The people who set it up are the
-// ones with access to the mail system and to the server settings, so this is a guide, not a form.
-function ConnectMail() {
-  const url = `${import.meta.env.VITE_API_BASE_URL}/api/crm/inbox/ingest/`
-  const code = 'block mb-2 overflow-x-auto whitespace-pre rounded-lg bg-cream-100 px-3 py-2 text-xs text-ink-900'
-  return (
-    <details className="mb-4 rounded-lg border border-cream-200 bg-white px-4 py-3 text-sm text-ink-900">
-      <summary className="cursor-pointer font-medium">Få e-post fra post@ inn hit automatisk</summary>
-      <div className="mt-3 flex flex-col gap-3 text-ink-600">
-        <p>
-          Hver ny e-post til den felles postkassen kan legges inn som en henvendelse, uten at noen limer den inn. Den leses av AI
-          etterpå, som for alle andre henvendelser. Det trengs to ting, og de gjøres av den som har tilgang til e-postsystemet og
-          til innstillingene for tjenesten.
-        </p>
-        <div>
-          <p className="font-medium text-ink-900">1. En hemmelig kode</p>
-          <p>
-            Lag en lang tilfeldig kode (for eksempel med <code>openssl rand -hex 32</code>) og legg den inn som innstillingen{' '}
-            <code>DONOR_INBOX_INGEST_TOKEN</code> hos API-tjenesten. Uten den er innlegging av e-post slått av.
-          </p>
-        </div>
-        <div>
-          <p className="font-medium text-ink-900">2. En flyt i Power Automate (Microsoft 365)</p>
-          <p className="mb-1">
-            «Når en ny e-post kommer til en delt postboks (V2)» for post@, etterfulgt av handlingen «HTTP» med disse verdiene:
-          </p>
-          <code className={code}>Metode: POST{'\n'}URL: {url}</code>
-          <code className={code}>Authorization: Bearer &lt;koden fra steg 1&gt;{'\n'}Content-Type: application/x-www-form-urlencoded</code>
-          <p className="mb-1">
-            Brødtekst: dette uttrykket, limt inn på fanen «Uttrykk». Det pakker e-posten slik at anførselstegn og linjeskift i teksten
-            ikke ødelegger meldingen.
-          </p>
-          <code className={code}>{`concat('message_id=', uriComponent(triggerOutputs()?['body/internetMessageId']),
-  '&from_email=', uriComponent(triggerOutputs()?['body/from']),
-  '&subject=', uriComponent(triggerOutputs()?['body/subject']),
-  '&body_html=', uriComponent(triggerOutputs()?['body/body']),
-  '&received_at=', uriComponent(triggerOutputs()?['body/receivedDateTime']))`}</code>
-        </div>
-        <p>
-          Den samme e-posten legges bare inn én gang, selv om flyten kjøres på nytt. E-post fra alternativjul.no, automatiske svar og
-          tomme meldinger hoppes over. Det som sendes går bare til vår egen server.
-        </p>
-      </div>
-    </details>
   )
 }
 
@@ -253,17 +213,19 @@ function MessageCard({
   onRemoved: () => void
   onHotel: () => void
 }) {
+  const { user } = useAuth()
+  const name = myName(user)
   const [instruction, setInstruction] = useState(m.draft_instruction)
   const [subject, setSubject] = useState(m.draft_subject)
-  const [body, setBody] = useState(m.draft_body)
+  const [body, setBody] = useState(signed(m.draft_body, name))
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     setSubject(m.draft_subject)
-    setBody(m.draft_body)
-  }, [m.draft_subject, m.draft_body])
+    setBody(signed(m.draft_body, name))
+  }, [m.draft_subject, m.draft_body, name])
 
   const run = async (what: string, action: () => Promise<DonorMessage | void>) => {
     setBusy(what)
@@ -298,6 +260,7 @@ function MessageCard({
         </div>
         <div className="flex flex-wrap gap-1.5">
           {sent && <Badge tone="success">Sendt</Badge>}
+          {m.answered_at && <Badge tone="success">Svart</Badge>}
           {m.ai_urgency === 'haster' && <Badge tone="critical">Haster</Badge>}
           {category && <Badge tone={category.tone}>{category.label}</Badge>}
           <Badge tone={m.donor ? 'success' : 'warning'}>{m.donor_name ?? 'Ukjent giver'}</Badge>
@@ -310,6 +273,7 @@ function MessageCard({
           <p className="text-sm text-ink-600">
             {[m.from_name, m.organisation, m.from_email, m.phone].filter(Boolean).join(' · ') || 'Ingen avsenderinformasjon'}
           </p>
+          {m.answered_at && <p className="text-sm text-green-800">{answeredText(m)}</p>}
           <div className="whitespace-pre-wrap rounded-lg bg-cream-50 p-3 text-sm text-ink-900">{m.body}</div>
 
           <div>
@@ -410,7 +374,10 @@ function MessageCard({
                   onChange={(e) => setBody(e.target.value)}
                   className="w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
                 />
-                <p className="text-xs text-ink-600">Utkast fra AI. Les det, rett det og skriv inn navnet ditt før du sender.</p>
+                <p className="text-xs text-ink-600">
+                  Utkast fra AI. Les det og rett det{name ? '' : ', og skriv inn navnet ditt'} før du sender.
+                  {m.mailbox && ` Send fra ${m.mailbox} og behold emnet, så kan henvendelsen merkes ferdig av seg selv.`}
+                </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="secondary"
@@ -428,7 +395,7 @@ function MessageCard({
                   )}
                   <Button
                     variant="secondary"
-                    disabled={!!busy || (subject === m.draft_subject && body === m.draft_body)}
+                    disabled={!!busy || (subject === m.draft_subject && body === signed(m.draft_body, name))}
                     onClick={() => run('save', () => api.updateDonorMessage(m.id, { draft_subject: subject, draft_body: body }))}
                   >
                     Lagre utkastet

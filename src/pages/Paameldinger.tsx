@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import { useEvents } from '../context/EventContext'
+import { useAuth } from '../context/AuthContext'
+import { answeredText, myName, signed } from '../utils/mail'
 import type { DonorMessage, DonorMessageStatus, SignupPlan, SignupResult } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
@@ -147,7 +149,9 @@ function SignupCard({
   const [picked, setPicked] = useState<Set<number>>(new Set((p?.actions ?? []).map((_, i) => i)))
   const [instruction, setInstruction] = useState(m.draft_instruction)
   const [subject, setSubject] = useState(m.draft_subject)
-  const [body, setBody] = useState(m.draft_body)
+  const { user } = useAuth()
+  const name = myName(user)
+  const [body, setBody] = useState(signed(m.draft_body, name))
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
@@ -155,8 +159,8 @@ function SignupCard({
   useEffect(() => setPicked(new Set((p?.actions ?? []).map((_, i) => i))), [m.signup_plan]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setSubject(m.draft_subject)
-    setBody(m.draft_body)
-  }, [m.draft_subject, m.draft_body])
+    setBody(signed(m.draft_body, name))
+  }, [m.draft_subject, m.draft_body, name])
 
   const run = async (what: string, action: () => Promise<DonorMessage | void>) => {
     setBusy(what)
@@ -194,6 +198,7 @@ function SignupCard({
           {p && <Badge tone="neutral">{INTENT[p.intent]}</Badge>}
           {p && !applied && <Badge tone={CONFIDENCE[p.confidence].tone}>{CONFIDENCE[p.confidence].label}</Badge>}
           {!m.volunteer && <Badge tone="warning">Ikke registrert</Badge>}
+          {m.answered_at && <Badge tone="success">Svart</Badge>}
           {applied && <Badge tone="success">{done.auto ? 'Gjort av AI' : 'Utført'}</Badge>}
           {done?.undone && <Badge tone="neutral">Angret</Badge>}
           {!applied && m.status !== 'new' && <Badge tone="neutral">{m.status === 'handled' ? 'Ferdig' : 'Avvist'}</Badge>}
@@ -203,6 +208,7 @@ function SignupCard({
       {open && (
         <div className="mt-4 flex flex-col gap-4 border-t border-cream-200 pt-4">
           <p className="text-sm text-ink-600">{[m.from_name, m.from_email, m.phone].filter(Boolean).join(' · ') || 'Ingen avsenderinformasjon'}</p>
+          {m.answered_at && <p className="text-sm text-green-800">{answeredText(m)}</p>}
           <div className="whitespace-pre-wrap rounded-lg bg-cream-50 p-3 text-sm text-ink-900">{m.body}</div>
 
           {applied && done && (
