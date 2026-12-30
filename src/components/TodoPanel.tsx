@@ -56,6 +56,11 @@ const ITEM: Record<TodoItem['key'], (i: TodoItem) => { text: string; to: string;
     to: '/arbeidspakker?status=unowned',
     action: 'Sett ansvarlig',
   }),
+  followups: (i) => ({
+    text: `${plural(i.count, 'giver', 'givere')} skal kontaktes igjen`,
+    to: i.donor ? `/givere?giver=${i.donor}` : '/givere?vis=kontakt',
+    action: 'Følg opp',
+  }),
   no_leader: (i) => ({
     text: `${plural(i.count, 'oppgave mangler', 'oppgaver mangler')} leder`,
     to: '/ledere',

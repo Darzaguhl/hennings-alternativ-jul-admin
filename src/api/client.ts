@@ -343,6 +343,12 @@ export const api = {
   mergeDonor: (id: number, into: number) =>
     request<Donor>(`/api/donors/${id}/merge/`, { method: 'POST', body: { into } }),
   donorHistory: (id: number) => request<DonorHistory>(`/api/donors/${id}/history/`),
+  // A thank-you to read and send oneself, from what arrived that year. Nothing is saved or sent.
+  thankDraft: (id: number, year: number, instruction: string) =>
+    request<{ subject: string; body: string; email: string; ai: boolean; ai_message: string }>(`/api/donors/${id}/thank-draft/`, {
+      method: 'POST',
+      body: { year, instruction },
+    }),
   // One thank-you for everything a giver gave that year; says what it changed, for «Angre».
   thankDonor: (id: number, year: number) =>
     request<{ thanked: number[]; previous_last_contacted_on: string | null }>(`/api/donors/${id}/thank/`, { method: 'POST', body: { year } }),

@@ -4,6 +4,7 @@ import type { PlanLine } from '../../types'
 import ReceiveForm from '../matplan/ReceiveForm'
 import { amountOf, isClosed, isUnconfirmed, message, shortDate, STATUS_LABEL, STATUS_TONE, trim } from '../matplan/shared'
 import { Badge, Button, ErrorText } from '../ui'
+import ThankDraft from './ThankDraft'
 
 type Received = Pick<PlanLine, 'status' | 'quantity_received'>
 type Thanks = { year: number; ids: number[]; lastContact: string | null }
@@ -17,6 +18,8 @@ export default function GiverLines({ donorId, onChanged }: { donorId: number; on
   const [receiving, setReceiving] = useState<number | null>(null)
   const [undo, setUndo] = useState<Record<number, Received>>({})
   const [thanks, setThanks] = useState<Thanks | null>(null)
+  // The year a thank-you is being written for.
+  const [writing, setWriting] = useState<number | null>(null)
 
   const load = useCallback(
     () =>
@@ -119,6 +122,7 @@ export default function GiverLines({ donorId, onChanged }: { donorId: number; on
       {years.map((year) => {
         const rows = lines.filter((l) => l.year === year).sort((a, b) => a.item_name.localeCompare(b.item_name, 'nb'))
         const waiting = rows.filter(toThank).length
+        const arrived = rows.some((l) => l.status === 'delivered')
         return (
           <section key={year} aria-label={`Julen ${year}`}>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -130,6 +134,7 @@ export default function GiverLines({ donorId, onChanged }: { donorId: number; on
                     {link('Angre', `Angre takk for ${year}`, () => undoThanks(thanks))}
                   </span>
                 )}
+                {arrived && writing !== year && link('Skriv takk', `Skriv takk for ${year}`, () => setWriting(year))}
                 {waiting > 0 && (
                   <Button className="!px-3 !py-1 !text-xs" disabled={busy} onClick={() => thank(year)}>
                     {waiting === 1 ? 'Marker som takket' : `Marker alle ${waiting} som takket`}
@@ -137,6 +142,7 @@ export default function GiverLines({ donorId, onChanged }: { donorId: number; on
                 )}
               </div>
             </div>
+            {writing === year && <ThankDraft donorId={donorId} year={year} onClose={() => setWriting(null)} />}
             <ul className="divide-y divide-cream-200 rounded-lg border border-cream-200 bg-white text-sm text-ink-900">
               {rows.map((l) => {
                 const amount = amountOf(l)

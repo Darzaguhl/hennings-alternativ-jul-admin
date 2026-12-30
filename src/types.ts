@@ -873,11 +873,13 @@ export interface AISettings {
 }
 
 export interface TodoItem {
-  key: 'help' | 'short_critical' | 'work_late' | 'feedback' | 'unplaced' | 'short' | 'unpublished' | 'no_leader' | 'work_unowned' | 'cancel_requests'
+  key: 'help' | 'short_critical' | 'work_late' | 'feedback' | 'unplaced' | 'short' | 'unpublished' | 'no_leader' | 'work_unowned' | 'cancel_requests' | 'followups'
   count: number
   severity: 'urgent' | 'normal'
   /** The first vakt it is about, to open it directly. */
   vakt: number | null
+  /** The only giver to follow up, to open them directly. */
+  donor?: number
 }
 
 export interface TodoVakt {

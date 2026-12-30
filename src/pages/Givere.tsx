@@ -338,6 +338,8 @@ export default function Givere() {
   const [params, setParams] = useSearchParams()
   const [openId, setOpenId] = useState<number | null>(() => Number(params.get('giver')) || null)
   const [adding, setAdding] = useState(false)
+  // «?vis=kontakt», from the overview: only those whose «Kontakt igjen» day has come, hotels included.
+  const onlyDue = params.get('vis') === 'kontakt'
 
   const load = () => {
     if (!isAdmin) return
@@ -353,7 +355,9 @@ export default function Givere() {
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
+    const today = new Date().toLocaleDateString('sv-SE')
     return donors.filter((d) => {
+      if (onlyDue) return d.is_active && !!d.next_contact_on && d.next_contact_on <= today
       if (group === 'givers' && !isGiver(d)) return false
       if (group === 'hotels' && d.kind !== 'hotel') return false
       if (relationship && d.relationship !== relationship) return false
@@ -365,7 +369,7 @@ export default function Givere() {
         d.contacts.some((c) => `${c.name} ${c.email}`.toLowerCase().includes(q))
       )
     })
-  }, [donors, search, group, relationship, onlyAttention])
+  }, [donors, search, group, relationship, onlyAttention, onlyDue])
 
   const openDonor = donors.find((d) => d.id === openId)
 
@@ -395,7 +399,15 @@ export default function Givere() {
         </Drawer>
       )}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      {onlyDue && (
+        <p className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-cream-100 px-4 py-2 text-sm text-ink-900" role="status">
+          Viser bare dem som skal kontaktes nå. Når det er gjort, sett en ny dato under «Kontakt igjen», eller tøm den.
+          <button className="font-medium text-green-800 underline" onClick={() => setParams({}, { replace: true })}>
+            Vis alle
+          </button>
+        </p>
+      )}
+      <div className={`mb-4 flex-wrap items-center gap-3 ${onlyDue ? 'hidden' : 'flex'}`}>
         <div className="min-w-[14rem] flex-1">
           <SearchInput aria-label="Søk" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søk givere …" />
         </div>
@@ -502,7 +514,11 @@ export default function Givere() {
           title={openDonor.name}
           onClose={() => {
             setOpenId(null)
-            if (params.has('giver')) setParams({}, { replace: true })
+            if (params.has('giver')) {
+              const rest = new URLSearchParams(params)
+              rest.delete('giver')
+              setParams(rest, { replace: true })
+            }
           }}
         >
           <DonorEditor key={openDonor.id} donor={openDonor} others={donors.filter((o) => o.id !== openDonor.id)} onChanged={load} />
