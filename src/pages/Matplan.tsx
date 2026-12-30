@@ -12,7 +12,7 @@ import { isGiver } from '../utils/donors'
 import {
   ACTION_ICON,
   canApply,
-  isClosed,
+  amountOf, isClosed, isUnconfirmed,
   isOver,
   kr,
   message,
@@ -167,7 +167,7 @@ export default function Matplan() {
   )
   const thisYear = new Date().getFullYear()
   const over = year !== null && isOver(year)
-  const unconfirmed = (l: PlanLine) => l.status === 'planned' || l.status === 'asked' || l.status === 'discussing'
+  const unconfirmed = (l: PlanLine) => isUnconfirmed(l.status)
   // What is still missing depends on where the year stands: an answer, the goods, or how it went.
   const isMissing = (l: PlanLine) => {
     if (isClosed(l.status)) return false
@@ -361,13 +361,9 @@ export default function Matplan() {
 
   // The best figure there is, saying which one it is.
   const amount = (l: PlanLine) => {
-    const [value, kind] =
-      l.quantity_received !== null
-        ? [l.quantity_received, 'mottatt']
-        : l.quantity_confirmed !== null
-          ? [l.quantity_confirmed, 'bekreftet']
-          : [l.quantity_requested, 'ønsket']
-    if (value === null) return <span className="text-ink-400">—</span>
+    const current = amountOf(l)
+    if (!current) return <span className="text-ink-400">—</span>
+    const [value, kind] = current
     return (
       <>
         {trim(value)} <span className="text-xs text-ink-400">{kind}</span>

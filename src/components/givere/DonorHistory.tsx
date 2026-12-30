@@ -98,6 +98,7 @@ export default function DonorHistory({
   lineId,
   onPlanChanged,
   onDirtyChange,
+  version = 0,
 }: {
   donorId: number
   onNoteAdded?: () => void
@@ -106,6 +107,8 @@ export default function DonorHistory({
   lineId?: number
   onPlanChanged?: () => void
   onDirtyChange?: (dirty: boolean) => void
+  // Raise it to have the history read again, after something changed outside it.
+  version?: number
 }) {
   const [history, setHistory] = useState<History | null>(null)
   const [error, setError] = useState('')
@@ -133,7 +136,7 @@ export default function DonorHistory({
   )
   useEffect(() => {
     load()
-  }, [load])
+  }, [load, version])
 
   const add = async () => {
     setBusy(true)

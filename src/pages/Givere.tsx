@@ -6,6 +6,7 @@ import type { Donor, DonorContact, DonorRelationship } from '../types'
 import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select, SearchInput } from '../components/ui'
 import { useUnsavedChanges } from '../components/unsaved'
 import DonorHistory from '../components/givere/DonorHistory'
+import GiverLines from '../components/givere/GiverLines'
 import { isGiver } from '../utils/donors'
 import { hasAdminAccess } from '../utils/roles'
 
@@ -101,6 +102,7 @@ function DonorEditor({ donor, others, onChanged }: { donor: Donor; others: Donor
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [mergeInto, setMergeInto] = useState('')
+  const [historyVersion, setHistoryVersion] = useState(0)
   const [newContact, setNewContact] = useState({ name: '', email: '', phone: '' })
   // A note about contact can move «sist kontaktet» on the server; follow it unless it was edited here, so a later
   // Save does not write the old date back.
@@ -172,6 +174,14 @@ function DonorEditor({ donor, others, onChanged }: { donor: Donor; others: Donor
 
   return (
     <div className="flex flex-col gap-5">
+      <GiverLines
+        donorId={donor.id}
+        onChanged={() => {
+          setHistoryVersion((v) => v + 1)
+          onChanged()
+        }}
+      />
+
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label>Navn</Label>
@@ -251,7 +261,7 @@ function DonorEditor({ donor, others, onChanged }: { donor: Donor; others: Donor
       )}
 
       <div className="border-t border-cream-200 pt-4">
-        <DonorHistory donorId={donor.id} onNoteAdded={onChanged} />
+        <DonorHistory donorId={donor.id} onNoteAdded={onChanged} version={historyVersion} />
       </div>
 
       <div className="flex flex-wrap items-end gap-3 border-t border-cream-200 pt-4">
