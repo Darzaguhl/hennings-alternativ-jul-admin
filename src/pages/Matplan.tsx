@@ -68,6 +68,18 @@ export default function Matplan() {
 
   const reload = () => setReloadKey((k) => k + 1)
 
+  const showAll = () => {
+    setList(null)
+    setSearch('')
+    setOnlyMissing(false)
+  }
+
+  // Which list is chosen is cleared together with its ids, so another list never shows the last one's lines.
+  const chooseList = (v: PipelineView | null) => {
+    setList(v)
+    setListIds(null)
+  }
+
   const chooseYear = (y: number) => {
     setYear(y)
     setPlanning(false)
@@ -487,6 +499,15 @@ export default function Matplan() {
 
       {summary && !loading && (Object.keys(PIPELINE_LABEL) as PipelineView[]).some((v) => (summary.pipeline?.[v] ?? 0) > 0 || list === v) && (
         <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Arbeidslister">
+          <button
+            aria-pressed={list === null}
+            onClick={() => chooseList(null)}
+            className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
+              list === null ? 'border-green-800 bg-green-800 text-cream-50' : 'border-cream-200 bg-white text-ink-900 hover:bg-cream-50'
+            }`}
+          >
+            Alle linjer · {summary.lines}
+          </button>
           {(Object.keys(PIPELINE_LABEL) as PipelineView[])
             .filter((v) => (summary.pipeline?.[v] ?? 0) > 0 || list === v)
             .map((v) => (
@@ -494,7 +515,7 @@ export default function Matplan() {
                 key={v}
                 aria-pressed={list === v}
                 title={PIPELINE_HINT[v]}
-                onClick={() => setList(list === v ? null : v)}
+                onClick={() => chooseList(list === v ? null : v)}
                 className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${
                   list === v
                     ? 'border-green-800 bg-green-800 text-cream-50'
@@ -539,7 +560,7 @@ export default function Matplan() {
         </p>
       )}
 
-      {loading ? (
+      {loading || (list && !listIds && !error) ? (
         <p className="text-ink-600">Laster …</p>
       ) : lines.length === 0 ? (
         <Card>
@@ -552,7 +573,12 @@ export default function Matplan() {
         </Card>
       ) : visible.length === 0 ? (
         <Card>
-          <p className="text-ink-600">Ingen linjer matcher.</p>
+          <p className="mb-3 text-ink-600">
+            {list && !search.trim() && !onlyMissing ? `Ingenting igjen på «${PIPELINE_LABEL[list]}».` : 'Ingen linjer matcher.'}
+          </p>
+          <Button variant="secondary" onClick={showAll}>
+            Vis alle linjer
+          </Button>
         </Card>
       ) : (
         <Card className="overflow-x-auto !p-0">
