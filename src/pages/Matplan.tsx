@@ -7,6 +7,7 @@ import AddLineForm from '../components/matplan/AddLineForm'
 import GuestsPanel from '../components/matplan/GuestsPanel'
 import ImportPanel from '../components/matplan/ImportPanel'
 import LineDrawer from '../components/matplan/LineDrawer'
+import ReceiveForm from '../components/matplan/ReceiveForm'
 import { isGiver } from '../utils/donors'
 import {
   ACTION_ICON,
@@ -68,7 +69,16 @@ export default function Matplan() {
 
   const reload = () => setReloadKey((k) => k + 1)
 
+  // The row that is asking how much came, and what rows marked «Mottatt» here were before, for «Angre».
+  const [receiving, setReceiving] = useState<number | null>(null)
+  const [undo, setUndo] = useState<Record<number, Pick<PlanLine, 'status' | 'quantity_received'>>>({})
+  const forgetReceiving = () => {
+    setReceiving(null)
+    setUndo({})
+  }
+
   const showAll = () => {
+    forgetReceiving()
     setList(null)
     setSearch('')
     setOnlyMissing(false)
@@ -76,11 +86,13 @@ export default function Matplan() {
 
   // Which list is chosen is cleared together with its ids, so another list never shows the last one's lines.
   const chooseList = (v: PipelineView | null) => {
+    forgetReceiving()
     setList(v)
     setListIds(null)
   }
 
   const chooseYear = (y: number) => {
+    forgetReceiving()
     setYear(y)
     setPlanning(false)
     setOnlyMissing(false)
@@ -166,8 +178,9 @@ export default function Matplan() {
   const matches = (l: PlanLine) => {
     const q = search.trim().toLowerCase()
     if (q && !`${l.item_name} ${l.donor_name ?? ''}`.toLowerCase().includes(q)) return false
-    if (list && (!listIds || !listIds.has(l.id))) return false
-    return !onlyMissing || isMissing(l)
+    const justReceived = l.id in undo
+    if (list && !justReceived && (!listIds || !listIds.has(l.id))) return false
+    return justReceived || !onlyMissing || isMissing(l)
   }
   const visible = sorted.filter(matches)
   const categories = [...new Set(visible.map(categoryOf))]
@@ -192,10 +205,29 @@ export default function Matplan() {
       const updated = await api.updatePlanLine(id, patch)
       setLines((prev) => prev.map((l) => (l.id === id ? updated : l)))
       api.crmSummary(year ?? undefined).then(setSummary).catch(() => {})
+      return true
     } catch (err) {
       setError(message(err, 'Kunne ikke lagre endringen.'))
       reload() // show what the server actually has
+      return false
     }
+  }
+
+  const receive = async (line: PlanLine, quantity: string | null) => {
+    setReceiving(null)
+    const before = { status: line.status, quantity_received: line.quantity_received }
+    if (await patchLine(line.id, { status: 'delivered', quantity_received: quantity })) {
+      setUndo((prev) => ({ ...prev, [line.id]: before }))
+    }
+  }
+
+  const undoReceive = async (id: number) => {
+    if (!(await patchLine(id, { ...undo[id] }))) return
+    setUndo((prev) => {
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
   }
 
   const deleteLine = async (line: PlanLine) => {
@@ -283,26 +315,48 @@ export default function Matplan() {
   const nextStep = (l: PlanLine) => {
     if (isClosed(l.status)) return null
     const today = () => new Date().toLocaleDateString('sv-SE')
-    const action = (label: string, patch: Record<string, unknown>) => (
+    const button = (label: string, onPress: () => void) => (
       <Button
         variant="secondary"
         className="!px-3 !py-1 !text-xs"
         aria-label={`${label}: ${l.item_name}`}
         onClick={(e) => {
           e.stopPropagation()
-          patchLine(l.id, patch)
+          onPress()
         }}
       >
         {label}
       </Button>
     )
+    const action = (label: string, patch: Record<string, unknown>) => button(label, () => patchLine(l.id, patch))
     if (l.status === 'delivered') {
-      if (list === 'to_thank' && !l.thanked_on) return action('Takket', { thanked_on: today() })
-      if (list === 'to_account' && !l.accounted_on) return action('Bokført', { accounted_on: today() })
-      return null
+      const follow =
+        list === 'to_thank' && !l.thanked_on
+          ? action('Takket', { thanked_on: today() })
+          : list === 'to_account' && !l.accounted_on
+            ? action('Bokført', { accounted_on: today() })
+            : null
+      if (!(l.id in undo)) return follow
+      return (
+        <span className="flex items-center justify-end gap-2">
+          <button
+            className="text-xs font-medium text-green-800 underline"
+            aria-label={`Angre: ${l.item_name}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              undoReceive(l.id)
+            }}
+          >
+            Angre
+          </button>
+          {follow}
+        </span>
+      )
     }
     if (l.year < thisYear) return null
-    return unconfirmed(l) ? action('Bekreft', { status: 'confirmed' }) : action('Mottatt', { status: 'delivered' })
+    if (unconfirmed(l)) return action('Bekreft', { status: 'confirmed' })
+    // The question comes on its own line under the row, so the table doesn't grow wider.
+    return button('Mottatt', () => setReceiving(receiving === l.id ? null : l.id))
   }
 
   // The best figure there is, saying which one it is.
@@ -533,7 +587,10 @@ export default function Matplan() {
           <SearchInput aria-label="Søk" placeholder="Søk matvare eller giver" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <label className="flex items-center gap-2 text-sm text-ink-900">
-          <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
+          <input type="checkbox" checked={onlyMissing} onChange={(e) => {
+              forgetReceiving()
+              setOnlyMissing(e.target.checked)
+            }} />
           Vis bare det som mangler
         </label>
         {categories.length > 1 && (
@@ -619,26 +676,34 @@ export default function Matplan() {
                     </tr>
                     {!closed &&
                       rows.map((l) => (
-                        <tr
-                          key={l.id}
-                          className={`cursor-pointer border-b border-cream-200 last:border-0 hover:bg-cream-50 ${l.status === 'cancelled' ? 'opacity-50' : ''}`}
-                          onClick={() => {
-                            setError('')
-                            setEditing({ id: l.id, order: visible.map((v) => v.id) })
-                          }}
-                        >
-                          <td className="px-3 py-2">
-                            <button className="text-left font-medium">{l.item_name}</button>
-                            {l.unit && <span className="ml-1 text-xs text-ink-400">({l.unit})</span>}
-                            {/* A narrow window has no room for its own column. */}
-                            {l.donor_name && <span className="block text-xs text-ink-600 lg:hidden">{l.donor_name}</span>}
-                          </td>
-                          <td className="hidden px-3 py-2 text-ink-600 lg:table-cell">
-                            {l.donor_name ?? '—'}
-                            {l.via_donor_name && <span className="text-xs text-ink-400"> via {l.via_donor_name}</span>}
-                          </td>
-                          {cells(l)}
-                        </tr>
+                        <Fragment key={l.id}>
+                          <tr
+                            className={`cursor-pointer border-b border-cream-200 last:border-0 hover:bg-cream-50 ${l.status === 'cancelled' ? 'opacity-50' : ''}`}
+                            onClick={() => {
+                              setError('')
+                              setEditing({ id: l.id, order: visible.map((v) => v.id) })
+                            }}
+                          >
+                            <td className="px-3 py-2">
+                              <button className="text-left font-medium">{l.item_name}</button>
+                              {l.unit && <span className="ml-1 text-xs text-ink-400">({l.unit})</span>}
+                              {/* A narrow window has no room for its own column. */}
+                              {l.donor_name && <span className="block text-xs text-ink-600 lg:hidden">{l.donor_name}</span>}
+                            </td>
+                            <td className="hidden px-3 py-2 text-ink-600 lg:table-cell">
+                              {l.donor_name ?? '—'}
+                              {l.via_donor_name && <span className="text-xs text-ink-400"> via {l.via_donor_name}</span>}
+                            </td>
+                            {cells(l)}
+                          </tr>
+                          {receiving === l.id && l.status !== 'delivered' && (
+                            <tr className="border-b border-cream-200 bg-cream-50">
+                              <td colSpan={columns.length} className="px-3 py-2">
+                                <ReceiveForm line={l} onSave={(quantity) => receive(l, quantity)} onCancel={() => setReceiving(null)} />
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       ))}
                   </Fragment>
                 )
