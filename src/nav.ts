@@ -58,7 +58,6 @@ const SECTIONS: SectionDef[] = [
     label: 'Live',
     tabs: [
       { path: '/live', label: 'Live', show: pool },
-      { path: '/kart', label: 'Kart', show: pool },
     ],
   },
   {
@@ -110,6 +109,7 @@ const SECTIONS: SectionDef[] = [
       { path: '/arrangement', label: 'Arrangement', show: admin },
       { path: '/vakter', label: 'Vakter', show: everyone },
       { path: '/oppgaver', label: 'Oppgaver', show: pool },
+      { path: '/kart', label: 'Kart', show: pool },
       { path: '/roller', label: 'Roller', show: admin },
     ],
   },
