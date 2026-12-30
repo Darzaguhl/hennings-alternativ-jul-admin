@@ -30,6 +30,14 @@ export const STATUS_TONE: Record<PlanStatus, 'neutral' | 'warning' | 'success' |
   declined: 'neutral',
   cancelled: 'critical',
 }
+// Still waiting for a yes.
+export const isUnconfirmed = (status: PlanStatus) => status === 'planned' || status === 'asked' || status === 'discussing'
+// The amount a line is about just now, and what kind of figure it is.
+export const amountOf = (line: PlanLine): [string, 'mottatt' | 'bekreftet' | 'ønsket'] | null => {
+  if (line.quantity_received !== null) return [line.quantity_received, 'mottatt']
+  if (line.quantity_confirmed !== null) return [line.quantity_confirmed, 'bekreftet']
+  return line.quantity_requested === null ? null : [line.quantity_requested, 'ønsket']
+}
 // Off the table this year: left out of what is missing and what is still to do.
 export const isClosed = (status: PlanStatus) => status === 'cancelled' || status === 'declined'
 export const KIND_LABEL: Record<PlanKind, string> = { goods: 'Varer', cash: 'Penger', service: 'Tjeneste' }

@@ -343,6 +343,9 @@ export const api = {
   mergeDonor: (id: number, into: number) =>
     request<Donor>(`/api/donors/${id}/merge/`, { method: 'POST', body: { into } }),
   donorHistory: (id: number) => request<DonorHistory>(`/api/donors/${id}/history/`),
+  // One thank-you for everything a giver gave that year; says what it changed, for «Angre».
+  thankDonor: (id: number, year: number) =>
+    request<{ thanked: number[]; previous_last_contacted_on: string | null }>(`/api/donors/${id}/thank/`, { method: 'POST', body: { year } }),
   createDonorNote: (data: { donor: number; kind: DonorNoteKind; text: string; occurred_on: string }) =>
     request<unknown>('/api/donor-notes/', { method: 'POST', body: data }),
   deleteDonorNote: (id: number) => request<void>(`/api/donor-notes/${id}/`, { method: 'DELETE' }),

@@ -24,7 +24,15 @@ export default function ReceiveForm({
   }
 
   return (
-    <form onSubmit={submit} onKeyDown={(e) => e.key === 'Escape' && onCancel()} className="flex flex-wrap items-center justify-end gap-2">
+    <form
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        e.stopPropagation() // inside a side panel, Esc closes the question, not the panel
+        onCancel()
+      }}
+      className="flex flex-wrap items-center justify-end gap-2"
+    >
       <span className="text-sm text-ink-900">Hvor mye kom av {line.item_name}?</span>
       <div className="w-24">
         <Input
