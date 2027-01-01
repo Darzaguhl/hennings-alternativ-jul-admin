@@ -31,7 +31,7 @@ const admin = hasAdminAccess
 const run = canRunEvent
 const checkin = worksTheEvent
 const pool = (r: Role) => checkin(r) || r === 'shift_leader'
-const team = (r: Role) => run(r) || r === 'shift_leader'
+const team = (r: Role) => checkin(r) || r === 'shift_leader'
 
 const SECTIONS: SectionDef[] = [
   {
@@ -46,11 +46,11 @@ const SECTIONS: SectionDef[] = [
     key: 'planlegging',
     label: 'Planlegging',
     tabs: [
-      { path: '/paameldinger', label: 'Påmeldinger', show: admin },
+      { path: '/paameldinger', label: 'Påmeldinger', show: run },
       { path: '/planlegging', label: 'Planlegging', show: pool },
       { path: '/ledere', label: 'Ledere', show: pool },
       { path: '/arbeidspakker', label: 'Arbeidspakker', show: pool },
-      { path: '/kjorelister', label: 'Kjørelister', show: admin },
+      { path: '/kjorelister', label: 'Kjørelister', show: run },
     ],
   },
   {
@@ -72,16 +72,16 @@ const SECTIONS: SectionDef[] = [
     label: 'Frivillige',
     tabs: [
       { path: '/frivillige', label: 'Liste', soloLabel: 'Frivillige', show: pool },
-      { path: '/team', label: (r) => (hasAdminAccess(r) ? 'Team og vurdering' : 'Mitt team'), show: team },
+      { path: '/team', label: (r) => (canRunEvent(r) ? 'Team og vurdering' : 'Mitt team'), show: team },
     ],
   },
   {
     key: 'mat',
     label: 'Varebeholdning',
     tabs: [
-      { path: '/matplan', label: 'Matplan', show: admin },
-      { path: '/givere', label: 'Givere', show: admin },
-      { path: '/henvendelser', label: 'Henvendelser', show: admin },
+      { path: '/matplan', label: 'Matplan', show: run },
+      { path: '/givere', label: 'Givere', show: run },
+      { path: '/henvendelser', label: 'Henvendelser', show: run },
       { path: '/lager', label: 'Lager', show: run },
     ],
   },
@@ -89,9 +89,9 @@ const SECTIONS: SectionDef[] = [
     key: 'booking',
     label: 'Booking',
     tabs: [
-      { path: '/artister', label: 'Artister', soloLabel: 'Booking', show: admin },
-      { path: '/program', label: 'Program', show: admin },
-      { path: '/hotell', label: 'Hotell', show: admin },
+      { path: '/artister', label: 'Artister', soloLabel: 'Booking', show: run },
+      { path: '/program', label: 'Program', show: run },
+      { path: '/hotell', label: 'Hotell', show: run },
     ],
   },
   {
@@ -99,7 +99,7 @@ const SECTIONS: SectionDef[] = [
     label: 'MatServ',
     tabs: [
       { path: '/matserv', label: 'Nå', soloLabel: 'MatServ', show: checkin },
-      { path: '/matserv/oppsett', label: 'Oppsett', show: admin },
+      { path: '/matserv/oppsett', label: 'Oppsett', show: run },
     ],
   },
   {

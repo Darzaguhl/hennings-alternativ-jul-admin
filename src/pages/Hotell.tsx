@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { useEvents } from '../context/EventContext'
 import type { Artist, Donor, HotelBooking, HotelGuestType, HotelRequest, HotelStatus, User } from '../types'
 import { Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 import { latest, message } from '../components/artists/shared'
 import { displayName } from '../utils/names'
 import HotelMail from '../components/hotel/HotelMail'
@@ -35,7 +35,7 @@ const cancelSoon = (b: HotelBooking) => {
 // Hotel rooms for volunteers, leaders and artists: who stays which nights.
 export default function Hotell() {
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
   const [bookings, setBookings] = useState<HotelBooking[]>([])
   const [artists, setArtists] = useState<Artist[]>([])
   const [donors, setDonors] = useState<Donor[]>([])
@@ -55,15 +55,15 @@ export default function Hotell() {
     [],
   )
   useEffect(() => {
-    if (!isAdmin) return
+    if (!runsIt) return
     load()
     api.artists().then(setArtists).catch(() => setArtists([]))
     api.donors().then(setDonors).catch(() => setDonors([]))
     api.users().then(setPeople).catch(() => setPeople([]))
-  }, [isAdmin, load])
+  }, [runsIt, load])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til hotellbookingene.</p>
+  if (!runsIt) return <p className="text-ink-600">Kun eier, admin og koordinator har tilgang til hotellbookingene.</p>
 
   const years = [...new Set(bookings.map((b) => b.check_in.slice(0, 4)))].sort().reverse()
   const shownYear = years.includes(shown) ? shown : (years[0] ?? '')

@@ -5,7 +5,7 @@ import { api, ApiError } from '../api/client'
 import type { Assignment, Commendation, Rating, RatingLevel, Shift } from '../types'
 import PersonLink from '../components/PersonLink'
 import { Button, Card, ErrorText, Input, PageHeader } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 
 const LEVELS: { value: RatingLevel; label: string; active: string }[] = [
   { value: 'utmerket', label: 'Utmerket', active: 'bg-green-800 text-cream-50' },
@@ -32,7 +32,7 @@ const message = (err: unknown, fallback: string) => (err instanceof ApiError ? e
 export default function Team() {
   const { user } = useAuth()
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
 
   const [shifts, setShifts] = useState<Shift[]>([])
   const [teams, setTeams] = useState<Record<number, Assignment[]>>({})
@@ -59,7 +59,7 @@ export default function Team() {
       .then(async (all) => {
         // Admins see every vakt; a leader only their own (is_led_by_viewer
         // mirrors the backend's permission check).
-        const mine = (isAdmin ? all : all.filter((s) => s.is_led_by_viewer)).sort((a, b) =>
+        const mine = (runsIt ? all : all.filter((s) => s.is_led_by_viewer)).sort((a, b) =>
           `${a.date} ${a.start_time}`.localeCompare(`${b.date} ${b.start_time}`),
         )
         const [assignments, commendations, fetched] = await Promise.all([
@@ -80,7 +80,7 @@ export default function Team() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(load, [selectedEvent, isAdmin])
+  useEffect(load, [selectedEvent, runsIt])
 
   const byKey = useMemo(() => {
     const myRating = new Map<string, Rating>()
@@ -210,16 +210,16 @@ export default function Team() {
     }
   }
 
-  const concerns = isAdmin ? ratings.filter((r) => r.level === 'bekymring') : []
+  const concerns = runsIt ? ratings.filter((r) => r.level === 'bekymring') : []
   // Admins see everyone's flags; a leader the ones they raised -- including on
   // people no longer on their vakt, who have no row below to remove it from.
-  const listedFlags = isAdmin ? flags : flags.filter((f) => f.flagged_by === user?.id)
+  const listedFlags = runsIt ? flags : flags.filter((f) => f.flagged_by === user?.id)
 
   return (
     <div>
       <PageHeader
-        title={isAdmin ? 'Team og vurdering' : 'Mitt team'}
-        subtitle="★ = kan ta mer ansvar. Kun admin og den som vurderer ser dette."
+        title={runsIt ? 'Team og vurdering' : 'Mitt team'}
+        subtitle="★ = kan ta mer ansvar. Kun eier, admin, koordinator og den som vurderer ser dette."
       />
       <div className="mb-4">
         <ErrorText>{error}</ErrorText>
@@ -233,7 +233,7 @@ export default function Team() {
             <Card className="!p-4">
               <details>
                 <summary className="cursor-pointer text-sm font-semibold text-ink-900">
-                  {isAdmin ? (
+                  {runsIt ? (
                     <>
                       Oppsummering:{' '}
                       <span className={concerns.length ? 'text-red-600' : ''}>

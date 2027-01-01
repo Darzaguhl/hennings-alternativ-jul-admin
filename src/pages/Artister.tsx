@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { useEvents } from '../context/EventContext'
 import type { Artist, ArtistStatus } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select, SearchInput } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 import ApplicationView from '../components/artists/ApplicationView'
 import ArtistContacts from '../components/artists/ArtistContacts'
 import ArtistHistory from '../components/artists/ArtistHistory'
@@ -13,7 +13,7 @@ import { latest, message, SOURCE, STATUS, textarea, webLinks } from '../componen
 // Everyone who plays or wants to: a profile per act, like a donor's, with an application for each Christmas.
 export default function Artister() {
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
   const [filter, setFilter] = useState<ArtistStatus | ''>('')
   const [order, setOrder] = useState<'new' | 'stars' | 'name'>('new')
   const [search, setSearch] = useState('')
@@ -34,8 +34,8 @@ export default function Artister() {
     [],
   )
   useEffect(() => {
-    if (isAdmin) load()
-  }, [isAdmin, load])
+    if (runsIt) load()
+  }, [runsIt, load])
   // A web lookup takes a minute or two: look again while one is running.
   useEffect(() => {
     if (!artists.some((a) => a.lookup?.status === 'pending')) return
@@ -44,7 +44,7 @@ export default function Artister() {
   }, [artists, load])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til artistene.</p>
+  if (!runsIt) return <p className="text-ink-600">Kun eier, admin og koordinator har tilgang til artistene.</p>
 
   const add = async () => {
     try {

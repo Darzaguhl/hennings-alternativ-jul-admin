@@ -4,7 +4,7 @@ import { api, ApiError } from '../api/client'
 import { useEvents } from '../context/EventContext'
 import type { MatLayout } from '../types'
 import { Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 
 let counter = 0
 const fresh = () => `new-${++counter}`
@@ -25,7 +25,7 @@ export default function MatServOppsett() {
   }, [eventId])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!hasAdminAccess(selectedEvent.viewer_role)) return <Navigate to="/matserv" replace />
+  if (!canRunEvent(selectedEvent.viewer_role)) return <Navigate to="/matserv" replace />
   if (!layout) return <ErrorText>{error}</ErrorText>
 
   const change = (next: MatLayout) => {

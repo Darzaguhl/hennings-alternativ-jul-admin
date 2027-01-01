@@ -14,7 +14,7 @@ import PublishBar from '../components/PublishBar'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select, SearchInput } from '../components/ui'
 import { setDragLabel } from '../utils/dragImage'
-import { hasAdminAccess, worksTheEvent } from '../utils/roles'
+import { hasAdminAccess, worksTheEvent, canRunEvent } from '../utils/roles'
 import { PRIORITY_LABEL, PROFILE_LABEL, priorityTone, standingText, standingTone } from '../utils/staffing'
 
 const REFRESH_MS = 30_000
@@ -85,7 +85,7 @@ export default function Planlegging() {
         if (cancelled) return
         // A leader plans only the vakter where they lead something.
         const mine = list
-          .filter((s) => role !== 'shift_leader' || s.is_led_by_viewer)
+          .filter((s) => canRunEvent(role) || s.is_led_by_viewer)
           .sort((a, b) => `${a.date} ${a.start_time}`.localeCompare(`${b.date} ${b.start_time}`))
         setShifts(mine)
         setShiftId(mine.some((s) => s.id === wantedVakt) ? wantedVakt : defaultShift(mine))
@@ -370,7 +370,7 @@ export default function Planlegging() {
     <div>
       <PageHeader title="Planlegging" subtitle="Plasser de påmeldte i oppgaver, vakt for vakt" />
 
-      {(isAdmin || role === 'checkin_staff') && selectedEvent && (
+      {canRunEvent(role) && selectedEvent && (
         <PublishBar eventId={selectedEvent.id} version={progress} onPublished={loadProgress} />
       )}
       {canPlan && selectedEvent && <FeedbackQueue eventId={selectedEvent.id} version={progress} />}
@@ -380,7 +380,7 @@ export default function Planlegging() {
       ) : shifts.length === 0 ? (
         <Card>
           <p className="text-ink-600">
-            {role === 'shift_leader' ? 'Du leder ingen oppgaver ennå.' : 'Arrangementet har ingen vakter ennå.'}
+            {canRunEvent(role) ? 'Arrangementet har ingen vakter ennå.' : 'Du leder ingen oppgaver ennå.'}
           </p>
         </Card>
       ) : (
@@ -402,9 +402,13 @@ export default function Planlegging() {
               {board.waiting > 0 && (
                 <>
                   {' '}·{' '}
-                  <Link to="/paameldinger?vis=venter" className="text-green-800 underline">
-                    {board.waiting} venter på godkjenning
-                  </Link>
+                  {canRunEvent(role) ? (
+                    <Link to="/paameldinger?vis=venter" className="text-green-800 underline">
+                      {board.waiting} venter på godkjenning
+                    </Link>
+                  ) : (
+                    `${board.waiting} venter på godkjenning`
+                  )}
                 </>
               )}
             </p>

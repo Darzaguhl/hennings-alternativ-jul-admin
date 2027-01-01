@@ -5,7 +5,7 @@ import { useEvents } from '../context/EventContext'
 import Avatar from '../components/Avatar'
 import MyHotel from '../components/hotel/MyHotel'
 import { Button, Card, ErrorText, PageHeader } from '../components/ui'
-import { canRunEvent } from '../utils/roles'
+import { worksTheEvent } from '../utils/roles'
 
 // «Min profil»: the picture volunteers see of their oppgaveleder once they have checked in.
 export default function Profil() {
@@ -44,7 +44,7 @@ export default function Profil() {
             Bildet vises sammen med navnet ditt for dem som har sjekket inn på oppgaven du leder, og for de ansvarlige.
           </p>
         </div>
-        {canRunEvent(selectedEvent?.viewer_role) ? (
+        {worksTheEvent(selectedEvent?.viewer_role) ? (
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <label className="cursor-pointer rounded-full bg-green-700 px-4 py-2 text-sm font-medium text-cream-50">
               {busy ? 'Laster opp …' : photo ? 'Bytt bilde' : 'Last opp bilde'}

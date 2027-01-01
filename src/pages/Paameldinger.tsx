@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { answeredText, myName, signed } from '../utils/mail'
 import type { DonorMessage, DonorMessageStatus, SignupPlan, SignupResult } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 import AllSignups from '../components/signups/AllSignups'
 
 const INTENT: Record<SignupPlan['intent'], string> = {
@@ -29,11 +29,11 @@ const result = (m: DonorMessage): SignupResult | null => ('applied_at' in m.sign
 // that still need someone.
 export default function Paameldinger() {
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
   const [view, setView] = useState<'all' | 'mail'>('all')
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til påmeldingene.</p>
+  if (!runsIt) return <p className="text-ink-600">Kun eier, admin og koordinator har tilgang til påmeldingene.</p>
 
   return (
     <div>
@@ -67,7 +67,7 @@ export default function Paameldinger() {
 // changes are done by the AI alone, and show here as done, with a way to undo.
 function MailSignups() {
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
   const [filter, setFilter] = useState<DonorMessageStatus | 'all'>('new')
   const [messages, setMessages] = useState<DonorMessage[]>([])
   const [openId, setOpenId] = useState<number | null>(null)
@@ -85,8 +85,8 @@ function MailSignups() {
     [filter],
   )
   useEffect(() => {
-    if (isAdmin) load()
-  }, [isAdmin, load])
+    if (runsIt) load()
+  }, [runsIt, load])
   // The AI works in the background: look again while a fresh mail has no proposal yet.
   useEffect(() => {
     const waiting = messages.some(

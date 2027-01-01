@@ -735,7 +735,9 @@ export interface Live {
   shift: { id: number; title: string; date: string; start_time: string; end_time: string; profile: Profile }
   standing: VaktStanding
   help: HelpAsk[]
+  // May act on every oppgave (eier, admin, koordinator); otherwise only on those one leads.
   staff: boolean
+  sees_all: boolean
   explicit: boolean
   max_in_a_row: number | null
   expected: number

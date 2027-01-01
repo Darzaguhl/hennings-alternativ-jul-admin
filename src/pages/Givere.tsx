@@ -8,7 +8,7 @@ import { useUnsavedChanges } from '../components/unsaved'
 import DonorHistory from '../components/givere/DonorHistory'
 import GiverLines from '../components/givere/GiverLines'
 import { isGiver } from '../utils/donors'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 
 const REL_LABEL: Record<DonorRelationship, string> = {
   sponsor: 'Sponsor',
@@ -325,7 +325,7 @@ function NewDonorForm({ hotel, onCreated }: { hotel: boolean; onCreated: (id: nu
 // record of whether they delivered what they promised. Admin-only.
 export default function Givere() {
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
 
   const [donors, setDonors] = useState<Donor[]>([])
   const [loading, setLoading] = useState(true)
@@ -342,7 +342,7 @@ export default function Givere() {
   const onlyDue = params.get('vis') === 'kontakt'
 
   const load = () => {
-    if (!isAdmin) return
+    if (!runsIt) return
     setError('')
     api
       .donors()
@@ -351,7 +351,7 @@ export default function Givere() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(load, [isAdmin])
+  useEffect(load, [runsIt])
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -374,7 +374,7 @@ export default function Givere() {
   const openDonor = donors.find((d) => d.id === openId)
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til givere.</p>
+  if (!runsIt) return <p className="text-ink-600">Kun eier, admin og koordinator har tilgang til givere.</p>
 
   const donorCreated = (id: number) => {
     setAdding(false)
@@ -386,7 +386,7 @@ export default function Givere() {
     <div>
       <PageHeader
         title="Givere"
-        subtitle="Sponsorer og leverandører. Kun admin."
+        subtitle="Sponsorer og leverandører. Kun eier, admin og koordinator."
         action={<Button onClick={() => setAdding(true)}>{group === 'hotels' ? 'Nytt hotell' : 'Ny giver'}</Button>}
       />
       <div className="mb-4">
