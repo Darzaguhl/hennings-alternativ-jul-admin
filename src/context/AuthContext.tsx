@@ -8,6 +8,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>
   socialLogin: (provider: string, idToken: string) => Promise<void>
   logout: () => void
+  // Your own picture was changed, so the menu shows the new one.
+  setPhoto: (photo: string | null) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -61,7 +63,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
-  return <AuthContext.Provider value={{ user, loading, login, socialLogin, logout }}>{children}</AuthContext.Provider>
+  const setPhoto = useCallback((photo: string | null) => {
+    setUser((current) => (current ? { ...current, photo } : current))
+  }, [])
+
+  return <AuthContext.Provider value={{ user, loading, login, socialLogin, logout, setPhoto }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

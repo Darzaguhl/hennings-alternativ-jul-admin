@@ -39,7 +39,7 @@ export interface User {
   // oppgave), not self-reported -- only present via MeSerializer, same
   // scoping as the other optional fields above.
   participation_years?: string[]
-  // Only on your own profile and the volunteer list: a leder's picture.
+  // The person's picture; null for those you may not see (the server decides).
   photo?: string | null
 }
 
