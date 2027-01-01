@@ -660,12 +660,16 @@ export interface LiveStation {
   planned: number
   arrived: number
   on_station: number
+  // How many are on pause, and so not counted in on_station.
+  resting: number
   // Only for staff, and for a leader's own oppgaver.
   people?: {
     id: number
     name: string
     arrived: boolean
     on_station: boolean
+    // Set while they are on pause (asked for in the app).
+    pause_id: number | null
     in_a_row: number
     clashes: string[]
   }[]
