@@ -8,7 +8,7 @@ import type { Donor, DonorMessage, DonorMessageCategory, DonorMessageStatus } fr
 import PlanNewGoods from '../components/matplan/PlanNewGoods'
 import PlanSuggestions from '../components/matplan/PlanSuggestions'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented, Select } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 
 const CATEGORY: Record<DonorMessageCategory, { label: string; tone: 'neutral' | 'success' | 'warning' | 'critical' }> = {
   tilbud: { label: 'Tilbud', tone: 'success' },
@@ -29,7 +29,7 @@ const when = (iso: string) =>
 // request. Everything the AI says is a suggestion to check; nothing is sent from here.
 export default function Henvendelser() {
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
   const { user } = useAuth()
   // Their own mailbox, when mail from it is fed in.
   const mine = myAddress(user)
@@ -56,12 +56,12 @@ export default function Henvendelser() {
   )
 
   useEffect(() => {
-    if (isAdmin) load()
-  }, [isAdmin, load])
+    if (runsIt) load()
+  }, [runsIt, load])
   useEffect(() => {
-    if (isAdmin) api.donors().then(setDonors).catch(() => setDonors([]))
-    if (isAdmin) api.mailboxes().then(setMailboxes).catch(() => setMailboxes([]))
-  }, [isAdmin])
+    if (runsIt) api.donors().then(setDonors).catch(() => setDonors([]))
+    if (runsIt) api.mailboxes().then(setMailboxes).catch(() => setMailboxes([]))
+  }, [runsIt])
   // The AI works in the background: look again while something is waiting.
   useEffect(() => {
     if (!messages.some((m) => m.ai_status === 'pending')) return
@@ -70,7 +70,7 @@ export default function Henvendelser() {
   }, [messages, load])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til henvendelser.</p>
+  if (!runsIt) return <p className="text-ink-600">Kun eier, admin og koordinator har tilgang til henvendelser.</p>
 
   const replace = (updated: DonorMessage) => {
     setMessages((all) => all.map((m) => (m.id === updated.id ? updated : m)))

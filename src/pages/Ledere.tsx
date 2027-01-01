@@ -6,7 +6,7 @@ import ColourDot from '../components/ColourDot'
 import SlotLeaders from '../components/SlotLeaders'
 import Avatar from '../components/Avatar'
 import { Badge, Button, Card, Drawer, ErrorText, Input, PageHeader } from '../components/ui'
-import { hasAdminAccess, worksTheEvent } from '../utils/roles'
+import { canRunEvent, worksTheEvent } from '../utils/roles'
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
 
@@ -36,12 +36,12 @@ export default function Ledere() {
   const { selectedEvent, refresh } = useEvents()
   const role = selectedEvent?.viewer_role
   const canSee = worksTheEvent(role) || role === 'shift_leader'
-  const isAdmin = hasAdminAccess(role)
+  const runsIt = canRunEvent(role)
   const eventId = selectedEvent?.id
 
   const [data, setData] = useState<LeaderGrid | null>(null)
   const [users, setUsers] = useState<User[]>([])
-  // Only ledere, admins and eiere can be made oppgaveleder.
+  // Anyone with a role can be made oppgaveleder.
   const [mayLead, setMayLead] = useState<Set<number>>(new Set())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -66,14 +66,14 @@ export default function Ledere() {
   }, [load])
 
   useEffect(() => {
-    if (!isAdmin) return
+    if (!runsIt) return
     api.users(selectedEvent?.is_rehearsal).then(setUsers).catch(() => setUsers([]))
     if (eventId === undefined) return
     api
       .memberships(eventId)
-      .then((all) => setMayLead(new Set(all.filter((m) => m.role !== 'checkin_staff').map((m) => m.user.id))))
+      .then((all) => setMayLead(new Set(all.map((m) => m.user.id))))
       .catch(() => setMayLead(new Set()))
-  }, [isAdmin, eventId, selectedEvent?.is_rehearsal])
+  }, [runsIt, eventId, selectedEvent?.is_rehearsal])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
   if (!canSee) {
@@ -146,7 +146,7 @@ export default function Ledere() {
     <div>
       <PageHeader
         title="Ledere"
-        subtitle={isAdmin ? 'Hvem som leder hvilken oppgave på hver vakt' : 'Hvem som leder hva, og når'}
+        subtitle={runsIt ? 'Hvem som leder hvilken oppgave på hver vakt' : 'Hvem som leder hva, og når'}
       />
       <ErrorText>{error}</ErrorText>
       {!data && !error && <p className="text-ink-600">Laster …</p>}
@@ -167,7 +167,7 @@ export default function Ledere() {
             </span>
           </div>
 
-          {isAdmin && (
+          {runsIt && (
             <div className="mb-4 flex max-w-sm items-end gap-2">
               <div className="flex-1">
                 <label htmlFor="warn" className="mb-1 block text-xs font-medium text-ink-600">
@@ -231,7 +231,7 @@ export default function Ledere() {
                               ) : (
                                 cell.leaders.map(chip)
                               )}
-                              {isAdmin && (
+                              {runsIt && (
                                 <button
                                   type="button"
                                   className="text-xs text-ink-600 underline hover:text-green-800"

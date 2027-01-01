@@ -7,7 +7,7 @@ import PersonLink from '../components/PersonLink'
 import VolunteerImport from '../components/VolunteerImport'
 import StandingPanel from '../components/StandingPanel'
 import { STANDING_LABEL, STANDING_TONE } from '../components/standing'
-import { hasAdminAccess, worksTheEvent } from '../utils/roles'
+import { canRunEvent, hasAdminAccess, worksTheEvent } from '../utils/roles'
 
 const displayName = (user: User) => {
   const name = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim()
@@ -35,17 +35,17 @@ export default function Frivillige() {
   const [showPast, setShowPast] = useState(false)
   const [standingFor, setStandingFor] = useState<number | null>(null)
 
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
 
   const loadStandings = () => {
-    if (!isAdmin) return
+    if (!runsIt) return
     api
       .standings()
       .then(setStandings)
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Kunne ikke laste standing.'))
   }
 
-  useEffect(loadStandings, [isAdmin])
+  useEffect(loadStandings, [runsIt])
 
   const [importOpen, setImportOpen] = useState(false)
   // Bumped after an import so the list is fetched again.
@@ -62,8 +62,8 @@ export default function Frivillige() {
       // fetching it for a plain checkin_staff/shift_leader viewer would
       // silently show an incomplete (near-empty) picture -- only ask for
       // it when the viewer can actually see everyone's.
-      isAdmin ? api.x1Signups({ event: selectedEvent.id }) : Promise.resolve([]),
-      isAdmin ? api.commendations({ event: selectedEvent.id }) : Promise.resolve([]),
+      runsIt ? api.x1Signups({ event: selectedEvent.id }) : Promise.resolve([]),
+      runsIt ? api.commendations({ event: selectedEvent.id }) : Promise.resolve([]),
     ])
       .then(([u, s, x1, flags]) => {
         setUsers(u)
@@ -75,7 +75,7 @@ export default function Frivillige() {
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Kunne ikke laste frivillige.'))
       .finally(() => setLoading(false))
-  }, [selectedEvent, isAdmin, imports])
+  }, [selectedEvent, runsIt, imports])
 
   const signupsByUser = useMemo(() => {
     const map = new Map<number, Shift[]>()
@@ -114,8 +114,9 @@ export default function Frivillige() {
 
   const role = selectedEvent.viewer_role
   const canView = worksTheEvent(role) || role === 'shift_leader'
-  const canSeeNotes = isAdmin
-  const canDelete = isAdmin
+  const canSeeNotes = runsIt
+  // Deleting somebody, unlike the rest of the list, is for eier and admin.
+  const canDelete = hasAdminAccess(role)
 
   const handleDelete = async (user: User) => {
     const name = displayName(user)
@@ -147,17 +148,17 @@ export default function Frivillige() {
       <PageHeader
         title="Frivillige"
         subtitle={
-          role === 'shift_leader'
+          !runsIt
             ? `${volunteers.length} i ditt team i ${selectedEvent.title}`
             : `${volunteers.length} som har meldt seg på en vakt i ${selectedEvent.title}`
         }
-        action={isAdmin ? <Button onClick={() => setImportOpen(true)}>Importer liste</Button> : undefined}
+        action={runsIt ? <Button onClick={() => setImportOpen(true)}>Importer liste</Button> : undefined}
       />
 
       <ErrorText>{error}</ErrorText>
 
       <Card className="mb-6">
-        <div className={`grid grid-cols-1 gap-3 ${isAdmin ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+        <div className={`grid grid-cols-1 gap-3 ${runsIt ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
           <div>
             <Label>Finn frivillig</Label>
             <SearchInput aria-label="Finn frivillig" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Søk …" />
@@ -173,7 +174,7 @@ export default function Frivillige() {
               ))}
             </Select>
           </div>
-          {isAdmin && (
+          {runsIt && (
             <div>
               <Label>Standing</Label>
               <Select value={standingFilter} onChange={(e) => setStandingFilter(e.target.value as '' | StandingLevel)}>
@@ -187,7 +188,7 @@ export default function Frivillige() {
             </div>
           )}
         </div>
-        {isAdmin && (
+        {runsIt && (
           <label className="mt-3 flex items-center gap-2 text-sm text-ink-900">
             <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
             Vis også tidligere frivillige som ikke er meldt på nå
@@ -217,7 +218,7 @@ export default function Frivillige() {
         </div>
       )}
 
-      {isAdmin && showPast && !loading && (
+      {runsIt && showPast && !loading && (
         <section className="mt-6">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">
             Tidligere frivillige ({past.length})

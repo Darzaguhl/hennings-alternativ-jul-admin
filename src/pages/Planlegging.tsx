@@ -14,7 +14,7 @@ import PublishBar from '../components/PublishBar'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select, SearchInput } from '../components/ui'
 import { setDragLabel } from '../utils/dragImage'
-import { hasAdminAccess, worksTheEvent } from '../utils/roles'
+import { hasAdminAccess, worksTheEvent, canRunEvent } from '../utils/roles'
 import { PRIORITY_LABEL, PROFILE_LABEL, priorityTone, standingText, standingTone } from '../utils/staffing'
 
 const REFRESH_MS = 30_000
@@ -85,7 +85,7 @@ export default function Planlegging() {
         if (cancelled) return
         // A leader plans only the vakter where they lead something.
         const mine = list
-          .filter((s) => role !== 'shift_leader' || s.is_led_by_viewer)
+          .filter((s) => canRunEvent(role) || s.is_led_by_viewer)
           .sort((a, b) => `${a.date} ${a.start_time}`.localeCompare(`${b.date} ${b.start_time}`))
         setShifts(mine)
         setShiftId(mine.some((s) => s.id === wantedVakt) ? wantedVakt : defaultShift(mine))
@@ -245,8 +245,6 @@ export default function Planlegging() {
   const newTo = (ids: number[], slot: number | null) => ids.filter((id) => people.find((p) => p.id === id)?.slot !== slot)
   const mayDropOn = (slot: number | null) =>
     slot === null || !!board?.can_place_anyone || !!board?.slots.find((s) => s.id === slot)?.mine
-  // Someone on an oppgave one doesn't lead can be looked at, but only moved by those who may move anyone.
-  const mayMove = (person: BoardPerson) => person.slot === null || mayDropOn(person.slot)
   // Places left when those coming don't fit, else null. The server refuses the same move.
   const noRoom = (ids: number[], slot: number | null) => {
     const found = board?.slots.find((s) => s.id === slot)
@@ -267,12 +265,10 @@ export default function Planlegging() {
     setOver(undefined)
   }
   const dragProps = (person: BoardPerson) => ({
-    draggable: mayMove(person),
+    draggable: true,
     onDragStart: (e: DragEvent) => {
-      // Dragging a marked person takes everyone marked (who can be moved) along.
-      dragged.current = selected.has(person.id)
-        ? people.filter((p) => selected.has(p.id) && mayMove(p)).map((p) => p.id)
-        : [person.id]
+      // Dragging a marked person takes everyone marked along.
+      dragged.current = selected.has(person.id) ? [...selected] : [person.id]
       e.dataTransfer.setData('text/plain', String(person.id))
       e.dataTransfer.effectAllowed = 'move'
       setDragLabel(e, nameOf(dragged.current))
@@ -340,7 +336,7 @@ export default function Planlegging() {
         aria-pressed={selected.has(person.id)}
         onClick={() => toggle(person.id)}
         {...dragProps(person)}
-        className={`flex w-full flex-col gap-1 rounded-md border px-3 py-1.5 text-left transition-opacity ${mayMove(person) ? 'cursor-grab active:cursor-grabbing' : ''} ${tint(person)} ${
+        className={`flex w-full cursor-grab flex-col gap-1 rounded-md border px-3 py-1.5 text-left transition-opacity active:cursor-grabbing ${tint(person)} ${
           selected.has(person.id) ? 'ring-2 ring-inset ring-green-900' : ''
         } ${dragging.includes(person.id) ? 'opacity-40' : ''} ${landed.has(person.id) ? 'animate-[landed_1.8s_ease-out]' : ''}`}
       >
@@ -374,7 +370,7 @@ export default function Planlegging() {
     <div>
       <PageHeader title="Planlegging" subtitle="Plasser de påmeldte i oppgaver, vakt for vakt" />
 
-      {(isAdmin || role === 'checkin_staff') && selectedEvent && (
+      {canRunEvent(role) && selectedEvent && (
         <PublishBar eventId={selectedEvent.id} version={progress} onPublished={loadProgress} />
       )}
       {canPlan && selectedEvent && <FeedbackQueue eventId={selectedEvent.id} version={progress} />}
@@ -384,7 +380,7 @@ export default function Planlegging() {
       ) : shifts.length === 0 ? (
         <Card>
           <p className="text-ink-600">
-            {role === 'shift_leader' ? 'Du leder ingen oppgaver ennå.' : 'Arrangementet har ingen vakter ennå.'}
+            {canRunEvent(role) ? 'Arrangementet har ingen vakter ennå.' : 'Du leder ingen oppgaver ennå.'}
           </p>
         </Card>
       ) : (
@@ -406,9 +402,13 @@ export default function Planlegging() {
               {board.waiting > 0 && (
                 <>
                   {' '}·{' '}
-                  <Link to="/paameldinger?vis=venter" className="text-green-800 underline">
-                    {board.waiting} venter på godkjenning
-                  </Link>
+                  {canRunEvent(role) ? (
+                    <Link to="/paameldinger?vis=venter" className="text-green-800 underline">
+                      {board.waiting} venter på godkjenning
+                    </Link>
+                  ) : (
+                    `${board.waiting} venter på godkjenning`
+                  )}
                 </>
               )}
             </p>
@@ -444,12 +444,6 @@ export default function Planlegging() {
 
           <PrintSheet board={board} />
           <NameTags board={board} />
-
-          {board.sees_all && !board.can_place_anyone && (
-            <p className="mb-3 text-sm text-ink-600">
-              Vakten er i gang. Nå flytter eier, admin og koordinator folk, og oppgavelederen på sin oppgave.
-            </p>
-          )}
 
           {board.slots.length === 0 && (
             <Card className="mb-4">
@@ -542,12 +536,12 @@ export default function Planlegging() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-ink-900">{one ? one.name : `${marked.length} merket`}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  {one && (board.sees_all || one.slot !== null) && (
+                  {one && (board.can_place_anyone || one.slot !== null) && (
                     <Link to={`/frivillige/${one.id}`} className="text-sm font-semibold text-green-800 underline">
                       Åpne profil
                     </Link>
                   )}
-                  {one?.checked_in && board.sees_all && (
+                  {one?.checked_in && board.can_place_anyone && (
                     <Button variant="danger" disabled={busy} onClick={() => removeCheckin(one)} className="!py-1.5 !text-xs">
                       Fjern innsjekk
                     </Button>
@@ -562,27 +556,23 @@ export default function Planlegging() {
                   {[one.last && `Sist: ${one.last}`, one.experience_notes].filter(Boolean).join(' · ')}
                 </p>
               )}
-              {marked.every(mayMove) ? (
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-ink-600">Flytt til:</span>
-                  {targets.map((s) => (
-                    <Button
-                      key={s.id}
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => place([...selected], s.id)}
-                      className="!px-3 !py-2 !text-xs"
-                    >
-                      {s.name}
-                    </Button>
-                  ))}
-                  <Button variant="secondary" disabled={busy} onClick={() => place([...selected], null)} className="!px-3 !py-2 !text-xs">
-                    Uplassert
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="text-sm text-ink-600">Flytt til:</span>
+                {targets.map((s) => (
+                  <Button
+                    key={s.id}
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => place([...selected], s.id)}
+                    className="!px-3 !py-2 !text-xs"
+                  >
+                    {s.name}
                   </Button>
-                </div>
-              ) : (
-                <p className="mt-2 text-sm text-ink-600">Du kan ikke flytte noen fra en oppgave du ikke leder.</p>
-              )}
+                ))}
+                <Button variant="secondary" disabled={busy} onClick={() => place([...selected], null)} className="!px-3 !py-2 !text-xs">
+                  Uplassert
+                </Button>
+              </div>
             </div>
           )}
         </>

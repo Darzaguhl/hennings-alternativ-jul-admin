@@ -17,18 +17,18 @@ const roleLabel: Record<MembershipRole, string> = {
 // the dropdowns below; the last two are not given on this page.
 const levels = [
   ['Eier', 'Alt, også å gi og fjerne admin og eier, og å opprette arrangement. Høyst to.', 'Gis her'],
-  ['Admin', 'Setter opp arrangementet, ser alle frivillige og planlegger vaktene.', 'Gis her'],
-  [
-    'Leder',
-    'Kjører arrangementet som en admin, men endrer ikke oppsettet, publiserer ikke, og ser verken givere, interne notater, adresser eller fødselsdatoer. Kan være oppgaveleder.',
-    'Gis her',
-  ],
+  ['Admin', 'Alt koordinator kan, og setter opp arrangementet og gir roller.', 'Gis her'],
   [
     'Koordinator',
-    'Har oversikten under arrangementet: sjekker folk inn, plasserer dem og ser alle frivillige og Live. Kan ikke endre oppsettet.',
+    'Kjører alle systemene: påmeldinger, planlegging, publisering, innsjekk, drift, matplan, lager, booking og givere, og ser alt om de frivillige. Endrer ikke oppsettet og gir ikke roller. Kan være oppgaveleder.',
     'Gis her',
   ],
-  ['Oppgaveleder', 'Leder én oppgave på en vakt. Må være leder, admin eller eier.', 'Velges under Planlegging → Ledere'],
+  [
+    'Leder',
+    'Har sin egen oppgave, før og under vakten. Ser de andre oppgavene under vakten, sjekker folk inn og melder hendelser. Kan være oppgaveleder.',
+    'Gis her',
+  ],
+  ['Oppgaveleder', 'Leder én oppgave på en vakt. Må være leder, koordinator, admin eller eier.', 'Velges under Planlegging → Ledere'],
   ['Frivillig', 'Alle andre. Melder seg på og ser sine egne vakter.', 'Alle andre'],
 ]
 
@@ -149,8 +149,8 @@ export default function Roller() {
           <option value="admin">Admin</option>
         </>
       )}
-      <option value="leder">Leder</option>
       <option value="checkin_staff">Koordinator</option>
+      <option value="leder">Leder</option>
     </>
   )
 
@@ -338,7 +338,7 @@ export default function Roller() {
           <section className="mb-6">
             <h2 className={sectionTitle}>Oppgaveledere</h2>
             <p className="mb-2 text-xs text-ink-600">
-              Velges blant ledere, admin og eiere, per oppgave på hver vakt, under{' '}
+              Velges blant ledere, koordinatorer, admin og eiere, per oppgave på hver vakt, under{' '}
               <Link to="/ledere" className="font-semibold underline">
                 Ledere
               </Link>

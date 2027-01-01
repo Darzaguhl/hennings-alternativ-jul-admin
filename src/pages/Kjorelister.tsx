@@ -9,7 +9,7 @@ import StopForm from '../components/drives/StopForm'
 import { message } from '../components/drives/shared'
 import { Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
 import { displayToIsoDate, eventDayLabel, isoToDisplayDate } from '../utils/dates'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 
 const todayIso = () => new Date().toLocaleDateString('sv-SE')
 
@@ -85,7 +85,7 @@ export default function Kjorelister() {
     }, 'Kunne ikke lage kjørelistene.')
 
   if (!selectedEvent) return <p className="text-ink-600">Velg et arrangement først.</p>
-  if (!hasAdminAccess(selectedEvent.viewer_role)) return <p className="text-ink-600">Bare eiere og administratorer lager kjørelister.</p>
+  if (!canRunEvent(selectedEvent.viewer_role)) return <p className="text-ink-600">Bare eier, admin og koordinator lager kjørelister.</p>
 
   const days = [...new Set((runs ?? []).map((r) => r.date))].sort()
   const shown = (runs ?? []).filter((r) => !shownDay || r.date === shownDay)

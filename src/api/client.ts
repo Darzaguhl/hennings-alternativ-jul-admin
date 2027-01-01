@@ -397,6 +397,8 @@ export const api = {
   me: () => request<User>('/api/users/me/'),
   // The invented people of an øvelse are left out unless the event being looked at is that øvelse.
   users: (rehearsal = false) => request<User[]>('/api/users/', { params: rehearsal ? { rehearsal: 1 } : undefined }),
+  // Everyone who may turn up at the door: only their id, name and e-mail.
+  doorPeople: (rehearsal = false) => request<User[]>('/api/users/', { params: { door: 1, ...(rehearsal ? { rehearsal: 1 } : {}) } }),
   eraseUser: (userId: number) => request<void>(`/api/users/${userId}/erase/`, { method: 'POST' }),
   deleteUser: (userId: number) => request<void>(`/api/users/${userId}/`, { method: 'DELETE' }),
   userProfile: (userId: number) => request<VolunteerProfile>(`/api/users/${userId}/profile/`),

@@ -63,7 +63,7 @@ export default function Attendance() {
   )
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til oppmøtet.</p>
+  if (!isAdmin) return <p className="text-ink-600">Kun eier, admin og koordinator har tilgang til oppmøtet.</p>
 
   const today = new Date().toLocaleDateString('sv-SE')
   const term = search.trim().toLowerCase()

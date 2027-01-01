@@ -7,7 +7,7 @@ import StandingPanel from '../components/StandingPanel'
 import { Badge, Button, Card, ErrorText, PageHeader } from '../components/ui'
 import { eventDayLabel, isoToDisplayDate } from '../utils/dates'
 import { displayName } from '../utils/names'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent, hasAdminAccess } from '../utils/roles'
 import { ranked, SignupHistory } from '../components/signups/shared'
 
 const STATUS = {
@@ -28,7 +28,8 @@ export default function Frivillig() {
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const role = selectedEvent?.viewer_role
+  const runsIt = canRunEvent(role)
   const [profile, setProfile] = useState<VolunteerProfile | null>(null)
   const [error, setError] = useState('')
 
@@ -135,10 +136,10 @@ export default function Frivillig() {
           )}
         </div>
 
-        {isAdmin && (
+        {runsIt && (
           <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
             <Internal userId={person.id} />
-            <Erase userId={person.id} name={displayName(person)} onErased={() => navigate('/frivillige')} />
+            {hasAdminAccess(role) && <Erase userId={person.id} name={displayName(person)} onErased={() => navigate('/frivillige')} />}
           </div>
         )}
       </div>
@@ -358,7 +359,7 @@ function Internal({ userId }: { userId: number }) {
             </Button>
           </>
         )}
-        <p className="mt-2 text-xs text-ink-400">Bare admin og eier ser notater og standing.</p>
+        <p className="mt-2 text-xs text-ink-400">Bare eier, admin og koordinator ser notater og standing.</p>
       </Card>
     </>
   )

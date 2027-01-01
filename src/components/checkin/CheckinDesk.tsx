@@ -22,7 +22,7 @@ export default function CheckinDesk({ eventId, rehearsal }: { eventId: number; r
   const [busyUserId, setBusyUserId] = useState<number | null>(null)
 
   useEffect(() => {
-    api.users(rehearsal).then(setUsers).catch(() => {})
+    api.doorPeople(rehearsal).then(setUsers).catch(() => {})
   }, [rehearsal])
 
   const load = useCallback(

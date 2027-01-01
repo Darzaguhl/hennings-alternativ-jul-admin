@@ -7,7 +7,7 @@ import WorkPackageCard from '../components/WorkPackageCard'
 import WorkPackageForm from '../components/WorkPackageForm'
 import { Button, Card, Drawer, ErrorText, PageHeader, Segmented, Select, SearchInput } from '../components/ui'
 import { eventDayLabel } from '../utils/dates'
-import { worksTheEvent } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 
 type Filter = 'all' | 'open' | 'in_progress' | 'done' | 'late' | 'unowned'
 
@@ -27,7 +27,7 @@ export default function Arbeidspakker() {
   const { selectedEvent, events } = useEvents()
   const role = selectedEvent?.viewer_role
   const isAdmin = role === 'owner' || role === 'admin'
-  const isStaff = worksTheEvent(role)
+  const isStaff = canRunEvent(role)
   const eventId = selectedEvent?.id
 
   const [packages, setPackages] = useState<WorkPackage[] | null>(null)

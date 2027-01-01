@@ -26,7 +26,7 @@ import {
   upcomingYear,
   when,
 } from '../components/matplan/shared'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 
 type Panel = 'import' | 'guests' | 'add' | null
 
@@ -36,7 +36,7 @@ const categoryOf = (l: PlanLine) => l.category || 'Uten kategori'
 // button on the row; the suggested amounts and guest numbers come out only when planning. Admin-only.
 export default function Matplan() {
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
 
   const [summary, setSummary] = useState<CrmSummary | null>(null)
   const [year, setYear] = useState<number | null>(null)
@@ -102,7 +102,7 @@ export default function Matplan() {
   }
 
   useEffect(() => {
-    if (!isAdmin || year !== null) return
+    if (!runsIt || year !== null) return
     api
       .crmSummary()
       .then((s) => {
@@ -110,10 +110,10 @@ export default function Matplan() {
         setYear(first)
       })
       .catch((err) => setError(message(err, 'Kunne ikke laste matplanen.')))
-  }, [isAdmin, year])
+  }, [runsIt, year])
 
   useEffect(() => {
-    if (!isAdmin || year === null) return
+    if (!runsIt || year === null) return
     let cancelled = false
     Promise.all([api.planLines({ year }), api.crmForecast(year, expectedGuests), api.guestCounts(year), api.crmSummary(year), api.donors()])
       .then(([l, f, g, s, d]) => {
@@ -130,10 +130,10 @@ export default function Matplan() {
     return () => {
       cancelled = true
     }
-  }, [isAdmin, year, expectedGuests, reloadKey])
+  }, [runsIt, year, expectedGuests, reloadKey])
 
   useEffect(() => {
-    if (!isAdmin || year === null || list === null) return setListIds(null)
+    if (!runsIt || year === null || list === null) return setListIds(null)
     let cancelled = false
     api
       .planLines({ year, view: list })
@@ -142,7 +142,7 @@ export default function Matplan() {
     return () => {
       cancelled = true
     }
-  }, [isAdmin, year, list, reloadKey, lines])
+  }, [runsIt, year, list, reloadKey, lines])
 
   const years = useMemo(() => {
     const set = new Set<number>(summary?.years ?? [])
@@ -197,7 +197,7 @@ export default function Matplan() {
   const editingLine = editing && lines.find((l) => l.id === editing.id)
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til matplanen.</p>
+  if (!runsIt) return <p className="text-ink-600">Kun eier, admin og koordinator har tilgang til matplanen.</p>
 
   const patchLine = async (id: number, patch: Record<string, unknown>) => {
     setError('')
@@ -478,7 +478,7 @@ export default function Matplan() {
     <div inert={!!bulk}>
       <PageHeader
         title="Matplan"
-        subtitle="Mat og drikke år for år. Kun admin."
+        subtitle="Mat og drikke år for år. Kun eier, admin og koordinator."
         action={
           <div className="flex items-center gap-2">
             <div className="w-28">

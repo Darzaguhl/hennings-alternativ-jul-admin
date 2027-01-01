@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { useEvents } from '../context/EventContext'
 import type { Artist, ProgrammeSlot } from '../types'
 import { Button, Card, ErrorText, Input, Label, PageHeader, Segmented, Select } from '../components/ui'
-import { hasAdminAccess } from '../utils/roles'
+import { canRunEvent } from '../utils/roles'
 import { latest, message } from '../components/artists/shared'
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
@@ -21,7 +21,7 @@ const EMPTY = { artist: '', date: '', start_time: '', end_time: '', stage: '', n
 // Who plays where and when: a day at a time, one column per stage.
 export default function Program() {
   const { selectedEvent } = useEvents()
-  const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const runsIt = canRunEvent(selectedEvent?.viewer_role)
   const [slots, setSlots] = useState<ProgrammeSlot[]>([])
   const [artists, setArtists] = useState<Artist[]>([])
   const [day, setDay] = useState('')
@@ -38,13 +38,13 @@ export default function Program() {
     [],
   )
   useEffect(() => {
-    if (!isAdmin) return
+    if (!runsIt) return
     load()
     api.artists().then(setArtists).catch(() => setArtists([]))
-  }, [isAdmin, load])
+  }, [runsIt, load])
 
   if (!selectedEvent) return <p className="text-ink-600">Ingen arrangement valgt.</p>
-  if (!isAdmin) return <p className="text-ink-600">Kun admin har tilgang til programmet.</p>
+  if (!runsIt) return <p className="text-ink-600">Kun eier, admin og koordinator har tilgang til programmet.</p>
 
   const days = [...new Set(slots.map((s) => s.date))].sort()
   const shownDay = days.includes(day) ? day : (days[0] ?? '')
