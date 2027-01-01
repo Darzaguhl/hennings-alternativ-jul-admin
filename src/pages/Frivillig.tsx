@@ -4,6 +4,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { ProfileDay, ProfileEvent, Standing, VolunteerProfile } from '../types'
 import StandingPanel from '../components/StandingPanel'
+import Avatar from '../components/Avatar'
 import { Badge, Button, Card, ErrorText, PageHeader } from '../components/ui'
 import { eventDayLabel, isoToDisplayDate } from '../utils/dates'
 import { displayName } from '../utils/names'
@@ -76,10 +77,36 @@ export default function Frivillig() {
   const person = profile.user
   const name = displayName(person)
 
+  // Anyone may upload a picture, so an admin can take one away that shouldn't be there.
+  const removePhoto = async () => {
+    if (!confirm(`Fjerne bildet til ${name}?`)) return
+    try {
+      await api.removePhoto(person.id)
+      setProfile({ ...profile, user: { ...person, photo: null } })
+    } catch (err) {
+      window.alert(err instanceof ApiError ? err.message : 'Kunne ikke fjerne bildet.')
+    }
+  }
+
   return (
     <div>
       {back}
-      <PageHeader title={name} subtitle={name === person.email ? undefined : person.email} />
+      <div className="flex items-start gap-4">
+        <Avatar name={name} photo={person.photo} size="h-16 w-16" onlyPhoto />
+        <div className="min-w-0 flex-1">
+          <PageHeader
+            title={name}
+            subtitle={name === person.email ? undefined : person.email}
+            action={
+              person.photo && hasAdminAccess(role) ? (
+                <Button variant="secondary" onClick={removePhoto}>
+                  Fjern bildet
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
+      </div>
 
       {/* On a phone: contact, history, then standing and notes. On a wide
           screen the history takes the left and the rest sits beside it. */}

@@ -39,7 +39,7 @@ export interface User {
   // oppgave), not self-reported -- only present via MeSerializer, same
   // scoping as the other optional fields above.
   participation_years?: string[]
-  // Only on your own profile and the volunteer list: a leder's picture.
+  // The person's picture; null for those you may not see (the server decides).
   photo?: string | null
 }
 
@@ -666,6 +666,7 @@ export interface LiveStation {
   people?: {
     id: number
     name: string
+    photo: string | null
     arrived: boolean
     on_station: boolean
     // Set while they are on pause (asked for in the app).
@@ -743,7 +744,7 @@ export interface Live {
   expected: number
   arrived: number
   on_station: number
-  unplaced_arrived: { id: number; name: string }[]
+  unplaced_arrived: { id: number; name: string; photo: string | null }[]
   stations: LiveStation[]
 }
 

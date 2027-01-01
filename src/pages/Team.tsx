@@ -4,6 +4,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Assignment, Commendation, Rating, RatingLevel, Shift } from '../types'
 import PersonLink from '../components/PersonLink'
+import Avatar from '../components/Avatar'
 import { Button, Card, ErrorText, Input, PageHeader } from '../components/ui'
 import { canRunEvent } from '../utils/roles'
 
@@ -311,6 +312,7 @@ export default function Team() {
                             >
                               {flag ? '★' : '☆'}
                             </button>
+                            <Avatar name={personName(a.user)} photo={a.user.photo} size="h-8 w-8" onlyPhoto />
                             <div className="min-w-[10rem] flex-1">
                               <PersonLink id={a.user.id} name={personName(a.user)} className="text-sm font-medium text-ink-900" />
                               {a.oppgave_slot.skill_name && <span className="ml-2 text-xs text-ink-600">{a.oppgave_slot.skill_name}</span>}

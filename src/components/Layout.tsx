@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventContext'
 import { visibleSections } from '../nav'
 import RehearsalBanner from './RehearsalBanner'
+import Avatar from './Avatar'
+import { displayName } from '../utils/names'
 import OrganisersOnly from './OrganisersOnly'
 import { usesDashboard } from '../utils/roles'
 
@@ -25,7 +27,7 @@ export default function Layout() {
 
   // Decided over all arrangements, so picking another year never locks an organiser out.
   if (events.length > 0 && !events.some((e) => usesDashboard(e.viewer_role))) {
-    return <OrganisersOnly email={user?.email ?? ''} onLogout={logout} />
+    return <OrganisersOnly user={user} onLogout={logout} />
   }
 
   const sections = visibleSections(selectedEvent?.viewer_role)
@@ -88,7 +90,8 @@ export default function Layout() {
             aria-expanded={accountOpen}
             className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-xs text-cream-200/80 hover:bg-green-800"
           >
-            <span className="truncate">{user?.email}</span>
+            {user && <Avatar name={displayName(user)} photo={user.photo} size="h-8 w-8 text-xs" />}
+            <span className="min-w-0 flex-1 truncate">{user?.email}</span>
             <span aria-hidden>{accountOpen ? '▾' : '▴'}</span>
           </button>
         </div>
