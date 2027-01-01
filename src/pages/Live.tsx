@@ -341,6 +341,7 @@ function Station({
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         {missing > 0 && <Badge tone={station.priority === 'critical' ? 'critical' : 'warning'}>mangler {missing}</Badge>}
+        {station.resting > 0 && <Badge tone="warning">{station.resting} på pause</Badge>}
         {station.priority !== 'important' && (
           <Badge tone={priorityTone(station.priority)}>{PRIORITY_LABEL[station.priority]}</Badge>
         )}
@@ -410,14 +411,17 @@ function Station({
               <span className="min-w-0 truncate text-sm text-ink-900">{p.name}</span>
               <span className="flex flex-shrink-0 flex-wrap items-center justify-end gap-1.5">
                 <StrainBadges inARow={p.in_a_row} clashes={p.clashes} max={maxInARow} />
-                {p.on_station ? (
+                {p.pause_id ? (
+                  <Badge tone="warning">på pause</Badge>
+                ) : p.on_station ? (
                   <Badge tone="success">på plass</Badge>
                 ) : p.arrived ? (
                   <Badge tone="neutral">møtt</Badge>
                 ) : (
                   <Badge tone="warning">ikke møtt</Badge>
                 )}
-                {explicit && (
+                {/* Marking someone on pause «på plass» would not count them, so it isn't offered. */}
+                {explicit && !p.pause_id && (
                   <Button
                     variant="secondary"
                     disabled={busy}
