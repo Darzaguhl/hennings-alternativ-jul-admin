@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { HelpAsk, Live } from '../types'
 import { Badge, Button, Card } from './ui'
+import Avatar from './Avatar'
 import ColourDot from './ColourDot'
 import StrainBadges from './StrainBadges'
 import { PRIORITY_LABEL, priorityTone } from '../utils/staffing'
@@ -102,7 +103,10 @@ export default function HelpPanel({
                           <ul>
                             {waiting.map((p) => (
                               <li key={p.id} className="flex items-center justify-between gap-2 border-t border-cream-200 py-1 first:border-t-0">
-                                <span className="min-w-0 truncate text-sm text-ink-900">{p.name}</span>
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <Avatar name={p.name} photo={p.photo} onlyPhoto />
+                                  <span className="truncate text-sm text-ink-900">{p.name}</span>
+                                </span>
                                 <Button disabled={busy} onClick={() => onSend(ask, p.id)} className="!px-2 !py-1 !text-xs">
                                   Send til {ask.name}
                                 </Button>
@@ -121,7 +125,10 @@ export default function HelpPanel({
                           <ul>
                             {people.map((p) => (
                               <li key={p.id} className="flex items-center justify-between gap-2 border-t border-cream-200 py-1 first:border-t-0">
-                                <span className="min-w-0 truncate text-sm text-ink-900">{p.name}</span>
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <Avatar name={p.name} photo={p.photo} onlyPhoto />
+                                  <span className="truncate text-sm text-ink-900">{p.name}</span>
+                                </span>
                                 <span className="flex flex-shrink-0 items-center gap-1.5">
                                   <StrainBadges inARow={p.in_a_row} clashes={p.clashes} max={live.max_in_a_row} />
                                   <Button disabled={busy} onClick={() => onSend(ask, p.id)} className="!px-2 !py-1 !text-xs">

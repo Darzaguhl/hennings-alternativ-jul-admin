@@ -319,7 +319,7 @@ function VolunteerCard({
   return (
     <Card className="!p-4">
       <div className="flex items-start justify-between gap-4">
-        <Avatar name={displayName(user)} photo={user.photo} size="h-10 w-10 text-xs" />
+        <Avatar name={displayName(user)} photo={user.photo} size="h-10 w-10" onlyPhoto />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <PersonLink id={user.id} name={displayName(user)} className="font-medium text-ink-900" />

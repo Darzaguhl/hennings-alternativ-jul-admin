@@ -4,6 +4,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { HelpAsk, Live as LiveData, LiveEntry, LiveResponse, LiveStation } from '../types'
 import ColourDot from '../components/ColourDot'
+import Avatar from '../components/Avatar'
 import HelpPanel from '../components/HelpPanel'
 import IncidentPanel from '../components/IncidentPanel'
 import ScreenLinks from '../components/ScreenLinks'
@@ -264,7 +265,14 @@ function Vakt({
           <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-ink-600">
             Møtt, uten oppgave ({live.unplaced_arrived.length})
           </h3>
-          <p className="text-sm text-ink-700">{live.unplaced_arrived.map((p) => p.name).join(' · ')}</p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink-700">
+            {live.unplaced_arrived.map((p) => (
+              <li key={p.id} className="flex items-center gap-1.5">
+                <Avatar name={p.name} photo={p.photo} onlyPhoto />
+                {p.name}
+              </li>
+            ))}
+          </ul>
           {(live.staff || live.stations.some((s) => s.mine)) && (
             <Link to="/planlegging" className="mt-2 inline-block text-sm font-semibold text-green-800 underline">
               Plasser dem under Planlegging
@@ -415,7 +423,10 @@ function Station({
         <ul className="mt-2">
           {station.people.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 border-t border-cream-200 py-1.5 first:border-t-0">
-              <span className="min-w-0 truncate text-sm text-ink-900">{p.name}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <Avatar name={p.name} photo={p.photo} onlyPhoto />
+                <span className="truncate text-sm text-ink-900">{p.name}</span>
+              </span>
               <span className="flex flex-shrink-0 flex-wrap items-center justify-end gap-1.5">
                 <StrainBadges inARow={p.in_a_row} clashes={p.clashes} max={maxInARow} />
                 {p.pause_id ? (

@@ -92,7 +92,7 @@ export default function Frivillig() {
     <div>
       {back}
       <div className="flex items-start gap-4">
-        <Avatar name={name} photo={person.photo} size="h-16 w-16 text-lg" />
+        <Avatar name={name} photo={person.photo} size="h-16 w-16" onlyPhoto />
         <div className="min-w-0 flex-1">
           <PageHeader
             title={name}

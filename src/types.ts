@@ -666,6 +666,7 @@ export interface LiveStation {
   people?: {
     id: number
     name: string
+    photo: string | null
     arrived: boolean
     on_station: boolean
     // Set while they are on pause (asked for in the app).
@@ -743,7 +744,7 @@ export interface Live {
   expected: number
   arrived: number
   on_station: number
-  unplaced_arrived: { id: number; name: string }[]
+  unplaced_arrived: { id: number; name: string; photo: string | null }[]
   stations: LiveStation[]
 }
 
