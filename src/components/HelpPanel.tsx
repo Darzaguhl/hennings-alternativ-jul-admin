@@ -7,7 +7,7 @@ import { PRIORITY_LABEL, priorityTone } from '../utils/staffing'
 import { helpCardId } from '../utils/incidents'
 
 // «Hent hjelp»: what the leaders have asked for, who could be spared, and a way to send them.
-// A leader sees and sends their own people; staff see everyone there, and those still waiting.
+// Eier, admin and koordinator send anyone who is there, and those still waiting; others send their own people.
 export default function HelpPanel({
   live,
   busy,
@@ -29,6 +29,7 @@ export default function HelpPanel({
         const { suggestions } = ask
         // The people the viewer may send: those there now at the oppgaver that can spare them.
         const groups = suggestions.stations
+          .filter((s) => live.staff || live.stations.some((x) => x.id === s.id && x.mine))
           .map((s) => ({
             station: s,
             people: (live.stations.find((x) => x.id === s.id)?.people ?? []).filter((p) => p.on_station),

@@ -229,6 +229,10 @@ function Vakt({
         <Badge tone={standingTone(live.standing, live.stations)}>{standingText(live.standing, live.stations)}</Badge>
       </div>
 
+      {live.sees_all && !live.staff && (
+        <p className="mb-3 text-sm text-ink-600">Du ser alle oppgavene, og kan endre dem du leder.</p>
+      )}
+
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
         <Figure label="Forventet" value={live.expected} />
         <Figure label="Møtt" value={live.arrived} note={`${Math.max(live.expected - live.arrived, 0)} ikke møtt ennå`} />
@@ -261,9 +265,11 @@ function Vakt({
             Møtt, uten oppgave ({live.unplaced_arrived.length})
           </h3>
           <p className="text-sm text-ink-700">{live.unplaced_arrived.map((p) => p.name).join(' · ')}</p>
-          <Link to="/planlegging" className="mt-2 inline-block text-sm font-semibold text-green-800 underline">
-            Plasser dem under Planlegging
-          </Link>
+          {(live.staff || live.stations.some((s) => s.mine)) && (
+            <Link to="/planlegging" className="mt-2 inline-block text-sm font-semibold text-green-800 underline">
+              Plasser dem under Planlegging
+            </Link>
+          )}
         </Card>
       )}
     </section>
@@ -305,6 +311,7 @@ function Station({
   onReport: (slot: number) => void
   onMark: (userId: number, on: boolean) => void
 }) {
+  // canAsk: one's own oppgave, or every oppgave: also who may mark people «på plass».
   const [asking, setAsking] = useState(false)
   const [howMany, setHowMany] = useState('2')
   const [note, setNote] = useState('')
@@ -421,7 +428,7 @@ function Station({
                   <Badge tone="warning">ikke møtt</Badge>
                 )}
                 {/* Marking someone on pause «på plass» would not count them, so it isn't offered. */}
-                {explicit && !p.pause_id && (
+                {canAsk && explicit && !p.pause_id && (
                   <Button
                     variant="secondary"
                     disabled={busy}

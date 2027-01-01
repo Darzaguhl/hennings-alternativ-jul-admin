@@ -618,7 +618,10 @@ export interface Board {
   unplaced: number
   // Signed up for this vakt and not yet approved: not among the people here.
   waiting: number
+  // False for a leder once the vakt is underway: then only from and to the oppgaver they lead.
   can_place_anyone: boolean
+  // Shown everyone, also where they can't move them.
+  sees_all: boolean
 }
 
 // How far one vakt's planning has come.
@@ -735,7 +738,9 @@ export interface Live {
   shift: { id: number; title: string; date: string; start_time: string; end_time: string; profile: Profile }
   standing: VaktStanding
   help: HelpAsk[]
+  // May act on every oppgave (eier, admin, koordinator); otherwise only on those one leads.
   staff: boolean
+  sees_all: boolean
   explicit: boolean
   max_in_a_row: number | null
   expected: number

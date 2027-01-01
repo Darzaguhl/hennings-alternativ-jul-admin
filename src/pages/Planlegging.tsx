@@ -245,6 +245,8 @@ export default function Planlegging() {
   const newTo = (ids: number[], slot: number | null) => ids.filter((id) => people.find((p) => p.id === id)?.slot !== slot)
   const mayDropOn = (slot: number | null) =>
     slot === null || !!board?.can_place_anyone || !!board?.slots.find((s) => s.id === slot)?.mine
+  // Someone on an oppgave one doesn't lead can be looked at, but only moved by those who may move anyone.
+  const mayMove = (person: BoardPerson) => person.slot === null || mayDropOn(person.slot)
   // Places left when those coming don't fit, else null. The server refuses the same move.
   const noRoom = (ids: number[], slot: number | null) => {
     const found = board?.slots.find((s) => s.id === slot)
@@ -265,10 +267,12 @@ export default function Planlegging() {
     setOver(undefined)
   }
   const dragProps = (person: BoardPerson) => ({
-    draggable: true,
+    draggable: mayMove(person),
     onDragStart: (e: DragEvent) => {
-      // Dragging a marked person takes everyone marked along.
-      dragged.current = selected.has(person.id) ? [...selected] : [person.id]
+      // Dragging a marked person takes everyone marked (who can be moved) along.
+      dragged.current = selected.has(person.id)
+        ? people.filter((p) => selected.has(p.id) && mayMove(p)).map((p) => p.id)
+        : [person.id]
       e.dataTransfer.setData('text/plain', String(person.id))
       e.dataTransfer.effectAllowed = 'move'
       setDragLabel(e, nameOf(dragged.current))
@@ -336,7 +340,7 @@ export default function Planlegging() {
         aria-pressed={selected.has(person.id)}
         onClick={() => toggle(person.id)}
         {...dragProps(person)}
-        className={`flex w-full cursor-grab flex-col gap-1 rounded-md border px-3 py-1.5 text-left transition-opacity active:cursor-grabbing ${tint(person)} ${
+        className={`flex w-full flex-col gap-1 rounded-md border px-3 py-1.5 text-left transition-opacity ${mayMove(person) ? 'cursor-grab active:cursor-grabbing' : ''} ${tint(person)} ${
           selected.has(person.id) ? 'ring-2 ring-inset ring-green-900' : ''
         } ${dragging.includes(person.id) ? 'opacity-40' : ''} ${landed.has(person.id) ? 'animate-[landed_1.8s_ease-out]' : ''}`}
       >
@@ -441,6 +445,12 @@ export default function Planlegging() {
           <PrintSheet board={board} />
           <NameTags board={board} />
 
+          {board.sees_all && !board.can_place_anyone && (
+            <p className="mb-3 text-sm text-ink-600">
+              Vakten er i gang. Nå flytter eier, admin og koordinator folk, og oppgavelederen på sin oppgave.
+            </p>
+          )}
+
           {board.slots.length === 0 && (
             <Card className="mb-4">
               <p className="text-ink-600">
@@ -532,12 +542,12 @@ export default function Planlegging() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-ink-900">{one ? one.name : `${marked.length} merket`}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  {one && (board.can_place_anyone || one.slot !== null) && (
+                  {one && (board.sees_all || one.slot !== null) && (
                     <Link to={`/frivillige/${one.id}`} className="text-sm font-semibold text-green-800 underline">
                       Åpne profil
                     </Link>
                   )}
-                  {one?.checked_in && board.can_place_anyone && (
+                  {one?.checked_in && board.sees_all && (
                     <Button variant="danger" disabled={busy} onClick={() => removeCheckin(one)} className="!py-1.5 !text-xs">
                       Fjern innsjekk
                     </Button>
@@ -552,23 +562,27 @@ export default function Planlegging() {
                   {[one.last && `Sist: ${one.last}`, one.experience_notes].filter(Boolean).join(' · ')}
                 </p>
               )}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="text-sm text-ink-600">Flytt til:</span>
-                {targets.map((s) => (
-                  <Button
-                    key={s.id}
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => place([...selected], s.id)}
-                    className="!px-3 !py-2 !text-xs"
-                  >
-                    {s.name}
+              {marked.every(mayMove) ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-ink-600">Flytt til:</span>
+                  {targets.map((s) => (
+                    <Button
+                      key={s.id}
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => place([...selected], s.id)}
+                      className="!px-3 !py-2 !text-xs"
+                    >
+                      {s.name}
+                    </Button>
+                  ))}
+                  <Button variant="secondary" disabled={busy} onClick={() => place([...selected], null)} className="!px-3 !py-2 !text-xs">
+                    Uplassert
                   </Button>
-                ))}
-                <Button variant="secondary" disabled={busy} onClick={() => place([...selected], null)} className="!px-3 !py-2 !text-xs">
-                  Uplassert
-                </Button>
-              </div>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-ink-600">Du kan ikke flytte noen fra en oppgave du ikke leder.</p>
+              )}
             </div>
           )}
         </>
