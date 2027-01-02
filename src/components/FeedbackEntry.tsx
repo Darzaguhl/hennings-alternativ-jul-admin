@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { api, ApiError } from '../api/client'
 import type { FeedbackItem } from '../types'
+import { FEEDBACK_CHANGED } from '../utils/feedback'
 import { Badge, Button, ErrorText } from './ui'
 
 const CATEGORY: Record<string, string> = {
@@ -28,6 +29,7 @@ export default function FeedbackEntry({ item, heading, onChange }: { item: Feedb
       await action()
       setAnswer(null)
       onChange()
+      window.dispatchEvent(new Event(FEEDBACK_CHANGED))
     } catch (err) {
       setError(err instanceof ApiError ? err.message || 'Kunne ikke lagre.' : 'Kunne ikke lagre.')
     } finally {
