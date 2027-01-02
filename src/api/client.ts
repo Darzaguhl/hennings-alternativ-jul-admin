@@ -37,7 +37,6 @@ import type {
   PlanLine,
   Standing,
   StandingLevel,
-  StandingOverrideLevel,
   Event,
   PracticeLink,
   MatLayout,
@@ -458,10 +457,10 @@ export const api = {
   unexcuseAbsence: (eventId: number, userId: number, date: string, shift?: number) =>
     request<void>(`/api/events/${eventId}/attendance/excuse/`, { method: 'DELETE', body: { user_id: userId, date, shift } }),
   standings: (params: { standing?: StandingLevel } = {}) => request<Standing[]>('/api/standings/', { params }),
-  setStandingOverride: (userId: number, data: { level: StandingOverrideLevel; note: string }) =>
-    request<Standing>(`/api/standings/${userId}/override/`, { method: 'PUT', body: data }),
-  clearStandingOverride: (userId: number) =>
-    request<void>(`/api/standings/${userId}/override/`, { method: 'DELETE' }),
+  markStandingCleared: (userId: number, note: string) =>
+    request<Standing>(`/api/standings/${userId}/cleared/`, { method: 'PUT', body: { note } }),
+  unmarkStandingCleared: (userId: number) =>
+    request<void>(`/api/standings/${userId}/cleared/`, { method: 'DELETE' }),
 
   shiftConflicts: (eventId: number) =>
     request<ShiftConflict[]>('/api/shift-conflicts/', { params: { event: eventId } }),

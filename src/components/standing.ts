@@ -10,7 +10,7 @@ export const STANDING_TONE: Record<StandingLevel, 'success' | 'critical' | 'neut
 // Why the automatic rule says "follow up", in words.
 export const explainStanding = (r: Standing) => {
   const parts: string[] = []
-  if (r.reasons.includes('bekymring')) parts.push(`${r.ratings.bekymring} vurdering(er) med Bekymring`)
-  if (r.reasons.includes('no_shows')) parts.push(`uteblitt på ${r.no_shows} av ${r.attended + r.no_shows} vakter`)
+  if (r.reasons.includes('bekymring')) parts.push(`${r.since.bekymring} vurdering(er) med Bekymring`)
+  if (r.reasons.includes('no_shows')) parts.push(`uteblitt på ${r.since.no_shows} av ${r.since.attended + r.since.no_shows} vakter`)
   return parts.join(' · ')
 }

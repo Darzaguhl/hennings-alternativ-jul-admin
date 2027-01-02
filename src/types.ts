@@ -335,7 +335,12 @@ export interface Rating {
 }
 
 export type StandingLevel = 'good' | 'concern' | 'new'
-export type StandingOverrideLevel = 'good' | 'concern'
+// Who said what, and when, about a person's standing.
+export interface StandingNote {
+  at: string
+  note: string
+  by: string | null
+}
 
 // A volunteer's internal standing -- see backend api/standing.py. Derived
 // from ratings, check-ins and flags, with an optional admin override. Admin-
@@ -345,10 +350,12 @@ export interface Standing {
   user_email: string
   user_name: string
   standing: StandingLevel // the effective one: override if set, else computed
-  computed: StandingLevel
   reasons: ('bekymring' | 'no_shows')[]
-  override: StandingOverrideLevel | null
-  override_note: string
+  // What has happened since the person was last marked as dealt with; everything, if never.
+  since: { bekymring: number; attended: number; no_shows: number }
+  cleared: StandingNote | null
+  // From when «Følg opp» could be set by hand.
+  flagged: StandingNote | null
   ratings: Record<RatingLevel, number>
   commendations: number
   attended: number

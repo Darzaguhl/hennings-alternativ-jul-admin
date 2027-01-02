@@ -4,7 +4,7 @@ import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Toolt
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { InventoryCategory, InventoryDirection, InventoryItem, InventorySummaryRow } from '../types'
-import { Badge, Button, Card, ErrorText, FileInput, Input, Label, PageHeader, Select } from '../components/ui'
+import { Badge, Button, Card, ErrorText, FileInput, Fold, Input, Label, PageHeader, Select } from '../components/ui'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -17,7 +17,8 @@ export default function Lager() {
   const [categories, setCategories] = useState<InventoryCategory[]>([])
   const [items, setItems] = useState<InventoryItem[]>([])
   const [summary, setSummary] = useState<InventorySummaryRow[]>([])
-  const [loading, setLoading] = useState(true)
+  // Whose figures are shown. «Laster …» only for another arrangement, so that what is unfolded stays so on saving.
+  const [loadedFor, setLoadedFor] = useState<number | null>(null)
   const [error, setError] = useState('')
 
   const [formCategory, setFormCategory] = useState('')
@@ -38,7 +39,6 @@ export default function Lager() {
 
   const load = () => {
     if (!selectedEvent) return
-    setLoading(true)
     setError('')
     Promise.all([
       api.inventoryCategories(),
@@ -51,7 +51,7 @@ export default function Lager() {
         setSummary(s)
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : 'Kunne ikke laste lager.'))
-      .finally(() => setLoading(false))
+      .finally(() => setLoadedFor(selectedEvent.id))
   }
 
   useEffect(load, [selectedEvent])
@@ -159,7 +159,7 @@ export default function Lager() {
 
       <ErrorText>{error}</ErrorText>
 
-      {loading ? (
+      {loadedFor !== selectedEvent.id ? (
         <p className="text-ink-600">Laster …</p>
       ) : (
         <>
@@ -214,84 +214,85 @@ export default function Lager() {
           </Card>
 
           <Card className="mb-6">
-            <h2 className="mb-1 text-lg font-semibold text-green-900">Registrer manuelt</h2>
-            <p className="mb-4 text-sm text-ink-600">
-              For korrigeringer og etterregistrering av mottak, og for å registrere det som gis bort — mobilappen
-              støtter foreløpig kun registrering av mottak.
-            </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div>
-                <Label>Kategori</Label>
-                <Select value={formCategory} onChange={(e) => setFormCategory(e.target.value)}>
-                  <option value="">Velg kategori</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label>Antall</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={formQuantity}
-                  onChange={(e) => setFormQuantity(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label>Retning</Label>
-                <Select
-                  value={formDirection}
-                  onChange={(e) => setFormDirection(e.target.value as InventoryDirection)}
-                >
-                  <option value="in">Inn (mottatt)</option>
-                  <option value="out">Ut (gitt bort)</option>
-                </Select>
-              </div>
-              <div>
-                <Label>Bilde (valgfritt)</Label>
-                <div className="flex items-center gap-3">
-                  <FileInput
-                    accept="image/*"
-                    fileName={formPhoto?.name}
-                    onChange={setFormPhoto}
+            <Fold title="Registrer manuelt" summary="korrigering, etterregistrering og det som gis bort">
+              <p className="mb-4 text-sm text-ink-600">
+                For korrigeringer og etterregistrering av mottak, og for å registrere det som gis bort — mobilappen
+                støtter foreløpig kun registrering av mottak.
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div>
+                  <Label>Kategori</Label>
+                  <Select value={formCategory} onChange={(e) => setFormCategory(e.target.value)}>
+                    <option value="">Velg kategori</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label>Antall</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={formQuantity}
+                    onChange={(e) => setFormQuantity(e.target.value)}
                   />
-                  {formPhoto && (
-                    <>
-                      <span className="truncate text-sm text-ink-600">{formPhoto.name}</span>
-                      <button
-                        type="button"
-                        onClick={() => setFormPhoto(null)}
-                        className="text-sm text-ink-400 hover:text-ink-600"
-                      >
-                        Fjern
-                      </button>
-                    </>
-                  )}
+                </div>
+                <div>
+                  <Label>Retning</Label>
+                  <Select
+                    value={formDirection}
+                    onChange={(e) => setFormDirection(e.target.value as InventoryDirection)}
+                  >
+                    <option value="in">Inn (mottatt)</option>
+                    <option value="out">Ut (gitt bort)</option>
+                  </Select>
+                </div>
+                <div>
+                  <Label>Bilde (valgfritt)</Label>
+                  <div className="flex items-center gap-3">
+                    <FileInput
+                      accept="image/*"
+                      fileName={formPhoto?.name}
+                      onChange={setFormPhoto}
+                    />
+                    {formPhoto && (
+                      <>
+                        <span className="truncate text-sm text-ink-600">{formPhoto.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setFormPhoto(null)}
+                          className="text-sm text-ink-400 hover:text-ink-600"
+                        >
+                          Fjern
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="col-span-2">
+                  <Label>Beskrivelse</Label>
+                  <Input
+                    value={formDescription}
+                    onChange={(e) => setFormDescription(e.target.value)}
+                    placeholder="F.eks. Blå vinterjakke str M"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <Label>Notat</Label>
+                  <Input
+                    value={formNote}
+                    onChange={(e) => setFormNote(e.target.value)}
+                    placeholder="F.eks. gitt bort i rally kl 21"
+                  />
                 </div>
               </div>
-              <div className="col-span-2">
-                <Label>Beskrivelse</Label>
-                <Input
-                  value={formDescription}
-                  onChange={(e) => setFormDescription(e.target.value)}
-                  placeholder="F.eks. Blå vinterjakke str M"
-                />
-              </div>
-              <div className="col-span-2">
-                <Label>Notat</Label>
-                <Input
-                  value={formNote}
-                  onChange={(e) => setFormNote(e.target.value)}
-                  placeholder="F.eks. gitt bort i rally kl 21"
-                />
-              </div>
-            </div>
-            <Button onClick={handleCreateItem} disabled={formSaving || !formCategory} className="mt-3">
-              {formSaving ? 'Registrerer …' : 'Registrer'}
-            </Button>
+              <Button onClick={handleCreateItem} disabled={formSaving || !formCategory} className="mt-3">
+                {formSaving ? 'Registrerer …' : 'Registrer'}
+              </Button>
+            </Fold>
           </Card>
 
           <Card className="mb-6">
@@ -381,35 +382,36 @@ export default function Lager() {
           </Card>
 
           <Card>
-            <h2 className="mb-1 text-lg font-semibold text-green-900">Kategorier</h2>
-            <p className="mb-4 text-sm text-ink-600">
-              Katalogen over gjenstandskategorier man kan velge mellom ved registrering.
-            </p>
-            <div className="mb-4 flex gap-2">
-              <Input
-                value={newCategoryName}
-                onChange={(e) => setNewCategoryName(e.target.value)}
-                placeholder="F.eks. Vinterjakker"
-              />
-              <Button onClick={handleCreateCategory} disabled={categorySaving || !newCategoryName.trim()} className="whitespace-nowrap">
-                {categorySaving ? 'Legger til …' : 'Legg til'}
-              </Button>
-            </div>
-            <div className="flex flex-col gap-2">
-              {categories.map((c) => (
-                <div key={c.id} className="flex items-center justify-between rounded-lg bg-cream-50 px-4 py-2">
-                  <span className="text-sm font-medium text-ink-900">{c.name}</span>
-                  <Button
-                    variant="danger"
-                    onClick={() => handleDeleteCategory(c)}
-                    className="!px-3 !py-1.5 !text-xs"
-                  >
-                    Slett
-                  </Button>
-                </div>
-              ))}
-              {categories.length === 0 && <p className="text-sm text-ink-600">Ingen kategorier lagt til ennå.</p>}
-            </div>
+            <Fold title="Kategorier" summary={`${categories.length} ${categories.length === 1 ? 'kategori' : 'kategorier'}`}>
+              <p className="mb-4 text-sm text-ink-600">
+                Katalogen over gjenstandskategorier man kan velge mellom ved registrering.
+              </p>
+              <div className="mb-4 flex gap-2">
+                <Input
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  placeholder="F.eks. Vinterjakker"
+                />
+                <Button onClick={handleCreateCategory} disabled={categorySaving || !newCategoryName.trim()} className="whitespace-nowrap">
+                  {categorySaving ? 'Legger til …' : 'Legg til'}
+                </Button>
+              </div>
+              <div className="flex flex-col gap-2">
+                {categories.map((c) => (
+                  <div key={c.id} className="flex items-center justify-between rounded-lg bg-cream-50 px-4 py-2">
+                    <span className="text-sm font-medium text-ink-900">{c.name}</span>
+                    <Button
+                      variant="danger"
+                      onClick={() => handleDeleteCategory(c)}
+                      className="!px-3 !py-1.5 !text-xs"
+                    >
+                      Slett
+                    </Button>
+                  </div>
+                ))}
+                {categories.length === 0 && <p className="text-sm text-ink-600">Ingen kategorier lagt til ennå.</p>}
+              </div>
+            </Fold>
           </Card>
         </>
       )}

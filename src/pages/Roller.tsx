@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Invite, Membership, MembershipRole, OppgaveSlot, Shift, User } from '../types'
-import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
+import { Badge, Button, Card, ErrorText, Fold, Input, Label, PageHeader, Segmented, Select } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
 
 const roleLabel: Record<MembershipRole, string> = {
@@ -66,12 +66,13 @@ export default function Roller() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Access goes to somebody who has a user, or by invitation to an address; the role is chosen the same way.
+  const [way, setWay] = useState<'user' | 'invite'>('user')
+  const [role, setRole] = useState<MembershipRole>('checkin_staff')
   const [newUserId, setNewUserId] = useState('')
-  const [newRole, setNewRole] = useState<MembershipRole>('checkin_staff')
   const [saving, setSaving] = useState(false)
 
   const [inviteEmail, setInviteEmail] = useState('')
-  const [inviteRole, setInviteRole] = useState<MembershipRole>('checkin_staff')
   const [inviting, setInviting] = useState(false)
 
   const load = () => {
@@ -159,7 +160,7 @@ export default function Roller() {
     setSaving(true)
     setError('')
     try {
-      await api.addMembership(selectedEvent.id, Number(newUserId), newRole)
+      await api.addMembership(selectedEvent.id, Number(newUserId), role)
       setNewUserId('')
       load()
     } catch (err) {
@@ -184,7 +185,7 @@ export default function Roller() {
     setInviting(true)
     setError('')
     try {
-      await api.createInvite(selectedEvent.id, inviteEmail.trim(), inviteRole)
+      await api.createInvite(selectedEvent.id, inviteEmail.trim(), role)
       setInviteEmail('')
       load()
     } catch (err) {
@@ -211,72 +212,70 @@ export default function Roller() {
       <ErrorText>{error}</ErrorText>
 
       <Card className="mb-4">
-        <dl className="grid gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-5">
-          {levels.map(([name, can, how]) => (
-            <div key={name}>
-              <dt className="text-sm font-semibold text-ink-900">{name}</dt>
-              <dd className="text-xs text-ink-600">{can}</dd>
-              <dd className={`mt-1 text-xs font-medium ${how === 'Gis her' ? 'text-green-800' : 'text-ink-400'}`}>{how}</dd>
-            </div>
-          ))}
-        </dl>
+        <Fold title="Hva rollene kan" summary="og hvor hver av dem gis">
+          <dl className="grid gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-5">
+            {levels.map(([name, can, how]) => (
+              <div key={name}>
+                <dt className="text-sm font-semibold text-ink-900">{name}</dt>
+                <dd className="text-xs text-ink-600">{can}</dd>
+                <dd className={`mt-1 text-xs font-medium ${how === 'Gis her' ? 'text-green-800' : 'text-ink-400'}`}>{how}</dd>
+              </div>
+            ))}
+          </dl>
+        </Fold>
       </Card>
 
-      <div className="mb-2 grid gap-4 md:grid-cols-2">
-        <Card>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">
-            Gi en eksisterende bruker tilgang
-          </h2>
-          <div className="flex flex-col gap-3">
-            <div>
-              <Label>Bruker</Label>
-              <Select value={newUserId} onChange={(e) => setNewUserId(e.target.value)}>
-                <option value="">Velg bruker …</option>
-                {availableUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.email}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <Label>Tilgang</Label>
-              <Select value={newRole} onChange={(e) => setNewRole(e.target.value as MembershipRole)}>
-                {roleOptions}
-              </Select>
-            </div>
-            <Button onClick={handleAdd} disabled={saving || !newUserId} className="self-start">
+      <Card className="mb-2">
+        <h2 className={sectionTitle}>Gi tilgang</h2>
+        <div className="mb-3">
+          <Segmented
+            label="Hvem"
+            value={way}
+            onChange={setWay}
+            options={[
+              { value: 'user', label: 'Har bruker' },
+              { value: 'invite', label: 'Inviter på e-post' },
+            ]}
+          />
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[14rem] flex-1">
+            {way === 'user' ? (
+              <>
+                <Label>Bruker</Label>
+                <Select value={newUserId} onChange={(e) => setNewUserId(e.target.value)}>
+                  <option value="">Velg bruker …</option>
+                  {availableUsers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.email}
+                    </option>
+                  ))}
+                </Select>
+              </>
+            ) : (
+              <>
+                <Label>E-post</Label>
+                <Input type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="navn@epost.no" />
+              </>
+            )}
+          </div>
+          <div className="min-w-[10rem]">
+            <Label>Tilgang</Label>
+            <Select value={role} onChange={(e) => setRole(e.target.value as MembershipRole)}>
+              {roleOptions}
+            </Select>
+          </div>
+          {way === 'user' ? (
+            <Button onClick={handleAdd} disabled={saving || !newUserId}>
               Legg til
             </Button>
-          </div>
-        </Card>
-
-        <Card>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">
-            Inviter noen nye på e-post
-          </h2>
-          <div className="flex flex-col gap-3">
-            <div>
-              <Label>E-post</Label>
-              <Input
-                type="email"
-                value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
-                placeholder="navn@epost.no"
-              />
-            </div>
-            <div>
-              <Label>Tilgang</Label>
-              <Select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as MembershipRole)}>
-                {roleOptions}
-              </Select>
-            </div>
-            <Button onClick={handleInvite} disabled={inviting || !inviteEmail.trim()} className="self-start">
+          ) : (
+            <Button onClick={handleInvite} disabled={inviting || !inviteEmail.trim()}>
               {inviting ? 'Sender …' : 'Send invitasjon'}
             </Button>
-          </div>
-        </Card>
-      </div>
+          )}
+        </div>
+      </Card>
 
       {viewerIsOwner ? (
         <div className="mb-6" />
@@ -360,9 +359,6 @@ export default function Roller() {
 
           <section>
             <h2 className={sectionTitle}>Koordinatorer</h2>
-            <p className="mb-2 text-xs text-ink-600">
-              Gis her, men er ikke et nivå mellom oppgaveleder og admin: har oversikten under arrangementet, sjekker folk inn, plasserer dem og ser alle de frivillige.
-            </p>
             <div className="flex flex-col gap-2">
               {door.map(memberRow)}
               {door.length === 0 && <p className="text-sm text-ink-600">Ingen ennå.</p>}
