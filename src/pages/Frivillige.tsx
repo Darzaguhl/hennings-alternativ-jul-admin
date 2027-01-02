@@ -230,7 +230,7 @@ export default function Frivillige() {
       {openStanding && (
         <Drawer title={openStanding.user_name || openStanding.user_email} onClose={() => setStandingFor(null)}>
           <StandingPanel
-            key={`${openStanding.user}-${openStanding.override ?? ''}-${openStanding.override_note}`}
+            key={`${openStanding.user}-${openStanding.standing}-${openStanding.cleared?.at ?? ''}`}
             row={openStanding}
             onChanged={loadStandings}
           />

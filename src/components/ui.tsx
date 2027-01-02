@@ -215,6 +215,20 @@ export function Menu({ label, items }: { label: string; items: { label: string; 
   )
 }
 
+// Something needed now and then: its heading, unfolding to the rest. The content stays mounted, so what has been
+// typed in it survives folding.
+export function Fold({ title, summary, children }: { title: string; summary?: string; children: ReactNode }) {
+  return (
+    <details>
+      <summary className="cursor-pointer">
+        <span className="text-lg font-semibold text-green-900">{title}</span>
+        {summary && <span className="ml-3 text-sm text-ink-600">{summary}</span>}
+      </summary>
+      <div className="mt-4">{children}</div>
+    </details>
+  )
+}
+
 // A row of mutually exclusive choices ("which view am I in").
 export function Segmented<T extends string>({
   value,

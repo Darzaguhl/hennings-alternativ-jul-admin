@@ -1,19 +1,20 @@
 import { useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { Standing, StandingOverrideLevel } from '../types'
-import { Badge, Button, ErrorText, Input, Label } from './ui'
+import type { Standing } from '../types'
+import { Badge, Button, ErrorText, Input } from './ui'
 import { explainStanding, STANDING_LABEL, STANDING_TONE } from './standing'
 import { useUnsavedChanges } from './unsaved'
 
-// One volunteer's internal standing: what it's based on, and the manual
-// override (which needs a reason). Admin-only, never shown to the volunteer.
+const day = (iso: string) => new Date(iso).toLocaleDateString('no-NO', { day: 'numeric', month: 'long', year: 'numeric' })
+
+// One volunteer's internal standing: what it's based on, and «Marker som avklart» for one to follow up (which
+// needs a reason). Admin-only, never shown to the volunteer.
 export default function StandingPanel({ row, onChanged }: { row: Standing; onChanged: () => void }) {
-  const initialLevel: StandingOverrideLevel = row.override ?? (row.computed === 'concern' ? 'good' : 'concern')
-  const [level, setLevel] = useState<StandingOverrideLevel>(initialLevel)
-  const [note, setNote] = useState(row.override_note)
+  // The reason being written; null until the button is pressed.
+  const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useUnsavedChanges(level !== initialLevel || note.trim() !== row.override_note.trim())
+  useUnsavedChanges(!!note?.trim())
 
   const run = async (action: () => Promise<unknown>, failure: string) => {
     setBusy(true)
@@ -32,7 +33,6 @@ export default function StandingPanel({ row, onChanged }: { row: Standing; onCha
     <div className="flex flex-col gap-4 text-sm text-ink-900">
       <p>
         <Badge tone={STANDING_TONE[row.standing]}>{STANDING_LABEL[row.standing]}</Badge>
-        {row.override && <span className="ml-2 text-xs text-ink-600">overstyrt</span>}
       </p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
         <dt className="text-ink-600">Arrangementer</dt>
@@ -53,40 +53,52 @@ export default function StandingPanel({ row, onChanged }: { row: Standing; onCha
           Bra {row.ratings.bra} · Bekymring {row.ratings.bekymring}
         </dd>
       </dl>
-      {explainStanding(row) && <p className="text-red-600">Automatisk: {explainStanding(row)}</p>}
-
-      <div className="border-t border-cream-200 pt-4">
-        <Label>Overstyr</Label>
-        <p className="mb-2 text-xs text-ink-600">Standing filtrerer bare — du bestemmer selv hvem som spørres igjen.</p>
-        <div className="mb-2 flex gap-2">
-          {(['good', 'concern'] as const).map((l) => (
-            <Button key={l} variant={level === l ? 'primary' : 'secondary'} aria-pressed={level === l} onClick={() => setLevel(l)}>
-              {STANDING_LABEL[l]}
-            </Button>
-          ))}
-        </div>
-        <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Påkrevd: hvorfor overstyrer du?" />
-        <div className="mt-2 flex gap-2">
-          <Button
-            disabled={busy || !note.trim()}
-            onClick={() =>
-              run(() => api.setStandingOverride(row.user, { level, note: note.trim() }), 'Kunne ikke lagre overstyringen.')
-            }
+      {explainStanding(row) && <p className="text-red-600">Følg opp: {explainStanding(row)}</p>}
+      {row.flagged && (
+        <p className="text-red-600">
+          Satt for hånd {day(row.flagged.at)}
+          {row.flagged.by && ` av ${row.flagged.by}`}: «{row.flagged.note}»
+        </p>
+      )}
+      {row.cleared && (
+        <p className="text-green-800">
+          ✓ Avklart {day(row.cleared.at)}
+          {row.cleared.by && ` av ${row.cleared.by}`}: «{row.cleared.note}»{' '}
+          <button
+            className="text-xs text-ink-600 underline"
+            disabled={busy}
+            onClick={() => run(() => api.unmarkStandingCleared(row.user), 'Kunne ikke angre.')}
           >
-            Lagre
+            Angre
+          </button>
+        </p>
+      )}
+
+      {row.standing === 'concern' &&
+        (note === null ? (
+          <Button variant="secondary" className="self-start" onClick={() => setNote('')}>
+            Marker som avklart
           </Button>
-          {row.override && (
-            <Button
-              variant="danger"
-              disabled={busy}
-              onClick={() => run(() => api.clearStandingOverride(row.user), 'Kunne ikke fjerne overstyringen.')}
-            >
-              Fjern overstyring
-            </Button>
-          )}
-        </div>
-        <ErrorText>{error}</ErrorText>
-      </div>
+        ) : (
+          <div className="flex flex-col gap-2 rounded-lg bg-cream-100 p-3">
+            <p className="text-xs text-ink-600">
+              Det som har skjedd til nå teller ikke lenger. «Følg opp» kommer tilbake hvis det skjer noe nytt.
+            </p>
+            <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Hva er avklart?" autoFocus />
+            <div className="flex gap-2">
+              <Button
+                disabled={busy || !note.trim()}
+                onClick={() => run(() => api.markStandingCleared(row.user, note.trim()), 'Kunne ikke lagre.')}
+              >
+                Lagre
+              </Button>
+              <Button variant="secondary" disabled={busy} onClick={() => setNote(null)}>
+                Avbryt
+              </Button>
+            </div>
+          </div>
+        ))}
+      <ErrorText>{error}</ErrorText>
     </div>
   )
 }

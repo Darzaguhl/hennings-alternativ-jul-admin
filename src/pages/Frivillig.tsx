@@ -446,7 +446,7 @@ function Internal({ userId }: { userId: number }) {
         <Card className="!p-4">
           <h2 className={heading}>Standing</h2>
           <StandingPanel
-            key={`${standing.user}-${standing.override ?? ''}-${standing.override_note}`}
+            key={`${standing.user}-${standing.standing}-${standing.cleared?.at ?? ''}`}
             row={standing}
             onChanged={loadStanding}
           />

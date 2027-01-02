@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Donor, DonorContact, DonorRelationship } from '../types'
-import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select, SearchInput } from '../components/ui'
+import { Badge, Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select, SearchInput, Segmented } from '../components/ui'
 import { useUnsavedChanges } from '../components/unsaved'
 import DonorHistory from '../components/givere/DonorHistory'
 import GiverLines from '../components/givere/GiverLines'
@@ -103,6 +103,11 @@ function DonorEditor({ donor, others, onChanged }: { donor: Donor; others: Donor
   const [busy, setBusy] = useState(false)
   const [mergeInto, setMergeInto] = useState('')
   const [historyVersion, setHistoryVersion] = useState(0)
+  // A giver with nothing on them yet opens where their details are filled in. The parts not shown stay mounted, so
+  // nothing typed in them is lost.
+  const [part, setPart] = useState<'lines' | 'about' | 'history'>(
+    donor.contacts.length === 0 && donor.years.length === 0 ? 'about' : 'lines',
+  )
   const [newContact, setNewContact] = useState({ name: '', email: '', phone: '' })
   // A note about contact can move «sist kontaktet» on the server; follow it unless it was edited here, so a later
   // Save does not write the old date back.
@@ -174,116 +179,133 @@ function DonorEditor({ donor, others, onChanged }: { donor: Donor; others: Donor
 
   return (
     <div className="flex flex-col gap-5">
-      <GiverLines
-        donorId={donor.id}
-        onChanged={() => {
-          setHistoryVersion((v) => v + 1)
-          onChanged()
-        }}
+      <Segmented
+        label="Om denne giveren"
+        value={part}
+        onChange={setPart}
+        options={[
+          { value: 'lines', label: 'Leveranser' },
+          { value: 'about', label: 'Om giveren' },
+          { value: 'history', label: 'Historikk' },
+        ]}
       />
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label>Navn</Label>
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        </div>
-        <div>
-          <Label>Forhold</Label>
-          <Select value={form.relationship} onChange={(e) => setForm({ ...form, relationship: e.target.value as DonorRelationship })}>
-            {(Object.keys(REL_LABEL) as DonorRelationship[]).map((k) => (
-              <option key={k} value={k}>
-                {REL_LABEL[k]}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div>
-          <Label>Ansvarlig hos oss</Label>
-          <Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} />
-        </div>
-        <div>
-          <Label>Sist kontaktet</Label>
-          <Input type="date" value={form.last_contacted_on} onChange={(e) => setForm({ ...form, last_contacted_on: e.target.value })} />
-        </div>
-        <div>
-          <Label>Kontakt igjen</Label>
-          <Input type="date" value={form.next_contact_on} onChange={(e) => setForm({ ...form, next_contact_on: e.target.value })} />
-        </div>
-        <label className="flex items-end gap-2 pb-2 text-sm text-ink-900">
-          <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
-          Aktiv giver
-        </label>
-      </div>
-      <div>
-        <Label>Notater</Label>
-        <textarea
-          className="w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
-          rows={3}
-          value={form.notes}
-          onChange={(e) => setForm({ ...form, notes: e.target.value })}
+      <div className={part === 'lines' ? 'flex flex-col gap-5' : 'hidden'}>
+        <GiverLines
+          donorId={donor.id}
+          onChanged={() => {
+            setHistoryVersion((v) => v + 1)
+            onChanged()
+          }}
         />
-      </div>
-      <div>
-        <Button disabled={busy} onClick={save}>
-          Lagre giver
-        </Button>
-      </div>
 
-      <div>
-        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Kontakter</h3>
-        <div className="flex flex-col gap-2">
-          {donor.contacts.map((c) => (
-            <ContactRow key={`${c.id}-${c.name}-${c.email}`} contact={c} onChanged={onChanged} />
-          ))}
-          <div className="grid grid-cols-2 gap-2">
-            <Input placeholder="Nytt navn" value={newContact.name} onChange={(e) => setNewContact({ ...newContact, name: e.target.value })} />
-            <Input placeholder="E-post" type="email" value={newContact.email} onChange={(e) => setNewContact({ ...newContact, email: e.target.value })} />
-            <Input placeholder="Telefon" value={newContact.phone} onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })} />
-            <Button variant="secondary" disabled={!newContact.name && !newContact.email} onClick={addContact}>
-              Legg til kontakt
-            </Button>
+        {donor.years.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Leveranser per år</h3>
+            <div className="flex flex-col gap-1 text-sm">
+              {donor.years.map((y) => (
+                <p key={y.year} className="text-ink-900">
+                  <span className="font-medium">{y.year}</span> · {y.lines} linjer · {y.confirmed} bekreftet · {y.delivered} mottatt
+                  {y.missing.length > 0 && <span className="text-red-600"> · ikke mottatt: {y.missing.join(', ')}</span>}
+                </p>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
-      {donor.years.length > 0 && (
+      <div className={part === 'about' ? 'flex flex-col gap-5' : 'hidden'}>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Navn</Label>
+            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          </div>
+          <div>
+            <Label>Forhold</Label>
+            <Select value={form.relationship} onChange={(e) => setForm({ ...form, relationship: e.target.value as DonorRelationship })}>
+              {(Object.keys(REL_LABEL) as DonorRelationship[]).map((k) => (
+                <option key={k} value={k}>
+                  {REL_LABEL[k]}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label>Ansvarlig hos oss</Label>
+            <Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} />
+          </div>
+          <div>
+            <Label>Sist kontaktet</Label>
+            <Input type="date" value={form.last_contacted_on} onChange={(e) => setForm({ ...form, last_contacted_on: e.target.value })} />
+          </div>
+          <div>
+            <Label>Kontakt igjen</Label>
+            <Input type="date" value={form.next_contact_on} onChange={(e) => setForm({ ...form, next_contact_on: e.target.value })} />
+          </div>
+          <label className="flex items-end gap-2 pb-2 text-sm text-ink-900">
+            <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
+            Aktiv giver
+          </label>
+        </div>
         <div>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Leveranser per år</h3>
-          <div className="flex flex-col gap-1 text-sm">
-            {donor.years.map((y) => (
-              <p key={y.year} className="text-ink-900">
-                <span className="font-medium">{y.year}</span> · {y.lines} linjer · {y.confirmed} bekreftet · {y.delivered} mottatt
-                {y.missing.length > 0 && <span className="text-red-600"> · ikke mottatt: {y.missing.join(', ')}</span>}
-              </p>
+          <Label>Notater</Label>
+          <textarea
+            className="w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
+            rows={3}
+            value={form.notes}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+          />
+        </div>
+        <div>
+          <Button disabled={busy} onClick={save}>
+            Lagre giver
+          </Button>
+        </div>
+
+        <div>
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Kontakter</h3>
+          <div className="flex flex-col gap-2">
+            {donor.contacts.map((c) => (
+              <ContactRow key={`${c.id}-${c.name}-${c.email}`} contact={c} onChanged={onChanged} />
             ))}
+            <div className="grid grid-cols-2 gap-2">
+              <Input placeholder="Nytt navn" value={newContact.name} onChange={(e) => setNewContact({ ...newContact, name: e.target.value })} />
+              <Input placeholder="E-post" type="email" value={newContact.email} onChange={(e) => setNewContact({ ...newContact, email: e.target.value })} />
+              <Input placeholder="Telefon" value={newContact.phone} onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })} />
+              <Button variant="secondary" disabled={!newContact.name && !newContact.email} onClick={addContact}>
+                Legg til kontakt
+              </Button>
+            </div>
           </div>
         </div>
-      )}
 
-      <div className="border-t border-cream-200 pt-4">
-        <DonorHistory donorId={donor.id} onNoteAdded={onChanged} version={historyVersion} />
-      </div>
-
-      <div className="flex flex-wrap items-end gap-3 border-t border-cream-200 pt-4">
-        <div className="w-64">
-          <Label>Slå sammen med</Label>
-          <Select value={mergeInto} onChange={(e) => setMergeInto(e.target.value)}>
-            <option value="">Velg giver …</option>
-            {others.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </Select>
+        <div className="flex flex-wrap items-end gap-3 border-t border-cream-200 pt-4">
+          <div className="w-64">
+            <Label>Slå sammen med</Label>
+            <Select value={mergeInto} onChange={(e) => setMergeInto(e.target.value)}>
+              <option value="">Velg giver …</option>
+              {others.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <Button variant="secondary" disabled={!mergeInto} onClick={merge}>
+            Slå sammen
+          </Button>
+          <Button variant="danger" onClick={remove}>
+            Slett giver
+          </Button>
         </div>
-        <Button variant="secondary" disabled={!mergeInto} onClick={merge}>
-          Slå sammen
-        </Button>
-        <Button variant="danger" onClick={remove}>
-          Slett giver
-        </Button>
+        <ErrorText>{error}</ErrorText>
       </div>
-      <ErrorText>{error}</ErrorText>
+
+      <div className={part === 'history' ? '' : 'hidden'}>
+        <div>
+          <DonorHistory donorId={donor.id} onNoteAdded={onChanged} version={historyVersion} />
+        </div>
+      </div>
     </div>
   )
 }

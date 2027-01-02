@@ -49,6 +49,8 @@ export default function Team() {
   const [startNote, setStartNote] = useState('')
   const [draftFlagNote, setDraftFlagNote] = useState('')
   const [busyKey, setBusyKey] = useState<string | null>(null)
+  // With every vakt listed, which ones have been folded out or in by hand.
+  const [opened, setOpened] = useState<Record<number, boolean>>({})
 
   const load = () => {
     if (!selectedEvent) return
@@ -128,6 +130,19 @@ export default function Team() {
     setStartNote(note)
     setDraftFlagNote('')
     setError('')
+  }
+
+  // Today's vakt is unfolded from the start, or else the next one (or the last, when all are over).
+  const today = new Date().toLocaleDateString('sv-SE')
+  const firstOpen = (shifts.find((s) => s.date >= today) ?? shifts[shifts.length - 1])?.date
+
+  const toggleShift = (shiftId: number, open: boolean) => {
+    // Folding away a panel with something unsaved in it asks first.
+    if (open && openKey?.startsWith(`${shiftId}-`)) {
+      if (!mayDiscardDraft()) return
+      setOpenKey(null)
+    }
+    setOpened((prev) => ({ ...prev, [shiftId]: !open }))
   }
 
   const saveRating = async (shiftId: number, userId: number, level: RatingLevel, note: string) => {
@@ -280,15 +295,34 @@ export default function Team() {
           {shifts.map((shift) => {
             // Nobody rates or flags themselves (the backend rejects it too).
             const members = (teams[shift.id] ?? []).filter((a) => a.user.id !== user?.id)
+            const open = !seesAll || (opened[shift.id] ?? shift.date === firstOpen)
+            const rated = members.filter((a) => byKey.myRating.has(`${shift.id}-${a.user.id}`)).length
+            const title = (
+              <span className="font-medium text-ink-900">
+                {shift.title}{' '}
+                <span className="text-sm font-normal text-ink-600">
+                  {shift.date} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
+                </span>
+              </span>
+            )
             return (
               <Card key={shift.id} className="!p-4">
-                <p className="font-medium text-ink-900">
-                  {shift.title}{' '}
-                  <span className="text-sm font-normal text-ink-600">
-                    {shift.date} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
-                  </span>
-                </p>
-                {members.length === 0 ? (
+                {seesAll ? (
+                  <button
+                    className="flex w-full items-center justify-between gap-3 text-left"
+                    aria-expanded={open}
+                    onClick={() => toggleShift(shift.id, open)}
+                  >
+                    {title}
+                    <span className="flex-shrink-0 text-sm text-ink-600">
+                      {members.length} {members.length === 1 ? 'person' : 'personer'}
+                      {rated > 0 && ` · ${rated} vurdert`} <span aria-hidden>{open ? '▴' : '▾'}</span>
+                    </span>
+                  </button>
+                ) : (
+                  <p>{title}</p>
+                )}
+                {!open ? null : members.length === 0 ? (
                   <p className="mt-1 text-sm text-ink-400">Ingen tildelt ennå.</p>
                 ) : (
                   <ul className="mt-2 divide-y divide-cream-200">
