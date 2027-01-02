@@ -24,12 +24,16 @@ export default function SignupWindowCard({ event, onSaved }: { event: Event; onS
     }
   }
 
-  const { signup_opens_at: opens, signup_closes_at: closes, signups_open: open } = event
+  const { signup_opens_at: opens, signup_closes_at: closes, signups_end_at: end, signups_open: open } = event
   const now = new Date()
-  const planned = windowText(opens, closes)
   const next = open
-    ? closes && new Date(closes) > now && ` Stenger av seg selv ${windowDate(closes, 'closes')}.`
+    ? end && new Date(end) > now && ` Stenger av seg selv ${windowDate(end, 'closes')}.`
     : opens && new Date(opens) > now && ` Åpner av seg selv ${windowDate(opens, 'opens')}.`
+  const planned = closes
+    ? `Planlagt: ${windowText(opens, closes)}.`
+    : end
+      ? `${opens ? `Planlagt: fra ${windowDate(opens, 'opens')}. ` : ''}Stenger av seg selv når arrangementet er over, ${windowDate(end, 'closes')}.`
+      : 'Ingen sluttdato: bare bryteren stenger.'
 
   return (
     <Card>
@@ -43,7 +47,7 @@ export default function SignupWindowCard({ event, onSaved }: { event: Event; onS
       />
 
       <div className="mt-4 flex flex-col gap-3 border-t border-cream-200 pt-4">
-        <p className="text-sm text-ink-600">Åpne og stenge av seg selv (valgfritt). Uten klokkeslett gjelder hele dagen.</p>
+        <p className="text-sm text-ink-600">Åpne og stenge av seg selv (valgfritt). Uten stengedato stenger den når arrangementet er over. Uten klokkeslett gjelder hele dagen.</p>
         {!year && (
           <p className="text-sm text-gold-600">
             Sett datoen til arrangementet under «Generelt» først, så vet vi hvilket år det gjelder.
@@ -52,9 +56,11 @@ export default function SignupWindowCard({ event, onSaved }: { event: Event; onS
         <DateRow label="Åpner" edge="opens" iso={opens} year={year} onSave={(iso) => save({ signup_opens_at: iso })} />
         <DateRow label="Stenger" edge="closes" iso={closes} year={year} onSave={(iso) => save({ signup_closes_at: iso })} />
         <ErrorText>{error}</ErrorText>
-        <p className="text-sm text-ink-600">{planned ? `Planlagt: ${planned}.` : 'Ingen datoer: bare bryteren bestemmer.'}</p>
-        {opens && closes && new Date(closes) <= new Date(opens) && (
-          <p className="text-sm text-red-600">Stengedatoen er før åpningsdatoen.</p>
+        <p className="text-sm text-ink-600">{planned}</p>
+        {opens && end && new Date(end) <= new Date(opens) && (
+          <p className="text-sm text-red-600">
+            {closes ? 'Stengedatoen er før åpningsdatoen.' : 'Åpningsdatoen er etter at arrangementet er over.'}
+          </p>
         )}
       </div>
     </Card>

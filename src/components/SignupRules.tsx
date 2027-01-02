@@ -218,8 +218,8 @@ export default function SignupRules({
             <ul className="list-disc space-y-1 pl-5 text-sm text-ink-900">
               <li>
                 Påmeldingen er {event.signups_open ? 'åpen' : 'stengt'} nå.
-                {windowText(event.signup_opens_at, event.signup_closes_at) &&
-                  ` Åpner og stenger av seg selv ${windowText(event.signup_opens_at, event.signup_closes_at)}.`}{' '}
+                {windowText(event.signup_opens_at, event.signups_end_at) &&
+                  ` Gjelder av seg selv ${windowText(event.signup_opens_at, event.signups_end_at)}.`}{' '}
                 {isAdmin && <Link to="/arrangement?del=pamelding" className="underline">Endre i Arrangement</Link>}
               </li>
               <li>
