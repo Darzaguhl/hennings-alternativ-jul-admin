@@ -316,6 +316,20 @@ export default function Arrangement() {
         <IncidentAlerts eventId={selectedEvent.id} />
 
         <Card>
+          <h2 className={`mb-3 ${heading}`}>Tilbakemeldinger</h2>
+          <Switch
+            label="Gi beskjed automatisk når en er lest"
+            hint={
+              selectedEvent.feedback_auto_read
+                ? 'Den frivillige får beskjed i appen og under «Beskjeder» så snart noen har åpnet den. Ingen e-post.'
+                : 'Dere trykker «Si fra at den er lest» på hver tilbakemelding når dere vil gi beskjed.'
+            }
+            checked={selectedEvent.feedback_auto_read}
+            onChange={(feedback_auto_read) => changeSetting({ feedback_auto_read })}
+          />
+        </Card>
+
+        <Card>
           <h2 className={`mb-3 ${heading}`}>Vurderinger</h2>
           <Switch
             label="Oppgaveledere ser hverandres vurderinger"
