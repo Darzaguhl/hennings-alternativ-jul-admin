@@ -111,8 +111,8 @@ export default function Frivillig() {
 
       {/* On a phone: contact, history, then standing and notes. On a wide
           screen the history takes the left and the rest sits beside it. */}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
-        <Card className="min-w-0 !p-4 lg:col-start-2 lg:row-start-1">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr]">
+        <Card className="min-w-0 !p-4 xl:col-start-2 xl:row-start-1">
           <h2 className={heading}>Kontakt</h2>
           <dl className="flex flex-col gap-2 text-sm text-ink-900">
             {person.email && (
@@ -148,7 +148,7 @@ export default function Frivillig() {
           </dl>
         </Card>
 
-        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           {profile.events.length === 0 ? (
             <Card>
               <p className="text-ink-600">Ingen påmeldinger eller oppmøte ennå.</p>
@@ -166,7 +166,7 @@ export default function Frivillig() {
         </div>
 
         {runsIt && (
-          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
+          <div className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-start-2">
             <Internal userId={person.id} />
             {hasAdminAccess(role) && <Erase userId={person.id} name={displayName(person)} onErased={() => navigate('/frivillige')} />}
           </div>

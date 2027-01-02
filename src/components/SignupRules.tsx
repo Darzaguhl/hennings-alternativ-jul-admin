@@ -195,7 +195,7 @@ export default function SignupRules({
               <p className="text-sm text-ink-600">Frivillige kan velge «Hva som helst» og får da en oppgave ved oppmøte.</p>
             ) : flexible.length === 0 ? (
               <p className="text-sm text-ink-600">
-                Ingen oppgave er merket «Hva som helst». Merk en under <Link to="/oppgaver" className="underline">Oppgaver</Link>.
+                Ingen oppgave er merket «Hva som helst». Merk en under <Link to="/oppgaver?del=oppgaver" className="underline">Oppgaver</Link>.
               </p>
             ) : (
               flexible.map((skill) => (

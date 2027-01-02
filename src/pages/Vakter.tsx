@@ -400,7 +400,7 @@ export default function Vakter() {
                           {shift.vakt_number !== null && <Badge tone="neutral">#{shift.vakt_number}</Badge>}
                           {shift.criticality === 'critical' && <Badge tone="critical">Krever erfaring</Badge>}
                           {shift.is_full && <Badge tone="success">Fullt</Badge>}
-                          {isAdmin ? (
+                          {selectedEvent.use_staffing_profiles && (isAdmin ? (
                             <Select
                               aria-label={`Profil for ${shift.title}`}
                               value={shift.profile}
@@ -415,7 +415,7 @@ export default function Vakter() {
                             </Select>
                           ) : (
                             <Badge tone="neutral">{PROFILE_LABEL[shift.profile]} bemanning</Badge>
-                          )}
+                          ))}
                         </div>
                         <p className="mt-0.5 text-sm text-ink-600">
                           {formatDate(shift.date)} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
@@ -582,19 +582,21 @@ export default function Vakter() {
                     <option value="critical">Ja</option>
                   </Select>
                 </div>
-                <div>
-                  <Label>Profil</Label>
-                  <Select
-                    value={form.profile}
-                    onChange={(e) => setForm({ ...form, profile: e.target.value as Profile })}
-                  >
-                    {(['low', 'medium', 'high'] as Profile[]).map((p) => (
-                      <option key={p} value={p}>
-                        {PROFILE_LABEL[p]}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
+                {selectedEvent.use_staffing_profiles && (
+                  <div>
+                    <Label>Profil</Label>
+                    <Select
+                      value={form.profile}
+                      onChange={(e) => setForm({ ...form, profile: e.target.value as Profile })}
+                    >
+                      {(['low', 'medium', 'high'] as Profile[]).map((p) => (
+                        <option key={p} value={p}>
+                          {PROFILE_LABEL[p]}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
               </div>
               <div>
                 <Label>Vaktnummer (for X1, vakt 5–10)</Label>

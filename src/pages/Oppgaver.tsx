@@ -1,36 +1,43 @@
+import { useSearchParams } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import OppgaveCatalogue from '../components/OppgaveCatalogue'
 import StaffingProfiles from '../components/StaffingProfiles'
-import { PageHeader } from '../components/ui'
+import { PageHeader, Segmented } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 
-// Everything about what an oppgave is and how many it needs, on one page: first how many each needs on a Lav,
-// Middels or Høy vakt (anyone who plans can read it), then the catalogue of oppgaver (admins).
+// Two parts, one shown at a time and kept in the address (?del=): the oppgaver themselves (admins), and how many
+// each needs on a Lav, Middels or Høy vakt (anyone who plans can read it).
+const PARTS = [
+  { value: 'oppgaver', label: 'Oppgavene' },
+  { value: 'bemanning', label: 'Bemanning' },
+] as const
+type Part = (typeof PARTS)[number]['value']
+
 export default function Oppgaver() {
   const { selectedEvent } = useEvents()
   const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
+  const [params, setParams] = useSearchParams()
+  const part: Part = !isAdmin || params.get('del') === 'bemanning' ? 'bemanning' : 'oppgaver'
 
   return (
     <div>
-      <PageHeader title="Oppgaver" subtitle="Hva en oppgave er, og hvor mange den trenger" />
-
-      <section className="mb-10" aria-labelledby="bemanning-heading">
-        <h2 id="bemanning-heading" className="mb-1 text-lg font-semibold text-green-900">
-          Hvor mange hver oppgave trenger
-        </h2>
-        <p className="mb-4 text-sm text-ink-600">Etter hvor travel vakten er.</p>
-        <StaffingProfiles />
-      </section>
+      <PageHeader title="Oppgaver" subtitle={isAdmin ? 'Hva en oppgave er, og hvor mange den trenger' : 'Hvor mange hver oppgave trenger'} />
 
       {isAdmin && (
-        <section aria-labelledby="katalog-heading">
-          <h2 id="katalog-heading" className="mb-1 text-lg font-semibold text-green-900">
-            Alle oppgaver
-          </h2>
-          <p className="mb-4 text-sm text-ink-600">Katalogen over oppgaver en vakt kan tilby.</p>
-          <OppgaveCatalogue />
-        </section>
+        <div className="mb-6">
+          <Segmented label="Del av siden" value={part} onChange={(del) => setParams({ del })} options={[...PARTS]} />
+        </div>
       )}
+
+      {/* Both parts stay on the page, only hidden, so that something typed is not lost by looking at the other. */}
+      {isAdmin && (
+        <div className={part === 'oppgaver' ? 'max-w-3xl' : 'hidden'}>
+          <OppgaveCatalogue />
+        </div>
+      )}
+      <div className={part === 'bemanning' ? 'max-w-3xl' : 'hidden'}>
+        <StaffingProfiles shown={part === 'bemanning'} />
+      </div>
     </div>
   )
 }
