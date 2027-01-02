@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Invite, Membership, MembershipRole, OppgaveSlot, Shift, User } from '../types'
-import { Badge, Button, Card, ErrorText, Fold, Input, Label, PageHeader, Segmented, Select } from '../components/ui'
+import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented, Select, Help } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
 
 const roleLabel: Record<MembershipRole, string> = {
@@ -211,8 +211,7 @@ export default function Roller() {
 
       <ErrorText>{error}</ErrorText>
 
-      <Card className="mb-4">
-        <Fold title="Hva rollene kan" summary="og hvor hver av dem gis">
+      <Help title="Slik virker rollene" className="mb-4">
           <dl className="grid gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-5">
             {levels.map(([name, can, how]) => (
               <div key={name}>
@@ -222,8 +221,7 @@ export default function Roller() {
               </div>
             ))}
           </dl>
-        </Fold>
-      </Card>
+      </Help>
 
       <Card className="mb-2">
         <h2 className={sectionTitle}>Gi tilgang</h2>

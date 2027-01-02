@@ -5,8 +5,8 @@ import type { SignupAnswer, SignupPerson, SignupVakt } from '../../types'
 import { Badge, Button, Card, ErrorText, Label } from '../ui'
 import { message as errorText } from '../artists/shared'
 import { at, SignupHistory, SOURCE } from './shared'
+import { formatDay } from '../../utils/dates'
 
-const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short' })
 const time = (t: string) => t.slice(0, 5)
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
 
@@ -109,7 +109,7 @@ export default function SignupCard({
             <div data-opens className="cursor-pointer text-ink-900">
               <span className="font-medium">{v.title}</span>{' '}
               <span className="text-ink-600">
-                {day(v.date)} {time(v.start_time)}–{time(v.end_time)}
+                {formatDay(v.date)} {time(v.start_time)}–{time(v.end_time)}
               </span>
               <span className="block">
                 {[...v.choices.map((c) => `${c.choice}. ${c.name}`), ...(v.fallback ? ['Hva som helst'] : [])].join(' · ')}

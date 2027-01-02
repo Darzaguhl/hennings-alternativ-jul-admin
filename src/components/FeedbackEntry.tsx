@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client'
 import type { FeedbackItem } from '../types'
 import { FEEDBACK_CHANGED } from '../utils/feedback'
 import { Badge, Button, ErrorText } from './ui'
+import { formatMoment } from '../utils/dates'
 
 const CATEGORY: Record<string, string> = {
   kan_ikke_komme: 'Kan ikke komme',
@@ -13,8 +14,7 @@ const CATEGORY: Record<string, string> = {
   annet: 'Annet',
 }
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString('no-NO', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
+const when = formatMoment
 
 // One tilbakemelding: what was written, what the AI made of it, the answer, and what can be done with it.
 // `heading` says whose or which it is, as that depends on the page. `signup` is where the person's påmelding is,

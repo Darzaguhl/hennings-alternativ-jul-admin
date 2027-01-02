@@ -7,6 +7,7 @@ import { canRunEvent } from '../utils/roles'
 import { latest, message } from '../components/artists/shared'
 import { displayName } from '../utils/names'
 import HotelMail from '../components/hotel/HotelMail'
+import { formatDay } from '../utils/dates'
 
 const GUEST: Record<HotelGuestType, string> = { volunteer: 'Frivillig', leader: 'Leder', artist: 'Artist', other: 'Annet' }
 const STATUS: Record<HotelStatus, string> = { forespurt: 'Forespurt', bekreftet: 'Bekreftet', avbestilt: 'Avbestilt' }
@@ -17,7 +18,7 @@ const EMPTY = {
   status: 'forespurt' as HotelStatus, cancel_by: '', payment: 'ukjent' as HotelBooking['payment'], price: '', sponsor: '', notes: '',
 }
 const iso = (d: Date) => d.toLocaleDateString('sv-SE')
-const short = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'numeric' })
+const short = formatDay
 // Every night from the first check-in to the last check-out.
 const nightsBetween = (from: string, to: string) => {
   const found: string[] = []

@@ -22,6 +22,28 @@ export const displayToIsoDate = (display: string): string | null => {
   return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`
 }
 
-// "tor. 24. desember", for picking among an event's days.
-export const eventDayLabel = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('no-NO', { weekday: 'short', day: 'numeric', month: 'long' })
+// How dates are written in the dashboard: use these, not a format of one's own. A plain day (ÅÅÅÅ-MM-DD) and a
+// moment (full ISO) both go in.
+const asDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso)
+
+/** «søn. 20. des.»: a vakt, or another day of an arrangement. */
+export const formatDay = (iso: string) =>
+  asDate(iso).toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short' })
+
+/** «20. des. 2026»: where the year matters. */
+export const formatDayYear = (iso: string) =>
+  asDate(iso).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** «søndag 20. desember»: the heading over one day's list, and on paper. */
+export const formatLongDay = (iso: string) =>
+  asDate(iso).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' })
+
+/** «18:36» */
+export const formatClock = (iso: string) => asDate(iso).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })
+
+/** «2. jan., 18:36»: when something happened. */
+export const formatMoment = (iso: string) =>
+  asDate(iso).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** «lør. 2. jan. 18:36»: a time still to come, where the weekday helps. */
+export const formatDayTime = (iso: string) => `${formatDay(iso)} ${formatClock(iso)}`

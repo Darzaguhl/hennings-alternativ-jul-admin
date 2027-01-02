@@ -68,7 +68,7 @@ export default function DoorCode({ eventId, onHide }: { eventId: number; onHide:
   }
 
   return (
-    <Card className="max-w-md text-center">
+    <Card className="text-center">
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk-kode</h2>
       <p className="mb-4 text-sm text-ink-600">
         {rotates

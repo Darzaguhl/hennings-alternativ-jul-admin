@@ -5,6 +5,7 @@ import type { AttendanceDay, AttendancePerson, AttendanceStatus } from '../../ty
 import PersonLink from '../PersonLink'
 import { Badge, Button, Card, ErrorText, Input, SearchInput } from '../ui'
 import { canRunEvent } from '../../utils/roles'
+import { formatLongDay } from '../../utils/dates'
 
 const STATUS: Record<AttendanceStatus, { label: string; tone: 'success' | 'critical' | 'neutral' | 'warning' }> = {
   attended: { label: 'Møtt', tone: 'success' },
@@ -13,9 +14,6 @@ const STATUS: Record<AttendanceStatus, { label: string; tone: 'success' | 'criti
   excused: { label: 'Unntatt', tone: 'neutral' },
   upcoming: { label: 'Kommende', tone: 'neutral' },
 }
-
-const formatDate = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long' })
 
 // «uteblitt» and «unntatt» are what somebody has to look at; the rest is folded away.
 const isAbsence = (p: AttendancePerson) => p.status === 'no_show' || p.status === 'excused'
@@ -138,7 +136,7 @@ export default function Attendance() {
     )
 
   const excuseAll = (day: AttendanceDay) => {
-    if (!confirm(`Unnta alle ${day.no_shows} som uteble ${formatDate(day.date)}? De teller da ikke mot standing.`)) return
+    if (!confirm(`Unnta alle ${day.no_shows} som uteble ${formatLongDay(day.date)}? De teller da ikke mot standing.`)) return
     run(
       `${day.date}-all`,
       () => api.excuseAbsence(selectedEvent.id, { date: day.date, all: true }),
@@ -181,7 +179,7 @@ export default function Attendance() {
                 return (
                 <Card key={day.date}>
                   <p className="font-medium capitalize text-ink-900">
-                    {formatDate(day.date)}{' '}
+                    {formatLongDay(day.date)}{' '}
                     <span className="text-sm font-normal normal-case text-ink-600">
                       {day.signed_up} påmeldinger · {day.checked_in} møtt
                       {day.no_shows > 0 ? ` · ${day.no_shows} uteblitt` : ''}

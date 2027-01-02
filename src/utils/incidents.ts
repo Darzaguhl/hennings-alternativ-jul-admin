@@ -1,3 +1,5 @@
+import { formatClock } from './dates'
+
 // A hendelse being written on Live, before it is sent.
 export interface IncidentDraft {
   shift: number
@@ -9,7 +11,7 @@ export interface IncidentDraft {
 
 export const emptyDraft = (shift: number): IncidentDraft => ({ shift, slot: null, kind: '', text: '', urgent: false })
 
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })
+export const clock = formatClock
 
 // The card a help request has under «Trenger hjelp» on Live.
 export const helpCardId = (ask: number) => `help-ask-${ask}`

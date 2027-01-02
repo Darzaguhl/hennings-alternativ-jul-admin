@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Ready, ReadyItem } from '../types'
-import { Badge, Card } from './ui'
+import { Badge, Card, CardTitle } from './ui'
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -143,7 +143,7 @@ export default function ReadyPanel({ eventId }: { eventId: number }) {
     <Card className="mb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold text-green-900">Klar for arrangementet?</h2>
+          <CardTitle>Klar for arrangementet?</CardTitle>
           <Badge tone={allDone ? 'success' : 'warning'}>
             {allDone ? 'Alt klart' : `${ready.required_done} av ${ready.required_total} klare`}
           </Badge>

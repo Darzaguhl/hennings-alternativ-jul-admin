@@ -7,6 +7,7 @@ import PersonLink from '../components/PersonLink'
 import Avatar from '../components/Avatar'
 import { Button, Card, ErrorText, Input, PageHeader } from '../components/ui'
 import { canRunEvent, worksTheEvent } from '../utils/roles'
+import { formatDay } from '../utils/dates'
 
 const LEVELS: { value: RatingLevel; label: string; active: string }[] = [
   { value: 'bra', label: 'Bra', active: 'bg-green-800 text-cream-50' },
@@ -301,7 +302,7 @@ export default function Team() {
               <span className="font-medium text-ink-900">
                 {shift.title}{' '}
                 <span className="text-sm font-normal text-ink-600">
-                  {shift.date} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
+                  {formatDay(shift.date)} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
                 </span>
               </span>
             )

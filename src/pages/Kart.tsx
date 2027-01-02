@@ -88,7 +88,7 @@ export default function Kart() {
 
   return (
     <div>
-      <PageHeader title="Kart over huset" />
+      <PageHeader title="Kart over huset" subtitle="Hvor oppgavene, lagrene og områdene er" />
       <p className="mb-3 max-w-2xl text-sm text-ink-600">
         {canEdit
           ? 'Trykk «Rediger» for å sette ut oppgaver, lager og områder. Det lagres for dette arrangementet. Frivillige med godkjent vakt ser kartet, men ikke lagrene.'

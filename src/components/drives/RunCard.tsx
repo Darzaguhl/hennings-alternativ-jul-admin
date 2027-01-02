@@ -1,5 +1,5 @@
 import type { DriveRun, DriveStop } from '../../types'
-import { eventDayLabel } from '../../utils/dates'
+import { formatDay } from '../../utils/dates'
 import { Badge, Button, Card } from '../ui'
 import { KIND_LABEL, timeText } from './shared'
 
@@ -41,7 +41,7 @@ export default function RunCard({
         <div>
           <h2 className="text-lg font-semibold text-green-900">{run.title}</h2>
           <p className="text-sm text-ink-600">
-            {eventDayLabel(run.date)}
+            {formatDay(run.date)}
             {run.vehicle && ` · ${run.vehicle}`}
           </p>
           <p className="mt-1 text-sm text-ink-900">

@@ -17,7 +17,7 @@ export default function Innsjekk() {
 
   return (
     <div>
-      <PageHeader title="Innsjekk" subtitle={selectedEvent.title} />
+      <PageHeader title="Innsjekk" subtitle="Hvem som har kommet, koden ved inngangen og innsjekk for hånd" />
 
       <p className="mb-6 text-sm text-ink-600">
         De frivillige sjekker seg inn ved å skanne innsjekk-koden ved inngangen, så vakten velges ut fra klokka og
@@ -26,10 +26,13 @@ export default function Innsjekk() {
 
       <CheckinDesk key={selectedEvent.id} eventId={selectedEvent.id} rehearsal={!!selectedEvent.is_rehearsal} />
 
+      {/* The same columns as the desk above, so that the cards line up under it. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]">
+        <div className="flex min-w-0 flex-col gap-4">
       {showCode ? (
         <DoorCode eventId={selectedEvent.id} onHide={() => setShowCode(false)} />
       ) : (
-        <Card className="flex max-w-md items-center justify-between gap-3">
+        <Card className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk-kode</h2>
           <Button variant="secondary" onClick={() => setShowCode(true)}>
             Vis koden
@@ -37,6 +40,8 @@ export default function Innsjekk() {
         </Card>
       )}
       <ScreenLinks eventId={selectedEvent.id} kind="door" />
+        </div>
+      </div>
     </div>
   )
 }

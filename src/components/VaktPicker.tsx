@@ -1,13 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Shift, VaktProgress } from '../types'
+import { formatDay } from '../utils/dates'
 
 // "Vakt 1.A – Varer inn og montering" is too long for a small card: keep the first part.
 const shortTitle = (title: string) => title.split(/\s[–-]\s/)[0]
 
-const asDate = (iso: string) => new Date(`${iso}T12:00:00`)
-const shortDate = (iso: string) =>
-  `${asDate(iso).toLocaleDateString('no-NO', { weekday: 'short' })} ${asDate(iso).getDate()}.${asDate(iso).getMonth() + 1}.`
-const longDate = (iso: string) => asDate(iso).toLocaleDateString('no-NO', { weekday: 'short', day: 'numeric', month: 'short' })
 
 // Done means everyone has a place and every oppgave has enough.
 const isDone = (p: VaktProgress | undefined) => !!p && p.people > 0 && p.unplaced === 0 && p.short === 0
@@ -100,7 +97,7 @@ export default function VaktPicker({
           <>
             <span className="line-clamp-2 shrink-0 text-sm font-semibold leading-snug">{s.title}</span>
             <span className={`shrink-0 truncate text-xs ${soft}`}>
-              {longDate(s.date)} · {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+              {formatDay(s.date)} · {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
             </span>
             {p && (
               <span className="line-clamp-2 shrink-0 text-xs font-semibold">
@@ -115,7 +112,7 @@ export default function VaktPicker({
         ) : (
           <>
             <span className="truncate text-sm font-semibold">{shortTitle(s.title)}</span>
-            <span className={`truncate text-xs ${soft}`}>{shortDate(s.date)}</span>
+            <span className={`truncate text-xs ${soft}`}>{formatDay(s.date)}</span>
             <span className={`truncate text-xs ${finished ? 'text-cream-50' : 'text-ink-400'}`}>{status(p) || ' '}</span>
           </>
         )}

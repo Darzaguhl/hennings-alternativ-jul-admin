@@ -7,7 +7,7 @@ import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from
 import { hasAdminAccess } from '../utils/roles'
 import SignupRules from '../components/SignupRules'
 import { displayName } from '../utils/names'
-import { displayToIsoDate, isoToDisplayDate } from '../utils/dates'
+import { displayToIsoDate, isoToDisplayDate, formatDay } from '../utils/dates'
 import { PROFILE_LABEL } from '../utils/staffing'
 
 interface ShiftFormState {
@@ -79,12 +79,6 @@ const groupShiftsByPhase = (shifts: Shift[]) => {
   return labels
     .map((label) => ({ label, shifts: shifts.filter((s) => phaseForShift(s) === label) }))
     .filter((group) => group.shifts.length > 0)
-}
-
-const formatDate = (isoDate: string) => {
-  const parsed = new Date(`${isoDate}T00:00:00`)
-  if (Number.isNaN(parsed.getTime())) return isoDate
-  return parsed.toLocaleDateString('no-NO', { day: 'numeric', month: 'short' })
 }
 
 // Native <input type="time"> has the same browser-language-dependent
@@ -418,7 +412,7 @@ export default function Vakter() {
                           ))}
                         </div>
                         <p className="mt-0.5 text-sm text-ink-600">
-                          {formatDate(shift.date)} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
+                          {formatDay(shift.date)} · {shift.start_time.slice(0, 5)}–{shift.end_time.slice(0, 5)}
                           {shift.meal_start && shift.meal_end && (
                             <> · Matpause {shift.meal_start.slice(0, 5)}–{shift.meal_end.slice(0, 5)}{shift.meal_note && ` (${shift.meal_note})`}</>
                           )}

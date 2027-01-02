@@ -4,12 +4,12 @@ import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Toolt
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { InventoryCategory, InventoryDirection, InventoryItem, InventorySummaryRow } from '../types'
-import { Badge, Button, Card, ErrorText, FileInput, Fold, Input, Label, PageHeader, Select } from '../components/ui'
+import { Badge, Button, Card, ErrorText, FileInput, Fold, Input, Label, PageHeader, Select, CardTitle } from '../components/ui'
+import { formatMoment } from '../utils/dates'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
-const formatDateTime = (iso: string) =>
-  new Date(iso).toLocaleString('no-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const formatDateTime = formatMoment
 
 export default function Lager() {
   const { selectedEvent } = useEvents()
@@ -155,7 +155,7 @@ export default function Lager() {
 
   return (
     <div>
-      <PageHeader title="Lager" subtitle={selectedEvent.title} />
+      <PageHeader title="Lager" subtitle="Hva som er inne, hva som har kommet og hva som er gitt bort" />
 
       <ErrorText>{error}</ErrorText>
 
@@ -164,7 +164,7 @@ export default function Lager() {
       ) : (
         <>
           <Card className="mb-6">
-            <h2 className="mb-4 text-lg font-semibold text-green-900">Oversikt per kategori</h2>
+            <CardTitle className="mb-4">Oversikt per kategori</CardTitle>
             {summary.length === 0 ? (
               <p className="text-sm text-ink-600">Ingen gjenstander registrert ennå.</p>
             ) : (
@@ -296,7 +296,7 @@ export default function Lager() {
           </Card>
 
           <Card className="mb-6">
-            <h2 className="mb-4 text-lg font-semibold text-green-900">Logg</h2>
+            <CardTitle className="mb-4">Logg</CardTitle>
             {items.length === 0 ? (
               <p className="text-sm text-ink-600">Ingen registreringer ennå.</p>
             ) : (
