@@ -13,7 +13,7 @@ import { canRunEvent } from '../utils/roles'
 
 const todayIso = () => new Date().toLocaleDateString('sv-SE')
 
-type Panel = { type: 'run'; run: DriveRun | null } | { type: 'stop'; run: DriveRun; stop: DriveStop | null }
+type Panel = { type: 'generate' } | { type: 'run'; run: DriveRun | null } | { type: 'stop'; run: DriveRun; stop: DriveStop | null }
 
 // Kjørelister: who drives what and where, on which day. Made from the pickups and deliveries agreed with the
 // givers (Varebeholdning), and by hand for other errands. Those on a list see it on «Min plan» once it is sent.
@@ -81,6 +81,7 @@ export default function Kjorelister() {
       const { added } = await api.generateDriveRuns(eventId, iso)
       setNotice(`La ${added} ${added === 1 ? 'avtale' : 'avtaler'} på kjørelister. Sett opp sjåfør og send.`)
       setShownDay(iso)
+      setPanel(null)
       countWaiting()
     }, 'Kunne ikke lage kjørelistene.')
 
@@ -99,36 +100,24 @@ export default function Kjorelister() {
       <PageHeader
         title="Kjørelister"
         subtitle="Henting og levering: hvem kjører, med hvilken bil, og hvor de skal"
-        action={<Button onClick={() => setPanel({ type: 'run', run: null })}>+ Ny kjøreliste</Button>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setError('')
+                countWaiting()
+                setPanel({ type: 'generate' })
+              }}
+            >
+              Lag fra avtaler
+            </Button>
+            <Button onClick={() => setPanel({ type: 'run', run: null })}>+ Ny kjøreliste</Button>
+          </div>
+        }
       />
       <ErrorText>{error}</ErrorText>
       {notice && <p className="mb-2 text-sm text-green-800">{notice}</p>}
-
-      <Card className="mb-4">
-        <h2 className="mb-1 font-semibold text-green-900">Lag fra avtaler med givere</h2>
-        <p className="mb-3 text-sm text-ink-600">
-          Hentinger og leveringer med dato under Varebeholdning settes på kjørelister: én per kjøretøy, og én for det som leveres til oss.
-          Det som allerede står på en liste, legges ikke til igjen.
-        </p>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="w-40">
-            <Label>Dato</Label>
-            <Input aria-label="Dato for avtaler" value={date} onChange={(e) => setDate(e.target.value)} placeholder="DD.MM.ÅÅÅÅ" />
-          </div>
-          <Button onClick={() => void generate()} disabled={busy || !iso || !waiting}>
-            Lag kjørelister
-          </Button>
-          <p className="pb-2 text-sm text-ink-600">
-            {!iso
-              ? 'Skriv datoen som DD.MM.ÅÅÅÅ.'
-              : waiting === null
-                ? ''
-                : waiting === 0
-                  ? 'Ingen nye avtaler denne dagen.'
-                  : `${waiting} ${waiting === 1 ? 'avtale' : 'avtaler'} er ikke på en liste.`}
-          </p>
-        </div>
-      </Card>
 
       {runs === null ? (
         <p className="text-ink-600">Laster …</p>
@@ -184,6 +173,31 @@ export default function Kjorelister() {
         </>
       )}
 
+      {panel?.type === 'generate' && (
+        <Drawer title="Lag fra avtaler med givere" onClose={() => setPanel(null)}>
+          <p className="mb-3 text-sm text-ink-600">
+            Hentinger og leveringer med dato under Varebeholdning settes på kjørelister: én per kjøretøy, og én for det som
+            leveres til oss. Det som allerede står på en liste, legges ikke til igjen.
+          </p>
+          <div className="mb-3 w-40">
+            <Label>Dato</Label>
+            <Input aria-label="Dato for avtaler" value={date} onChange={(e) => setDate(e.target.value)} placeholder="DD.MM.ÅÅÅÅ" />
+          </div>
+          <p className="mb-3 text-sm text-ink-600">
+            {!iso
+              ? 'Skriv datoen som DD.MM.ÅÅÅÅ.'
+              : waiting === null
+                ? ''
+                : waiting === 0
+                  ? 'Ingen nye avtaler denne dagen.'
+                  : `${waiting} ${waiting === 1 ? 'avtale' : 'avtaler'} er ikke på en liste.`}
+          </p>
+          <ErrorText>{error}</ErrorText>
+          <Button onClick={() => void generate()} disabled={busy || !iso || !waiting}>
+            Lag kjørelister
+          </Button>
+        </Drawer>
+      )}
       {panel?.type === 'run' && (
         <Drawer title={panel.run ? 'Endre kjøreliste' : 'Ny kjøreliste'} onClose={() => setPanel(null)}>
           <RunForm eventId={selectedEvent.id} run={panel.run} defaultDate={shownDay || iso || todayIso()} onSaved={closed} onCancel={() => setPanel(null)} />

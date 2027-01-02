@@ -6,7 +6,7 @@ import { Button, Card, ErrorText } from './ui'
 // The code the volunteers scan at the door. It changes every half minute and is checked by the
 // server when they check in, so a photo of it stops working after a couple of minutes. Show it on
 // a screen at the entrance and leave the page open: it fetches the next one by itself.
-export default function DoorCode({ eventId }: { eventId: number }) {
+export default function DoorCode({ eventId, onHide }: { eventId: number; onHide: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [left, setLeft] = useState<number | null>(null)
   const [step, setStep] = useState(30)
@@ -83,9 +83,14 @@ export default function DoorCode({ eventId }: { eventId: number }) {
       )}
       {error && <p className="mt-3 text-sm text-red-600">Kunne ikke hente koden. Prøver igjen …</p>}
       <ErrorText>{renewError}</ErrorText>
-      <Button variant="secondary" className="mt-4" disabled={renewing} onClick={renew}>
-        {renewing ? 'Lager …' : 'Lag ny kode'}
-      </Button>
+      <div className="mt-4 flex justify-center gap-2">
+        <Button variant="secondary" disabled={renewing} onClick={renew}>
+          {renewing ? 'Lager …' : 'Lag ny kode'}
+        </Button>
+        <Button variant="secondary" onClick={onHide}>
+          Skjul koden
+        </Button>
+      </div>
     </Card>
   )
 }

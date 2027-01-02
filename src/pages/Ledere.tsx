@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { LeaderGrid, User } from '../types'
 import ColourDot from '../components/ColourDot'
 import SlotLeaders from '../components/SlotLeaders'
 import Avatar from '../components/Avatar'
-import { Badge, Button, Card, Drawer, ErrorText, Input, PageHeader } from '../components/ui'
-import { canRunEvent, worksTheEvent } from '../utils/roles'
+import { Badge, Card, Drawer, ErrorText, PageHeader } from '../components/ui'
+import { canRunEvent, hasAdminAccess, worksTheEvent } from '../utils/roles'
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
 
@@ -33,7 +34,7 @@ const STICKY = 'sticky left-0 z-10 bg-white'
 // Who leads which oppgave on which vakt, and who is on too many vakter in a row.
 // Admins can change leaders; an oppgave leader sees who is where.
 export default function Ledere() {
-  const { selectedEvent, refresh } = useEvents()
+  const { selectedEvent } = useEvents()
   const role = selectedEvent?.viewer_role
   const canSee = worksTheEvent(role) || role === 'shift_leader'
   const runsIt = canRunEvent(role)
@@ -48,7 +49,6 @@ export default function Ledere() {
   // One leader picked out in both tables.
   const [focus, setFocus] = useState<number | null>(null)
   const [editing, setEditing] = useState<{ slot: number; oppgave: string; vakt: string } | null>(null)
-  const [warnText, setWarnText] = useState<string | null>(null)
 
   const load = useCallback(() => {
     if (eventId === undefined || !canSee) return Promise.resolve()
@@ -100,25 +100,6 @@ export default function Ledere() {
     }
   }
 
-  const saveWarn = async () => {
-    if (warnText === null) return
-    const text = warnText.trim()
-    const value = text === '' ? null : Number(text)
-    if (value !== null && (!Number.isInteger(value) || value < 1)) return setError('Bruk et helt tall, minst 1.')
-    setBusy(true)
-    setError('')
-    try {
-      await api.updateEvent(selectedEvent.id, { warn_consecutive_shifts: value })
-      await refresh()
-      await load()
-      setWarnText(null)
-    } catch (err) {
-      setError(message(err, 'Kunne ikke lagre.'))
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const chip = (leader: { id: number; name: string; run: number; photo: string | null }) => {
     const tone = toneOf(leader.run, warn)
     return (
@@ -164,29 +145,16 @@ export default function Ledere() {
               {warn
                 ? `Gult ved ${warn} vakter på rad, rødt over. Bare en advarsel – ingenting stoppes.`
                 : 'Ingen varsel for vakter på rad er satt.'}
+              {hasAdminAccess(role) && (
+                <>
+                  {' '}
+                  <Link to="/vakter?regler" className="underline">
+                    Endre
+                  </Link>
+                </>
+              )}
             </span>
           </div>
-
-          {runsIt && (
-            <div className="mb-4 flex max-w-sm items-end gap-2">
-              <div className="flex-1">
-                <label htmlFor="warn" className="mb-1 block text-xs font-medium text-ink-600">
-                  Varsle ved så mange vakter på rad
-                </label>
-                <Input
-                  id="warn"
-                  type="number"
-                  min={1}
-                  placeholder="ingen varsel"
-                  value={warnText ?? (data.warn_in_a_row?.toString() ?? '')}
-                  onChange={(e) => setWarnText(e.target.value)}
-                />
-              </div>
-              <Button disabled={busy || warnText === null} onClick={saveWarn}>
-                Lagre
-              </Button>
-            </div>
-          )}
 
           <Card className="mb-6 !p-0">
             <div className="px-5 pb-1 pt-4">

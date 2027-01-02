@@ -210,9 +210,11 @@ export default function Frivillige() {
                     <PersonLink id={r.user} name={r.user_name || r.user_email} className="font-medium" />
                     {r.user_name && <span className="ml-2 text-xs text-ink-400">{r.user_email}</span>}
                   </p>
-                  <button onClick={() => setStandingFor(r.user)} aria-label={`Standing for ${r.user_name || r.user_email}`}>
-                    <Badge tone={STANDING_TONE[r.standing]}>{STANDING_LABEL[r.standing]} ›</Badge>
-                  </button>
+                  {r.standing !== 'good' && (
+                    <button onClick={() => setStandingFor(r.user)} aria-label={`Standing for ${r.user_name || r.user_email}`}>
+                      <Badge tone={STANDING_TONE[r.standing]}>{STANDING_LABEL[r.standing]} ›</Badge>
+                    </button>
+                  )}
                 </div>
               </Card>
             ))}
@@ -299,7 +301,8 @@ function VolunteerCard({
             <PersonLink id={user.id} name={displayName(user)} className="font-medium text-ink-900" />
             {wantsX1 && <Badge tone="warning">Ønsker X1</Badge>}
             {flagCount > 0 && <Badge tone="success">★ Fremhevet{flagCount > 1 ? ` ×${flagCount}` : ''}</Badge>}
-            {standing && (
+            {/* «Bra» goes without saying: only «Følg opp» and «Ny» are marked. */}
+            {standing && standing.standing !== 'good' && (
               <button onClick={onStanding} aria-label={`Standing for ${displayName(user)}`} title="Se standing">
                 <Badge tone={STANDING_TONE[standing.standing]}>{STANDING_LABEL[standing.standing]} ›</Badge>
               </button>

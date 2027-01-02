@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Event, OppgaveSlot, Shift, Skill } from '../types'
@@ -7,13 +7,14 @@ import { Button, Card, ErrorText, Input, Label } from './ui'
 import { windowText } from '../utils/signupWindow'
 
 type Draft = Record<
-  'max_oppgaver_per_vakt' | 'max_consecutive_shifts' | 'x1_min_shifts' | 'x1_min_core_shifts' | 'x1_core_first' | 'x1_core_last',
+  'max_oppgaver_per_vakt' | 'max_consecutive_shifts' | 'warn_consecutive_shifts' | 'x1_min_shifts' | 'x1_min_core_shifts' | 'x1_core_first' | 'x1_core_last',
   string
 >
 
 const toDraft = (e: Event): Draft => ({
   max_oppgaver_per_vakt: e.max_oppgaver_per_vakt?.toString() ?? '',
   max_consecutive_shifts: e.max_consecutive_shifts?.toString() ?? '',
+  warn_consecutive_shifts: e.warn_consecutive_shifts?.toString() ?? '',
   x1_min_shifts: String(e.x1_min_shifts),
   x1_min_core_shifts: String(e.x1_min_core_shifts),
   x1_core_first: String(e.x1_core_first),
@@ -40,6 +41,8 @@ export default function SignupRules({
   children: ReactNode
 }) {
   const { refresh } = useEvents()
+  // Unfolded for one who followed a link to a rule.
+  const [params] = useSearchParams()
   const saved = toDraft(event)
   const savedKey = `${event.id}:${Object.values(saved).join('|')}`
   const [draft, setDraft] = useState(saved)
@@ -76,7 +79,7 @@ export default function SignupRules({
     if (required.some((k) => draft[k].trim() === '')) return setError('Fyll ut alle feltene for vaktleder (X1).')
     const filled = (Object.keys(draft) as (keyof Draft)[]).filter((k) => draft[k].trim() !== '')
     if (filled.some((k) => !Number.isInteger(Number(draft[k])) || Number(draft[k]) < 0)) return setError('Bruk hele tall.')
-    const atLeastOne = ['max_oppgaver_per_vakt', 'max_consecutive_shifts', 'x1_min_shifts'] as const
+    const atLeastOne = ['max_oppgaver_per_vakt', 'max_consecutive_shifts', 'warn_consecutive_shifts', 'x1_min_shifts'] as const
     if (atLeastOne.some((k) => draft[k].trim() !== '' && Number(draft[k]) < 1))
       return setError('Grensene og «Vakter totalt» må være minst 1. La en grense stå tom for å fjerne den.')
     if (Number(draft.x1_core_first) > Number(draft.x1_core_last))
@@ -86,6 +89,7 @@ export default function SignupRules({
       await api.updateEvent(event.id, {
         max_oppgaver_per_vakt: optional(draft.max_oppgaver_per_vakt),
         max_consecutive_shifts: optional(draft.max_consecutive_shifts),
+        warn_consecutive_shifts: optional(draft.warn_consecutive_shifts),
         x1_min_shifts: Number(draft.x1_min_shifts),
         x1_min_core_shifts: Number(draft.x1_min_core_shifts),
         x1_core_first: Number(draft.x1_core_first),
@@ -152,7 +156,7 @@ export default function SignupRules({
 
   return (
     <Card className="mb-6">
-      <details>
+      <details open={params.has('regler') || undefined}>
         <summary className="cursor-pointer">
           <span className="text-lg font-semibold text-green-900">Regler for påmelding</span>
           <span className="ml-3 text-sm text-ink-600">{summary}</span>
@@ -180,6 +184,12 @@ export default function SignupRules({
                 vaktnummer på vaktene, eller endre kravet.
               </p>
             )}
+            <h3 className={`${heading} mt-5`}>Varsel for ledere</h3>
+            <div className="max-w-xs">{number('warn_consecutive_shifts', 'Vakter på rad som leder', 1, 'ingen varsel')}</div>
+            <p className="mt-1 text-xs text-ink-600">
+              Under Ledere blir en leder merket gult ved så mange, og rødt over. Bare en advarsel – ingenting stoppes.
+            </p>
+
             {isAdmin && (
               <Button className="mt-3" disabled={busy || !changed} onClick={save}>
                 Lagre regler
