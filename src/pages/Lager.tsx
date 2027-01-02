@@ -391,7 +391,7 @@ export default function Lager() {
                 onChange={(e) => setNewCategoryName(e.target.value)}
                 placeholder="F.eks. Vinterjakker"
               />
-              <Button onClick={handleCreateCategory} disabled={categorySaving || !newCategoryName.trim()}>
+              <Button onClick={handleCreateCategory} disabled={categorySaving || !newCategoryName.trim()} className="whitespace-nowrap">
                 {categorySaving ? 'Legger til …' : 'Legg til'}
               </Button>
             </div>

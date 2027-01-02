@@ -42,6 +42,8 @@ export default function Hotell() {
   const [shown, setShown] = useState('')
   const [form, setForm] = useState(EMPTY)
   const [editing, setEditing] = useState<number | null>(null)
+  // The form is folded away until somebody wants to add or change a booking.
+  const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
   const [newHotel, setNewHotel] = useState('')
   const [people, setPeople] = useState<User[]>([])
@@ -91,12 +93,17 @@ export default function Hotell() {
     setEditing(null)
     setForm({ ...EMPTY, hotel: form.hotel, check_in: form.check_in, check_out: form.check_out })
   }
-  const run = async (action: () => Promise<unknown>) => {
+  const close = () => {
+    setAdding(false)
+    reset()
+  }
+  // `done` closes the form, for what was sent from it. Other actions leave what is being typed alone.
+  const run = async (action: () => Promise<unknown>, done = false) => {
     setError('')
     try {
       await action()
       await load()
-      reset()
+      if (done) close()
     } catch (err) {
       setError(message(err, 'Det gikk ikke.'))
     }
@@ -115,9 +122,11 @@ export default function Hotell() {
     run(async () => {
       const saved = editing ? await api.updateHotelBooking(editing, data) : await api.createHotelBooking(data)
       setShown(saved.check_in.slice(0, 4))
-    })
+    }, true)
   }
   const edit = (b: HotelBooking) => {
+    setAdding(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
     setEditing(b.id)
     setForm({
       guest: b.guest ? String(b.guest) : '', guest_name: b.guest_name, guest_type: b.guest_type, artist: b.artist ? String(b.artist) : '', hotel: b.hotel ? String(b.hotel) : '', rooms: String(b.rooms),
@@ -159,67 +168,73 @@ export default function Hotell() {
 
   return (
     <div>
-      <PageHeader title="Hotell" subtitle="Rom til frivillige, ledere og artister. Trykk på et navn for å endre bookingen." />
-      <Card className="mb-4">
-        <form
-          className="grid grid-cols-2 gap-3 md:grid-cols-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            submit()
-          }}
-        >
-          {select('guest_type', 'Hvem', Object.entries(GUEST) as [string, string][])}
-          {form.guest_type !== 'artist' &&
-            select('guest', 'Registrert person', [
-              ['', 'Ikke registrert, skriv navn'],
-              ...[...people]
-                .sort((a, b) => displayName(a).localeCompare(displayName(b), 'nb'))
-                .map((u) => [String(u.id), displayName(u)] as [string, string]),
-            ])}
-          {(form.guest_type === 'artist' || !form.guest) && input('guest_name', 'Navn', { required: true, maxLength: 150 })}
-          {form.guest_type === 'artist' && select('artist', 'Artist', [['', 'Velg …'], ...artists.map((a) => [String(a.id), a.name] as [string, string])])}
-          {select('hotel', 'Hotell', [['', 'Velg hotell …'], ...hotels.map((d) => [String(d.id), d.name] as [string, string])])}
-          {input('check_in', 'Innsjekk', { type: 'date', required: true })}
-          {input('check_out', 'Utsjekk', { type: 'date', required: true })}
-          {input('rooms', 'Antall rom', { type: 'number', min: 1, required: true })}
-          {select('status', 'Status', Object.entries(STATUS) as [string, string][])}
-          {input('cancel_by', 'Siste frist for avbestilling', { type: 'date' })}
-          {select('payment', 'Betaling', Object.entries(PAYMENT) as [string, string][])}
-          {form.payment === 'sponset' && select('sponsor', 'Sponsor', [['', 'Velg giver …'], ...donors.map((d) => [String(d.id), d.name] as [string, string])])}
-          {input('price', 'Pris (kr)', { inputMode: 'decimal' })}
-          <div className="col-span-2">{input('notes', 'Merknad', { maxLength: 500 })}</div>
-          <div className="col-span-2 flex items-end gap-2">
-            <Button type="submit">{editing ? 'Lagre' : 'Legg til booking'}</Button>
-            {editing && (
-              <>
-                <Button type="button" variant="secondary" onClick={reset}>
-                  Avbryt
-                </Button>
-                <Button type="button" variant="danger" onClick={() => confirm('Slette denne bookingen?') && run(() => api.deleteHotelBooking(editing))}>
-                  Slett
-                </Button>
-              </>
-            )}
-          </div>
-        </form>
-        <ErrorText>{error}</ErrorText>
-        <form
-          className="mt-4 flex flex-wrap gap-2 border-t border-cream-200 pt-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (newHotel.trim()) addHotel()
-          }}
-        >
-          <div className="w-64">
-            <Input aria-label="Navn på nytt hotell" placeholder="Nytt hotell …" maxLength={150} value={newHotel} onChange={(e) => setNewHotel(e.target.value)} />
-          </div>
-          <Button type="submit" variant="secondary" disabled={!newHotel.trim()}>
-            Legg til hotell
-          </Button>
-        </form>
-      </Card>
+      <PageHeader
+        title="Hotell"
+        subtitle="Rom til frivillige, ledere og artister. Trykk på et navn for å endre bookingen."
+        action={adding ? undefined : <Button onClick={() => setAdding(true)}>+ Ny booking</Button>}
+      />
+      <ErrorText>{error}</ErrorText>
+      {adding && (
+        <Card className="mb-4">
+          <form
+            className="grid grid-cols-2 gap-3 md:grid-cols-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit()
+            }}
+          >
+            {select('guest_type', 'Hvem', Object.entries(GUEST) as [string, string][])}
+            {form.guest_type !== 'artist' &&
+              select('guest', 'Registrert person', [
+                ['', 'Ikke registrert, skriv navn'],
+                ...[...people]
+                  .sort((a, b) => displayName(a).localeCompare(displayName(b), 'nb'))
+                  .map((u) => [String(u.id), displayName(u)] as [string, string]),
+              ])}
+            {(form.guest_type === 'artist' || !form.guest) && input('guest_name', 'Navn', { required: true, maxLength: 150 })}
+            {form.guest_type === 'artist' && select('artist', 'Artist', [['', 'Velg …'], ...artists.map((a) => [String(a.id), a.name] as [string, string])])}
+            {select('hotel', 'Hotell', [['', 'Velg hotell …'], ...hotels.map((d) => [String(d.id), d.name] as [string, string])])}
+            {input('check_in', 'Innsjekk', { type: 'date', required: true })}
+            {input('check_out', 'Utsjekk', { type: 'date', required: true })}
+            {input('rooms', 'Antall rom', { type: 'number', min: 1, required: true })}
+            {select('status', 'Status', Object.entries(STATUS) as [string, string][])}
+            {input('cancel_by', 'Siste frist for avbestilling', { type: 'date' })}
+            {select('payment', 'Betaling', Object.entries(PAYMENT) as [string, string][])}
+            {form.payment === 'sponset' && select('sponsor', 'Sponsor', [['', 'Velg giver …'], ...donors.map((d) => [String(d.id), d.name] as [string, string])])}
+            {input('price', 'Pris (kr)', { inputMode: 'decimal' })}
+            <div className="col-span-2">{input('notes', 'Merknad', { maxLength: 500 })}</div>
+            <div className="col-span-2 flex items-end gap-2">
+              <Button type="submit">{editing ? 'Lagre' : 'Legg til booking'}</Button>
+              <Button type="button" variant="secondary" onClick={close}>
+                Avbryt
+              </Button>
+              {editing && (
+                <>
+                  <Button type="button" variant="danger" onClick={() => confirm('Slette denne bookingen?') && run(() => api.deleteHotelBooking(editing), true)}>
+                    Slett
+                  </Button>
+                </>
+              )}
+            </div>
+          </form>
+          <form
+            className="mt-4 flex flex-wrap gap-2 border-t border-cream-200 pt-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (newHotel.trim()) addHotel()
+            }}
+          >
+            <div className="w-64">
+              <Input aria-label="Navn på nytt hotell" placeholder="Nytt hotell …" maxLength={150} value={newHotel} onChange={(e) => setNewHotel(e.target.value)} />
+            </div>
+            <Button type="submit" variant="secondary" disabled={!newHotel.trim()}>
+              Legg til hotell
+            </Button>
+          </form>
+        </Card>
+      )}
 
-      {chosenHotel && <HotelMail key={chosenHotel.id} hotel={chosenHotel} onContactAdded={() => api.donors().then(setDonors).catch(() => {})} />}
+      {adding && chosenHotel && <HotelMail key={chosenHotel.id} hotel={chosenHotel} onContactAdded={() => api.donors().then(setDonors).catch(() => {})} />}
 
       {requests.some((r) => r.status === 'waiting') && (
         <Card className="mb-4">
@@ -237,6 +252,7 @@ export default function Hotell() {
                     <Button
                       variant="secondary"
                       onClick={() => {
+                        setAdding(true)
                         setEditing(null)
                         setForm({ ...EMPTY, guest: String(r.user), check_in: r.check_in, check_out: r.check_out, hotel: form.hotel })
                         window.scrollTo({ top: 0, behavior: 'smooth' })

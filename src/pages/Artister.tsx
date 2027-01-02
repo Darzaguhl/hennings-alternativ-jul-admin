@@ -96,14 +96,16 @@ export default function Artister() {
           </Select>
         </div>
         <form
-          className="ml-auto flex gap-2"
+          className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             if (newName.trim()) add()
           }}
         >
-          <Input aria-label="Navn på ny artist" placeholder="Ny artist …" value={newName} maxLength={150} onChange={(e) => setNewName(e.target.value)} />
-          <Button type="submit" disabled={!newName.trim()}>
+          <div className="w-56">
+            <Input aria-label="Navn på ny artist" placeholder="Ny artist …" value={newName} maxLength={150} onChange={(e) => setNewName(e.target.value)} />
+          </div>
+          <Button type="submit" disabled={!newName.trim()} className="whitespace-nowrap">
             Legg til
           </Button>
         </form>

@@ -27,6 +27,8 @@ export default function Program() {
   const [day, setDay] = useState('')
   const [form, setForm] = useState(EMPTY)
   const [editing, setEditing] = useState<number | null>(null)
+  // The form is folded away until somebody wants to add or change a performance.
+  const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
 
   const load = useCallback(
@@ -64,12 +66,17 @@ export default function Program() {
     setEditing(null)
     setForm({ ...EMPTY, date: form.date, stage: form.stage })
   }
+  const close = () => {
+    setAdding(false)
+    reset()
+  }
+  // Both actions, saving and removing, are sent from the form and close it.
   const run = async (action: () => Promise<unknown>) => {
     setError('')
     try {
       await action()
       await load()
-      reset()
+      close()
     } catch (err) {
       setError(message(err, 'Det gikk ikke.'))
     }
@@ -82,6 +89,8 @@ export default function Program() {
     })
   }
   const edit = (s: ProgrammeSlot) => {
+    setAdding(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
     setEditing(s.id)
     setForm({ artist: String(s.artist), date: s.date, start_time: s.start_time.slice(0, 5), end_time: s.end_time.slice(0, 5), stage: s.stage, note: s.note })
   }
@@ -89,68 +98,74 @@ export default function Program() {
 
   return (
     <div>
-      <PageHeader title="Program" subtitle="Hvem som spiller hvor og når. Trykk på en opptreden for å endre den." />
-      <Card className="mb-4">
-        <form
-          className="grid grid-cols-2 gap-3 md:grid-cols-6"
-          onSubmit={(e) => {
-            e.preventDefault()
-            submit()
-          }}
-        >
-          <div className="col-span-2">
-            <Label>Artist</Label>
-            <Select aria-label="Artist" required value={form.artist} onChange={set('artist')}>
-              <option value="">Velg …</option>
-              {choices.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                  {latest(a)?.status === 'bekreftet' ? ' ✓' : ''}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label>Dato</Label>
-            <Input type="date" aria-label="Dato" required value={form.date} onChange={set('date')} />
-          </div>
-          <div>
-            <Label>Fra</Label>
-            <Input type="time" aria-label="Fra" required value={form.start_time} onChange={set('start_time')} />
-          </div>
-          <div>
-            <Label>Til</Label>
-            <Input type="time" aria-label="Til" required value={form.end_time} onChange={set('end_time')} />
-          </div>
-          <div>
-            <Label>Scene / rom</Label>
-            <Input aria-label="Scene eller rom" list="stages" maxLength={80} value={form.stage} onChange={set('stage')} />
-            <datalist id="stages">
-              {knownStages.map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
-          </div>
-          <div className="col-span-2 md:col-span-4">
-            <Label>Merknad</Label>
-            <Input aria-label="Merknad" maxLength={300} value={form.note} onChange={set('note')} />
-          </div>
-          <div className="col-span-2 flex items-end gap-2">
-            <Button type="submit">{editing ? 'Lagre' : 'Legg i programmet'}</Button>
-            {editing && (
-              <>
-                <Button type="button" variant="secondary" onClick={reset}>
-                  Avbryt
-                </Button>
-                <Button type="button" variant="danger" onClick={() => confirm('Fjerne denne opptredenen?') && run(() => api.deleteSlot(editing))}>
-                  Fjern
-                </Button>
-              </>
-            )}
-          </div>
-        </form>
-        <ErrorText>{error}</ErrorText>
-      </Card>
+      <PageHeader
+        title="Program"
+        subtitle="Hvem som spiller hvor og når. Trykk på en opptreden for å endre den."
+        action={adding ? undefined : <Button onClick={() => setAdding(true)}>+ Ny opptreden</Button>}
+      />
+      <ErrorText>{error}</ErrorText>
+      {adding && (
+        <Card className="mb-4">
+          <form
+            className="grid grid-cols-2 gap-3 md:grid-cols-6"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit()
+            }}
+          >
+            <div className="col-span-2">
+              <Label>Artist</Label>
+              <Select aria-label="Artist" required value={form.artist} onChange={set('artist')}>
+                <option value="">Velg …</option>
+                {choices.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                    {latest(a)?.status === 'bekreftet' ? ' ✓' : ''}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label>Dato</Label>
+              <Input type="date" aria-label="Dato" required value={form.date} onChange={set('date')} />
+            </div>
+            <div>
+              <Label>Fra</Label>
+              <Input type="time" aria-label="Fra" required value={form.start_time} onChange={set('start_time')} />
+            </div>
+            <div>
+              <Label>Til</Label>
+              <Input type="time" aria-label="Til" required value={form.end_time} onChange={set('end_time')} />
+            </div>
+            <div>
+              <Label>Scene / rom</Label>
+              <Input aria-label="Scene eller rom" list="stages" maxLength={80} value={form.stage} onChange={set('stage')} />
+              <datalist id="stages">
+                {knownStages.map((s) => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
+            </div>
+            <div className="col-span-2 md:col-span-4">
+              <Label>Merknad</Label>
+              <Input aria-label="Merknad" maxLength={300} value={form.note} onChange={set('note')} />
+            </div>
+            <div className="col-span-2 flex items-end gap-2">
+              <Button type="submit">{editing ? 'Lagre' : 'Legg i programmet'}</Button>
+              <Button type="button" variant="secondary" onClick={close}>
+                Avbryt
+              </Button>
+              {editing && (
+                <>
+                  <Button type="button" variant="danger" onClick={() => confirm('Fjerne denne opptredenen?') && run(() => api.deleteSlot(editing))}>
+                    Fjern
+                  </Button>
+                </>
+              )}
+            </div>
+          </form>
+        </Card>
+      )}
 
       {days.length === 0 ? (
         <p className="text-sm text-ink-600">Ingenting i programmet ennå.</p>
