@@ -73,7 +73,7 @@ const SECTIONS: SectionDef[] = [
     label: 'Frivillige',
     tabs: [
       { path: '/frivillige', label: 'Liste', soloLabel: 'Frivillige', show: pool },
-      { path: '/team', label: (r) => (canRunEvent(r) ? 'Team og vurdering' : 'Mitt team'), show: team },
+      { path: '/team', label: (r) => (worksTheEvent(r) ? 'Team og vurdering' : 'Mitt team'), show: team },
     ],
   },
   {
