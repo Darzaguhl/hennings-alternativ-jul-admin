@@ -7,6 +7,23 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   )
 }
 
+// The heading of a card or a section. Names of things (a vakt, a kjøreliste) are written larger, by themselves.
+const CARD_TITLE = 'text-sm font-semibold uppercase tracking-wide text-ink-600'
+
+export function CardTitle({ children, className = 'mb-3' }: { children: ReactNode; className?: string }) {
+  return <h2 className={`${className} ${CARD_TITLE}`}>{children}</h2>
+}
+
+// How something works, for whoever wants to know: one line that unfolds.
+export function Help({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <details className={`text-sm text-ink-600 ${className}`}>
+      <summary className="cursor-pointer font-semibold text-ink-900">{title}</summary>
+      <div className="mt-2">{children}</div>
+    </details>
+  )
+}
+
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -221,7 +238,7 @@ export function Fold({ title, summary, children }: { title: string; summary?: st
   return (
     <details>
       <summary className="cursor-pointer">
-        <span className="text-lg font-semibold text-green-900">{title}</span>
+        <span className={CARD_TITLE}>{title}</span>
         {summary && <span className="ml-3 text-sm text-ink-600">{summary}</span>}
       </summary>
       <div className="mt-4">{children}</div>

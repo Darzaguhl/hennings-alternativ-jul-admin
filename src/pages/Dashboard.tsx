@@ -20,7 +20,7 @@ export default function Dashboard() {
 
   return (
     <div>
-      <PageHeader title="Oversikt" subtitle={selectedEvent.title} />
+      <PageHeader title="Oversikt" subtitle="Det som må gjøres nå, og det som kommer" />
 
       <LiveStrip eventId={selectedEvent.id} />
 

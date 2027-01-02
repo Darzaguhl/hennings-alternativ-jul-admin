@@ -20,6 +20,7 @@ export default function Artister() {
   const [artists, setArtists] = useState<Artist[]>([])
   const [openId, setOpenId] = useState<number | null>(null)
   const [newName, setNewName] = useState('')
+  const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
 
   const load = useCallback(
@@ -50,6 +51,7 @@ export default function Artister() {
     try {
       const made = await api.createArtist({ name: newName.trim() })
       setNewName('')
+      setAdding(false)
       setFilter('')
       setSearch('')
       setOpenId(made.id)
@@ -73,7 +75,25 @@ export default function Artister() {
 
   return (
     <div>
-      <PageHeader title="Artister" subtitle="Alle som spiller eller vil spille: fra nettskjemaet, fra e-post og lagt til for hånd. Dere vurderer og bestemmer." />
+      <PageHeader
+        title="Artister"
+        subtitle="Alle som spiller eller vil spille: fra nettskjemaet, fra e-post og lagt til for hånd. Dere vurderer og bestemmer."
+        action={<Button onClick={() => setAdding((v) => !v)}>{adding ? 'Lukk' : '+ Ny artist'}</Button>}
+      />
+      {adding && (
+        <form
+          className="mb-4 flex max-w-md gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (newName.trim()) add()
+          }}
+        >
+          <Input autoFocus aria-label="Navn på ny artist" placeholder="Navnet på artisten" value={newName} maxLength={150} onChange={(e) => setNewName(e.target.value)} />
+          <Button type="submit" disabled={!newName.trim()} className="whitespace-nowrap">
+            Legg til
+          </Button>
+        </form>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="w-56">
           <SearchInput aria-label="Søk" placeholder="Søk artister …" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -95,20 +115,6 @@ export default function Artister() {
             <option value="name">Navn</option>
           </Select>
         </div>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (newName.trim()) add()
-          }}
-        >
-          <div className="w-56">
-            <Input aria-label="Navn på ny artist" placeholder="Ny artist …" value={newName} maxLength={150} onChange={(e) => setNewName(e.target.value)} />
-          </div>
-          <Button type="submit" disabled={!newName.trim()} className="whitespace-nowrap">
-            Legg til
-          </Button>
-        </form>
       </div>
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-col gap-2">

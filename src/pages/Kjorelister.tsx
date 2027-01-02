@@ -8,7 +8,7 @@ import RunPrint from '../components/drives/RunPrint'
 import StopForm from '../components/drives/StopForm'
 import { message } from '../components/drives/shared'
 import { Button, Card, Drawer, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
-import { displayToIsoDate, eventDayLabel, isoToDisplayDate } from '../utils/dates'
+import { displayToIsoDate, formatDay, isoToDisplayDate } from '../utils/dates'
 import { canRunEvent } from '../utils/roles'
 
 const todayIso = () => new Date().toLocaleDateString('sv-SE')
@@ -133,7 +133,7 @@ export default function Kjorelister() {
                 <option value="">Alle dager</option>
                 {days.map((d) => (
                   <option key={d} value={d}>
-                    {eventDayLabel(d)}
+                    {formatDay(d)}
                   </option>
                 ))}
               </Select>

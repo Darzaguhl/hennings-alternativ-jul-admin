@@ -9,6 +9,7 @@ import PlanNewGoods from '../components/matplan/PlanNewGoods'
 import PlanSuggestions from '../components/matplan/PlanSuggestions'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented, Select } from '../components/ui'
 import { canRunEvent } from '../utils/roles'
+import { formatMoment, formatDay } from '../utils/dates'
 
 const CATEGORY: Record<DonorMessageCategory, { label: string; tone: 'neutral' | 'success' | 'warning' | 'critical' }> = {
   tilbud: { label: 'Tilbud', tone: 'success' },
@@ -22,8 +23,7 @@ const CATEGORY: Record<DonorMessageCategory, { label: string; tone: 'neutral' | 
 }
 const SOURCE = { pasted: 'Limt inn', form: 'Nettskjema', feed: 'E-post' } as const
 const message = (err: unknown, fallback: string) => (err instanceof ApiError || err instanceof Error ? err.message : fallback)
-const when = (iso: string) =>
-  new Date(iso).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const when = formatMoment
 
 // The donor inbox: what donors write, matched to who they are, sorted by the AI and with a reply draft on
 // request. Everything the AI says is a suggestion to check; nothing is sent from here.
@@ -316,13 +316,13 @@ function MessageCard({
                 {pickup && Object.values(pickup).some((v) => v !== null) && (
                   <p>
                     Henting:{' '}
-                    {[pickup.date, pickup.time_window, pickup.address, pickup.needs_cold ? 'trenger kjøling' : null, pickup.expiry_date ? `holdbar til ${pickup.expiry_date}` : null]
+                    {[pickup.date && formatDay(pickup.date), pickup.time_window, pickup.address, pickup.needs_cold ? 'trenger kjøling' : null, pickup.expiry_date ? `holdbar til ${formatDay(pickup.expiry_date)}` : null]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
                 )}
                 {extracted.next_action && (
-                  <p>Neste steg: {extracted.next_action}{extracted.next_action_date ? ` (${extracted.next_action_date})` : ''}</p>
+                  <p>Neste steg: {extracted.next_action}{extracted.next_action_date ? ` (${formatDay(extracted.next_action_date)})` : ''}</p>
                 )}
               </div>
             )}

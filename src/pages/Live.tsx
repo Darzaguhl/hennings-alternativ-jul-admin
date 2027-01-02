@@ -142,7 +142,9 @@ export default function Live() {
       />
       {screens && !fullscreen && (
         <div className="mb-6">
-          <ScreenLinks eventId={selectedEvent.id} kind="wall" />
+          <div className="mt-6 max-w-md">
+            <ScreenLinks eventId={selectedEvent.id} kind="wall" />
+          </div>
         </div>
       )}
       <ErrorText>{actionError || error}</ErrorText>

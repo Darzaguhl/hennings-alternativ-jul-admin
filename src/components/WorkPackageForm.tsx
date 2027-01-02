@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Shift, Skill, WorkPackage } from '../types'
-import { eventDayLabel } from '../utils/dates'
+import { formatDay } from '../utils/dates'
 import { Button, ErrorText, Input, Label, Select } from './ui'
 
 const time = (t: string) => t.slice(0, 5)
@@ -134,7 +134,7 @@ export default function WorkPackageForm({
               <input type="checkbox" checked={picked.has(s.id)} onChange={() => toggle(s.id)} />
               <span className="font-medium">{s.title}</span>
               <span className="text-xs text-ink-600">
-                {eventDayLabel(s.date)} · {time(s.start_time)}–{time(s.end_time)}
+                {formatDay(s.date)} · {time(s.start_time)}–{time(s.end_time)}
               </span>
             </label>
           ))}

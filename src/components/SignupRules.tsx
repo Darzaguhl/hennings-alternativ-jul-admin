@@ -158,7 +158,7 @@ export default function SignupRules({
     <Card className="mb-6">
       <details open={params.has('regler') || undefined}>
         <summary className="cursor-pointer">
-          <span className="text-lg font-semibold text-green-900">Regler for påmelding</span>
+          <span className="text-sm font-semibold uppercase tracking-wide text-ink-600">Regler for påmelding</span>
           <span className="ml-3 text-sm text-ink-600">{summary}</span>
         </summary>
 

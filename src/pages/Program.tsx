@@ -5,6 +5,7 @@ import type { Artist, ProgrammeSlot } from '../types'
 import { Button, Card, ErrorText, Input, Label, PageHeader, Segmented, Select } from '../components/ui'
 import { canRunEvent } from '../utils/roles'
 import { latest, message } from '../components/artists/shared'
+import { formatDay } from '../utils/dates'
 
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 // A set that ends at or before it starts runs past midnight.
@@ -14,7 +15,6 @@ const span = (s: ProgrammeSlot) => {
   return [from, to > from ? to : to + 24 * 60]
 }
 const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-const dayName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short' })
 const PX = 1.2 // pixels per minute
 const EMPTY = { artist: '', date: '', start_time: '', end_time: '', stage: '', note: '' }
 
@@ -172,7 +172,7 @@ export default function Program() {
       ) : (
         <>
           <div className="mb-3 overflow-x-auto">
-            <Segmented label="Dag" value={shownDay} onChange={setDay} options={days.map((d) => ({ value: d, label: dayName(d) }))} />
+            <Segmented label="Dag" value={shownDay} onChange={setDay} options={days.map((d) => ({ value: d, label: formatDay(d) }))} />
           </div>
           {clashes.length > 0 && (
             <div className="mb-3 rounded-lg bg-red-600/10 px-4 py-2 text-sm text-red-700" role="status">

@@ -6,16 +6,11 @@ import type { LeaderGrid, User } from '../types'
 import ColourDot from '../components/ColourDot'
 import SlotLeaders from '../components/SlotLeaders'
 import Avatar from '../components/Avatar'
-import { Badge, Card, Drawer, ErrorText, PageHeader } from '../components/ui'
+import { Badge, Card, Drawer, ErrorText, PageHeader, CardTitle } from '../components/ui'
 import { canRunEvent, hasAdminAccess, worksTheEvent } from '../utils/roles'
+import { formatDay } from '../utils/dates'
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
-
-// "24.12", the day under a vakt's name.
-const day = (iso: string) => {
-  const [, m, d] = iso.split('-')
-  return `${d}.${m}`
-}
 
 type Tone = 'ok' | 'warn' | 'over'
 
@@ -158,7 +153,7 @@ export default function Ledere() {
 
           <Card className="mb-6 !p-0">
             <div className="px-5 pb-1 pt-4">
-              <h2 className="text-lg font-semibold text-green-900">Hvem leder hva</h2>
+              <CardTitle>Hvem leder hva</CardTitle>
               <p className="text-xs text-ink-600">Trykk på et navn for å følge den lederen gjennom vaktene.</p>
             </div>
             <div className="overflow-x-auto px-2 pb-3">
@@ -170,7 +165,7 @@ export default function Ledere() {
                       <th key={v.id} className={`${TH} min-w-[7rem]`} title={v.full_title}>
                         <div className="text-sm text-green-900">{v.title}</div>
                         <div className="font-normal text-ink-600">
-                          {day(v.date)} · {v.start_time.slice(0, 5)}
+                          {formatDay(v.date)} · {v.start_time.slice(0, 5)}
                         </div>
                       </th>
                     ))}
@@ -230,7 +225,7 @@ export default function Ledere() {
 
           <Card className="!p-0">
             <div className="px-5 pb-1 pt-4">
-              <h2 className="text-lg font-semibold text-green-900">Per leder</h2>
+              <CardTitle>Per leder</CardTitle>
               <p className="text-xs text-ink-600">Hver leders vakter, med den lengste rekka først.</p>
             </div>
             <div className="overflow-x-auto px-2 pb-3">
@@ -241,7 +236,7 @@ export default function Ledere() {
                     {data.vakter.map((v) => (
                       <th key={v.id} className={`${TH} min-w-[6rem]`} title={v.full_title}>
                         <div className="text-sm text-green-900">{v.title}</div>
-                        <div className="font-normal text-ink-600">{day(v.date)}</div>
+                        <div className="font-normal text-ink-600">{formatDay(v.date)}</div>
                       </th>
                     ))}
                   </tr>

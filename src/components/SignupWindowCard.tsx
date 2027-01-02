@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Event } from '../types'
 import { MONTHS, daysIn, toIso, toParts, windowDate, windowText, type DayParts, type Edge } from '../utils/signupWindow'
-import { Card, ErrorText, Input, Label, Select, Switch } from './ui'
+import { Card, ErrorText, Input, Label, Select, Switch, Help } from './ui'
 
 // The same rules as the server's (Event.signups_open), in words.
 const HOW_IT_WORKS = [
@@ -75,14 +75,13 @@ export default function SignupWindowCard({ event, onSaved }: { event: Event; onS
         )}
       </div>
 
-      <details className="mt-4 border-t border-cream-200 pt-3 text-sm text-ink-600">
-        <summary className="cursor-pointer font-semibold text-ink-900">Slik virker bryteren og datoene</summary>
+      <Help title="Slik virker bryteren og datoene" className="mt-4 border-t border-cream-200 pt-3">
         <ul className="mt-2 list-disc space-y-1 pl-5">
           {HOW_IT_WORKS.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
-      </details>
+      </Help>
     </Card>
   )
 }

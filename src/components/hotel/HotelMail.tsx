@@ -3,9 +3,10 @@ import { api } from '../../api/client'
 import type { Donor, DonorHistoryEvent } from '../../types'
 import { Badge, Button, Card, ErrorText, Input } from '../ui'
 import { message } from '../artists/shared'
+import { formatDay } from '../../utils/dates'
 
 type Mail = Extract<DonorHistoryEvent, { type: 'message' }>
-const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' })
+const day = formatDay
 
 // The mail to and from one hotel, next to its bookings. It is filed by the hotel's addresses, so it is about the
 // hotel, not about one particular booking.

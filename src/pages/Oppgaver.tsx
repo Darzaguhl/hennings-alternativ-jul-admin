@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import OppgaveCatalogue from '../components/OppgaveCatalogue'
 import StaffingProfiles from '../components/StaffingProfiles'
-import { PageHeader, Segmented } from '../components/ui'
+import { Button, PageHeader, Segmented } from '../components/ui'
 import { hasAdminAccess } from '../utils/roles'
 
 // Two parts, one shown at a time and kept in the address (?del=): the oppgaver themselves (admins), and how many
@@ -18,10 +19,19 @@ export default function Oppgaver() {
   const isAdmin = hasAdminAccess(selectedEvent?.viewer_role)
   const [params, setParams] = useSearchParams()
   const part: Part = !isAdmin || params.get('del') === 'bemanning' ? 'bemanning' : 'oppgaver'
+  const [adding, setAdding] = useState(false)
 
   return (
     <div>
-      <PageHeader title="Oppgaver" subtitle={isAdmin ? 'Hva en oppgave er, og hvor mange den trenger' : 'Hvor mange hver oppgave trenger'} />
+      <PageHeader
+        title="Oppgaver"
+        subtitle={isAdmin ? 'Hva en oppgave er, og hvor mange den trenger' : 'Hvor mange hver oppgave trenger'}
+        action={
+          isAdmin && part === 'oppgaver' ? (
+            <Button onClick={() => setAdding((v) => !v)}>{adding ? 'Lukk' : '+ Ny oppgave'}</Button>
+          ) : undefined
+        }
+      />
 
       {isAdmin && (
         <div className="mb-6">
@@ -32,7 +42,7 @@ export default function Oppgaver() {
       {/* Both parts stay on the page, only hidden, so that something typed is not lost by looking at the other. */}
       {isAdmin && (
         <div className={part === 'oppgaver' ? 'max-w-3xl' : 'hidden'}>
-          <OppgaveCatalogue />
+          <OppgaveCatalogue adding={adding} onAdded={() => setAdding(false)} />
         </div>
       )}
       <div className={part === 'bemanning' ? 'max-w-3xl' : 'hidden'}>

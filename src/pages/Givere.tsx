@@ -9,6 +9,7 @@ import DonorHistory from '../components/givere/DonorHistory'
 import GiverLines from '../components/givere/GiverLines'
 import { isGiver } from '../utils/donors'
 import { canRunEvent } from '../utils/roles'
+import { formatDayYear } from '../utils/dates'
 
 const REL_LABEL: Record<DonorRelationship, string> = {
   sponsor: 'Sponsor',
@@ -24,7 +25,7 @@ const REL_TONE: Record<DonorRelationship, 'success' | 'neutral' | 'warning'> = {
 }
 
 const formatDate = (iso: string | null) =>
-  iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('no-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+  iso ? formatDayYear(iso) : ''
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 
@@ -409,7 +410,7 @@ export default function Givere() {
       <PageHeader
         title="Givere"
         subtitle="Sponsorer og leverandører. Kun eier, admin og koordinator."
-        action={<Button onClick={() => setAdding(true)}>{group === 'hotels' ? 'Nytt hotell' : 'Ny giver'}</Button>}
+        action={<Button onClick={() => setAdding(true)}>{group === 'hotels' ? '+ Nytt hotell' : '+ Ny giver'}</Button>}
       />
       <div className="mb-4">
         <ErrorText>{error}</ErrorText>

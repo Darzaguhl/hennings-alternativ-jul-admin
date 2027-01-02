@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Priority, Skill } from '../types'
 import ColourDot from './ColourDot'
-import { Badge, Button, Card, ErrorText, Input, Label, Select, Switch } from './ui'
+import { Badge, Button, Card, ErrorText, Input, Label, Select, Switch, Help } from './ui'
 import { TAG_COLOURS } from '../utils/tagColours'
 import { PRIORITY_LABEL, PRIORITY_ORDER, priorityTone } from '../utils/staffing'
 
@@ -15,7 +15,7 @@ const nameError = (err: unknown, fallback: string) => {
 // The catalogue of oppgaver: one row each, which opens to its name, name-tag colour, default priority and order,
 // «Hva som helst» and the two texts. Choices are saved at once; typed text has its own button. An admin's job;
 // how many each needs is the other part of the page.
-export default function OppgaveCatalogue() {
+export default function OppgaveCatalogue({ adding, onAdded }: { adding: boolean; onAdded: () => void }) {
   const [skills, setSkills] = useState<Skill[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -43,6 +43,7 @@ export default function OppgaveCatalogue() {
     try {
       const created = await api.createSkill({ name: newName.trim() })
       setNewName('')
+      onAdded()
       await load()
       setOpen(created.id)
     } catch (err) {
@@ -68,8 +69,7 @@ export default function OppgaveCatalogue() {
     <div>
       <ErrorText>{error}</ErrorText>
 
-      <details className="mb-4 text-sm text-ink-600">
-        <summary className="cursor-pointer font-semibold text-ink-900">Slik virker oppgavene</summary>
+      <Help title="Slik virker oppgavene" className="mb-4">
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>Dette er navnene. Hvilke vakter en oppgave tilbys på, og hvor mange plasser den har, settes under Vakter.</li>
           <li>
@@ -89,7 +89,29 @@ export default function OppgaveCatalogue() {
             seg folk sist.
           </li>
         </ul>
-      </details>
+      </Help>
+
+      {adding && (
+        <form
+          className="mb-4 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            handleCreate()
+          }}
+        >
+          <Input
+            autoFocus
+            aria-label="Ny oppgave"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder="Navnet på oppgaven, f.eks. Buffet"
+            className="min-w-0 flex-1"
+          />
+          <Button type="submit" disabled={creating || !newName.trim()} className="whitespace-nowrap">
+            {creating ? 'Legger til …' : 'Legg til'}
+          </Button>
+        </form>
+      )}
 
       {loading ? (
         <p className="text-ink-600">Laster …</p>
@@ -109,24 +131,6 @@ export default function OppgaveCatalogue() {
             ))}
             {skills.length === 0 && <li className="px-4 py-4 text-ink-600">Ingen oppgaver er lagt til ennå.</li>}
           </ul>
-          <form
-            className="flex gap-2 border-t border-cream-200 p-4"
-            onSubmit={(e) => {
-              e.preventDefault()
-              handleCreate()
-            }}
-          >
-            <Input
-              aria-label="Ny oppgave"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Ny oppgave, f.eks. Buffet"
-              className="min-w-0 flex-1"
-            />
-            <Button type="submit" disabled={creating || !newName.trim()} className="whitespace-nowrap">
-              {creating ? 'Legger til …' : 'Legg til'}
-            </Button>
-          </form>
         </Card>
       )}
     </div>

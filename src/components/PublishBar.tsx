@@ -3,9 +3,9 @@ import { api, ApiError } from '../api/client'
 import type { PlacementsUnpublished, PracticeLink } from '../types'
 import { useEvents } from '../context/EventContext'
 import { Button, Card, ErrorText } from './ui'
+import { formatMoment } from '../utils/dates'
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString('no-NO', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
+const when = formatMoment
 
 // «Publiser»: tells the volunteers where they are placed, by e-mail (and a notification in the app).
 // Planning is a draft until then. A later publish sends only what has changed since the last one.

@@ -6,12 +6,12 @@ import { Badge, Button, ErrorText, Input, Label, Select } from '../ui'
 import { useUnsavedChanges } from '../unsaved'
 import PlanSuggestions from '../matplan/PlanSuggestions'
 import { STATUS_LABEL, STATUS_TONE, kr, trim } from '../matplan/shared'
+import { formatDayYear } from '../../utils/dates'
 
 const KIND_LABEL: Record<DonorNoteKind, string> = { note: 'Notat', call: 'Samtale', meeting: 'Møte', email: 'E-post' }
 const CATEGORY_LABEL: Record<string, string> = {
   tilbud: 'Tilbud', svar: 'Svar', sporsmal: 'Spørsmål', avslag: 'Avslag', takk: 'Takk', faktura: 'Faktura', annet: 'Annet',
 }
-const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' })
 const today = () => new Date().toLocaleDateString('sv-SE')
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
 
@@ -80,7 +80,7 @@ function Event({ e, compact, onDeleteNote }: { e: DonorHistoryEvent; compact: bo
       </div>
       {e.status === 'delivered' && (
         <p className="text-xs text-ink-400">
-          {e.thanked_on ? `takket ${day(e.thanked_on)}` : 'ikke takket'} · {e.accounted_on ? `bokført ${day(e.accounted_on)}` : 'ikke bokført'}
+          {e.thanked_on ? `takket ${formatDayYear(e.thanked_on)}` : 'ikke takket'} · {e.accounted_on ? `bokført ${formatDayYear(e.accounted_on)}` : 'ikke bokført'}
         </p>
       )}
       {e.next_action && <p className="text-xs text-ink-600">Neste steg: {e.next_action}</p>}
@@ -192,7 +192,7 @@ export default function DonorHistory({
       {offered.map(({ mail, s }) => (
         <div key={mail.id} className="mb-3 rounded-lg border border-gold-300 bg-gold-300/10 p-3">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-600">
-            {s.applied ? 'Brukt fra' : 'Forslag fra'} e-post {day(mail.date)}
+            {s.applied ? 'Brukt fra' : 'Forslag fra'} e-post {formatDayYear(mail.date)}
           </p>
           <PlanSuggestions
             messageId={mail.id}
@@ -264,7 +264,7 @@ export default function DonorHistory({
       <ol className="flex flex-col gap-3 border-l-2 border-cream-200 pl-4 text-sm text-ink-900">
         {shown.map((e) => (
           <li key={`${e.type}-${e.id}`}>
-            <p className="text-xs text-ink-400">{day(e.date)}</p>
+            <p className="text-xs text-ink-400">{formatDayYear(e.date)}</p>
             <Event e={e} compact={compact} onDeleteNote={removeNote} />
           </li>
         ))}

@@ -6,8 +6,8 @@ import type { FeedbackItem, ProfileDay, ProfileEvent, Standing, VolunteerProfile
 import StandingPanel from '../components/StandingPanel'
 import Avatar from '../components/Avatar'
 import FeedbackEntry from '../components/FeedbackEntry'
-import { Badge, Button, Card, ErrorText, PageHeader } from '../components/ui'
-import { eventDayLabel, isoToDisplayDate } from '../utils/dates'
+import { Badge, Button, Card, ErrorText, PageHeader, CardTitle } from '../components/ui'
+import { formatDay, isoToDisplayDate } from '../utils/dates'
 import { displayName } from '../utils/names'
 import { canRunEvent, hasAdminAccess } from '../utils/roles'
 import { ranked, SignupHistory } from '../components/signups/shared'
@@ -281,7 +281,7 @@ function EventHistory({ event }: { event: ProfileEvent }) {
                 const note = vakt ? vakt.excuse_note : day.excuse_note
                 return (
                 <tr key={`${day.date}-${vakt?.shift ?? 'walk-in'}`} className="border-t border-cream-200 align-top">
-                  <td className="whitespace-nowrap py-2 pr-3">{eventDayLabel(day.date)}</td>
+                  <td className="whitespace-nowrap py-2 pr-3">{formatDay(day.date)}</td>
                   <td className="py-2 pr-3">{vakt?.title ?? '–'}</td>
                   <td className="py-2 pr-3">{(vakt && ranked(vakt.oppgaver)) || '–'}</td>
                   <td className="py-2 pr-3">{vakt?.assigned ?? '–'}</td>
@@ -384,7 +384,7 @@ function Erase({ userId, name, onErased }: { userId: number; name: string; onEra
 
   return (
     <Card>
-      <h2 className="mb-1 text-lg font-semibold text-green-900">Slett personopplysninger</h2>
+      <CardTitle className="mb-1">Slett personopplysninger</CardTitle>
       <p className="mb-3 text-sm text-ink-600">
         Når en frivillig ber om å bli slettet (GDPR). Oppmøte og plasseringer beholdes uten navn, så tallene holder.
       </p>

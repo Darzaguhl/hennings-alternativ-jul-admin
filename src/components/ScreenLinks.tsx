@@ -3,9 +3,7 @@ import QRCode from 'qrcode'
 import { api, ApiError } from '../api/client'
 import type { DoorScreen } from '../types'
 import { Button, Card, ErrorText, Input, Label, Select } from './ui'
-
-const when = (iso: string) =>
-  new Date(iso).toLocaleString('no-NO', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+import { formatDayTime } from '../utils/dates'
 
 const KINDS = {
   door: {
@@ -91,7 +89,7 @@ export default function ScreenLinks({ eventId, kind }: { eventId: number; kind: 
   }
 
   return (
-    <Card className="mt-6 max-w-md">
+    <Card>
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-ink-600">{config.title}</h2>
       <p className="mb-4 text-sm text-ink-600">{config.intro}</p>
 
@@ -117,7 +115,7 @@ export default function ScreenLinks({ eventId, kind }: { eventId: number; kind: 
       {fresh && (
         <div className="mt-4 rounded-lg border border-gold-500/40 bg-cream-50 p-3">
           <p className="mb-2 text-sm font-semibold text-green-900">
-            Lenke{fresh.label ? ` til «${fresh.label}»` : ''} — gyldig til {when(fresh.expires)}
+            Lenke{fresh.label ? ` til «${fresh.label}»` : ''} — gyldig til {formatDayTime(fresh.expires)}
           </p>
           <p className="mb-2 text-xs text-ink-600">
             Åpne den på skjermen, eller skann QR-koden med nettbrettet. Den vises bare nå: hver gang du kobler til en
@@ -149,8 +147,8 @@ export default function ScreenLinks({ eventId, kind }: { eventId: number; kind: 
               <span className="min-w-0 text-sm text-ink-900">
                 <span className="font-medium">{s.label || 'Skjerm'}</span>
                 <span className="block text-xs text-ink-600">
-                  Gyldig til {when(s.expires_at)} ·{' '}
-                  {s.last_seen_at ? `sist sett ${when(s.last_seen_at)}` : 'ikke åpnet ennå'}
+                  Gyldig til {formatDayTime(s.expires_at)} ·{' '}
+                  {s.last_seen_at ? `sist sett ${formatDayTime(s.last_seen_at)}` : 'ikke åpnet ennå'}
                 </span>
               </span>
               <Button variant="danger" onClick={() => disconnect(s)} className="!px-3 !py-1.5 !text-xs">

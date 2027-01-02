@@ -159,7 +159,7 @@ export default function Arrangement() {
 
   return (
     <div>
-      <PageHeader title="Arrangement" subtitle={selectedEvent.title} />
+      <PageHeader title="Arrangement" subtitle="Innstillingene for arrangementet, og de andre arrangementene" />
 
       <div className="mb-6 max-w-2xl">
         <Segmented

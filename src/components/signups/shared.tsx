@@ -1,7 +1,8 @@
 import type { SignupLogEntry, SignupSource } from '../../types'
+import { formatMoment } from '../../utils/dates'
 
 export const SOURCE: Record<SignupSource, string> = { web: 'Nettsiden', app: 'Appen', email: 'E-post', import: 'Import', admin: 'Arrangøren', unknown: 'Ukjent' }
-export const at = (iso: string) => new Date(iso).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+export const at = formatMoment
 // «1. Kjøkken, 2. Buffet», with «Hva som helst» after them and without a number. A single choice needs none.
 export const ranked = (names: string[]) => {
   const specific = names.filter((n) => n !== 'Hva som helst')

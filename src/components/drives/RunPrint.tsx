@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import type { DriveRun } from '../../types'
-import { eventDayLabel } from '../../utils/dates'
+import { formatDay } from '../../utils/dates'
 import { KIND_LABEL, timeText } from './shared'
 
 // The day's lists on paper, to hang on the wall or take in the car. Only shown when printing (see index.css).
@@ -10,7 +10,7 @@ export default function RunPrint({ runs }: { runs: DriveRun[] }) {
       {runs.map((run) => (
         <section key={run.id} className="mb-8 break-inside-avoid">
           <h1 className="font-display text-2xl font-semibold">
-            {run.title} · {eventDayLabel(run.date)}
+            {run.title} · {formatDay(run.date)}
           </h1>
           <p className="mb-2 text-sm">
             {[run.vehicle, `Sjåfør: ${run.driver?.name ?? '________'}`, run.helpers.length > 0 && `Med: ${run.helpers.map((h) => h.name).join(', ')}`]

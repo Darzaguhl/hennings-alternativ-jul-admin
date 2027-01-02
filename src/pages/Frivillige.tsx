@@ -9,6 +9,7 @@ import VolunteerImport from '../components/VolunteerImport'
 import StandingPanel from '../components/StandingPanel'
 import { STANDING_LABEL, STANDING_TONE } from '../components/standing'
 import { canRunEvent, worksTheEvent } from '../utils/roles'
+import { formatDay } from '../utils/dates'
 
 const displayName = (user: User) => {
   const name = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim()
@@ -322,7 +323,7 @@ function VolunteerCard({
               <div className="flex flex-wrap gap-1.5">
                 {shifts.map((s) => (
                   <Badge key={s.id} tone="neutral">
-                    {s.title} ({s.date})
+                    {s.title} ({formatDay(s.date)})
                   </Badge>
                 ))}
               </div>

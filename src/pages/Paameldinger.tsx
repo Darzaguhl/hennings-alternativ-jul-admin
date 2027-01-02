@@ -7,6 +7,7 @@ import type { DonorMessage, DonorMessageStatus, SignupPlan, SignupResult } from 
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented } from '../components/ui'
 import { canRunEvent } from '../utils/roles'
 import AllSignups from '../components/signups/AllSignups'
+import { formatMoment } from '../utils/dates'
 
 const INTENT: Record<SignupPlan['intent'], string> = {
   avmelding: 'Avmelding',
@@ -21,7 +22,6 @@ const CONFIDENCE: Record<SignupPlan['confidence'], { label: string; tone: 'succe
   lav: { label: 'Uklart', tone: 'neutral' },
 }
 const message = (err: unknown, fallback: string) => (err instanceof ApiError || err instanceof Error ? err.message || fallback : fallback)
-const when = (iso: string) => new Date(iso).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const plan = (m: DonorMessage): SignupPlan | null => ('intent' in m.signup_plan ? (m.signup_plan as SignupPlan) : null)
 const result = (m: DonorMessage): SignupResult | null => ('applied_at' in m.signup_result ? (m.signup_result as SignupResult) : null)
 
@@ -191,7 +191,7 @@ function SignupCard({
         <div className="min-w-0">
           <p className="truncate font-medium text-ink-900">{p?.summary || m.subject || who}</p>
           <p className="truncate text-sm text-ink-600">
-            {who} · {when(m.received_at)}
+            {who} · {formatMoment(m.received_at)}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -214,7 +214,7 @@ function SignupCard({
           {applied && done && (
             <div className="rounded-lg border border-green-700/30 bg-green-700/5 p-3 text-sm text-ink-900">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-600">
-                {done.auto ? 'Gjort av AI' : 'Utført'} {when(done.applied_at)}
+                {done.auto ? 'Gjort av AI' : 'Utført'} {formatMoment(done.applied_at)}
               </p>
               <ul className="list-disc pl-5">
                 {done.actions.map((a, i) => (

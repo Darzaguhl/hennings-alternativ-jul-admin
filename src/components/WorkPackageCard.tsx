@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Shift, WorkPackage, WorkTask } from '../types'
-import { eventDayLabel } from '../utils/dates'
+import { formatDay } from '../utils/dates'
 import ColourDot from './ColourDot'
 import { Badge, Button, Card, Input, Select } from './ui'
 
@@ -17,7 +17,7 @@ const STATUS = {
 // «Tor. 17. desember · Vakt 8 → Vakt 9»: where the package runs.
 export const shiftsText = (pkg: WorkPackage) => {
   if (pkg.shifts.length === 0) return 'Ingen vakt'
-  return `${eventDayLabel(pkg.shifts[0].date)} · ${pkg.shifts.map((s) => s.title).join(' → ')}`
+  return `${formatDay(pkg.shifts[0].date)} · ${pkg.shifts.map((s) => s.title).join(' → ')}`
 }
 
 // One arbeidspakke: what it is, who answers for it, how far it has come, and its tasks, which whoever may tick can
@@ -207,7 +207,7 @@ export default function WorkPackageCard({
                     <option value="">Overfør til en vakt …</option>
                     {notOn.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.title} · {eventDayLabel(s.date)}
+                        {s.title} · {formatDay(s.date)}
                       </option>
                     ))}
                   </Select>

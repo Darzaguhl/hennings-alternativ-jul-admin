@@ -4,7 +4,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Priority, Profile, Staffing, StaffingStandard } from '../types'
 import ColourDot from './ColourDot'
-import { Badge, Button, Card, ErrorText, Select } from './ui'
+import { Badge, Button, Card, ErrorText, Select, Help } from './ui'
 import { PRIORITY_LABEL, PRIORITY_ORDER, PROFILE_LABEL, priorityTone } from '../utils/staffing'
 import { hasAdminAccess } from '../utils/roles'
 
@@ -138,8 +138,7 @@ export default function StaffingProfiles({ shown }: { shown: boolean }) {
           'Hvor mange hver oppgave trenger på en vakt. Tallene gjelder alle vakter.'
         )}
       </p>
-      <details className="mb-4 text-sm text-ink-600">
-        <summary className="cursor-pointer font-semibold text-ink-900">Slik virker bemanningen</summary>
+      <Help title="Slik virker bemanningen" className="mb-4">
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>
             <strong>Minimum</strong> er det færreste oppgaven kan fungere med. <strong>Mål</strong> er det ønskede
@@ -165,7 +164,7 @@ export default function StaffingProfiles({ shown }: { shown: boolean }) {
             </li>
           )}
         </ul>
-      </details>
+      </Help>
 
       {byVakt && (
         <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Profil">

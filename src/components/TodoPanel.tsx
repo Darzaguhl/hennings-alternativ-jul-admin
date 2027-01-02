@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Todo, TodoItem, TodoVakt } from '../types'
-import { eventDayLabel } from '../utils/dates'
+import { formatDay } from '../utils/dates'
 import { standingText, standingTone } from '../utils/staffing'
-import { Badge, Card } from './ui'
+import { Badge, Card, CardTitle } from './ui'
 
 const REFRESH_MS = 60_000
 
@@ -95,7 +95,7 @@ function VaktRow({ vakt }: { vakt: TodoVakt }) {
           {chips}
         </div>
         <div className="text-xs text-ink-600">
-          {eventDayLabel(vakt.date)} · {time(vakt.start_time)}–{time(vakt.end_time)}
+          {formatDay(vakt.date)} · {time(vakt.start_time)}–{time(vakt.end_time)}
         </div>
       </div>
       <div className="text-right text-sm text-ink-700">
@@ -137,7 +137,7 @@ export default function TodoPanel({ eventId }: { eventId: number }) {
   return (
     <div className="mb-8 grid gap-4 lg:grid-cols-5">
       <Card className="lg:col-span-2">
-        <h2 className="mb-3 text-lg font-semibold text-green-900">Å gjøre nå</h2>
+        <CardTitle>Å gjøre nå</CardTitle>
         {todo.items.length === 0 ? (
           <p className="text-sm text-green-800">
             <strong>Alt er i orden.</strong>{' '}
@@ -168,7 +168,7 @@ export default function TodoPanel({ eventId }: { eventId: number }) {
       </Card>
 
       <Card className="lg:col-span-3">
-        <h2 className="mb-3 text-lg font-semibold text-green-900">{own ? 'Dine kommende vakter' : 'Kommende vakter'}</h2>
+        <CardTitle>{own ? 'Dine kommende vakter' : 'Kommende vakter'}</CardTitle>
         {todo.vakter.length === 0 ? (
           <p className="text-sm text-ink-600">Ingen kommende vakter.</p>
         ) : (

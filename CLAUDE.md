@@ -121,6 +121,12 @@ src/
   Tailwind classes for the same kind of element inline. `Badge` in
   particular has a `tone` prop (`neutral`/`critical`/`success`/`warning`) —
   use it rather than inventing new badge styling per page.
+- **One look across pages.** Dates are written with the helpers in `src/utils/dates.ts` (`formatDay` «søn. 20.
+  des.», `formatDayYear`, `formatLongDay`, `formatClock`, `formatMoment`, `formatDayTime`), never with a format of
+  a page's own. A card or section heading is `CardTitle` (names of things, like a vakt's title, are written
+  larger); help that unfolds is `Help`; a section that folds is `Fold`. Every page has a line under its title that
+  says what it is for, and creating something new is a «+ Ny …» button in the page header; «Legg til» adds to
+  something inside a card.
 - **The color palette in `src/index.css`'s `@theme` block matches the
   public website's CSS custom properties** (same green/gold/cream/ink
   hex values) — the two repos deliberately share a brand palette even

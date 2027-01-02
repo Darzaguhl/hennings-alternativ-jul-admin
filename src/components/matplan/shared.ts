@@ -1,5 +1,6 @@
 import { ApiError } from '../../api/client'
 import type { Acquisition, ForecastRow, PipelineView, PlanKind, PlanLine, PlanOutcome, PlanStatus } from '../../types'
+import { formatDay, formatDayTime } from '../../utils/dates'
 
 // Where a year's work stands. From about 18 December that Christmas is no longer something to plan; from the 27th
 // it is over and what is left is to say how it went.
@@ -55,8 +56,7 @@ export const PIPELINE_HINT: Record<PipelineView, string> = {
 }
 
 // "tor. 23. des., 09:00" for a pickup window, and back to what a datetime field wants.
-export const when = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+export const when = (iso: string | null) => (iso ? formatDayTime(iso) : '')
 export const toLocalInput = (iso: string | null) => {
   if (!iso) return ''
   const d = new Date(iso)
@@ -64,8 +64,7 @@ export const toLocalInput = (iso: string | null) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 export const fromLocalInput = (value: string) => (value ? new Date(value).toISOString() : null)
-export const shortDate = (iso: string | null) =>
-  iso ? new Date(iso + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) : ''
+export const shortDate = (iso: string | null) => (iso ? formatDay(iso) : '')
 export const OUTCOME_LABEL: Record<PlanOutcome, string> = {
   '': 'Ikke registrert',
   ran_out_early: 'Tomt tidlig',

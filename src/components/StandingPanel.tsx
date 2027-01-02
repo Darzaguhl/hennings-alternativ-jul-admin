@@ -4,8 +4,8 @@ import type { Standing } from '../types'
 import { Badge, Button, ErrorText, Input } from './ui'
 import { explainStanding, STANDING_LABEL, STANDING_TONE } from './standing'
 import { useUnsavedChanges } from './unsaved'
+import { formatDayYear } from '../utils/dates'
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('no-NO', { day: 'numeric', month: 'long', year: 'numeric' })
 
 // One volunteer's internal standing: what it's based on, and «Marker som avklart» for one to follow up (which
 // needs a reason). Admin-only, never shown to the volunteer.
@@ -45,13 +45,13 @@ export default function StandingPanel({ row, onChanged }: { row: Standing; onCha
       {explainStanding(row) && <p className="text-red-600">Følg opp: {explainStanding(row)}</p>}
       {row.flagged && (
         <p className="text-red-600">
-          Satt for hånd {day(row.flagged.at)}
+          Satt for hånd {formatDayYear(row.flagged.at)}
           {row.flagged.by && ` av ${row.flagged.by}`}: «{row.flagged.note}»
         </p>
       )}
       {row.cleared && (
         <p className="text-green-800">
-          ✓ Avklart {day(row.cleared.at)}
+          ✓ Avklart {formatDayYear(row.cleared.at)}
           {row.cleared.by && ` av ${row.cleared.by}`}: «{row.cleared.note}»{' '}
           <button
             className="text-xs text-ink-600 underline"

@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import type { Board } from '../types'
 import { colourOf } from '../utils/tagColours'
+import { formatMoment } from '../utils/dates'
 
 const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('no-NO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -40,7 +41,7 @@ export default function PrintSheet({ board }: { board: Board }) {
       <h1 className="font-display text-2xl font-semibold">{board.shift.title}</h1>
       <p className="mb-4 text-sm">
         {longDate(board.shift.date)} · {board.shift.start_time.slice(0, 5)}–{board.shift.end_time.slice(0, 5)} ·{' '}
-        {board.total} påmeldt · Skrevet ut {new Date().toLocaleString('no-NO', { dateStyle: 'short', timeStyle: 'short' })}
+        {board.total} påmeldt · Skrevet ut {formatMoment(new Date().toISOString())}
       </p>
 
       {board.slots.map((slot) => {

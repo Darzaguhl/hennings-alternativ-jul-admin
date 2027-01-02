@@ -5,9 +5,9 @@ import type { IncidentKind, LiveEntry } from '../../types'
 import IncidentEntry from '../IncidentEntry'
 import { Card, ErrorText } from '../ui'
 import { canRunEvent } from '../../utils/roles'
+import { formatLongDay } from '../../utils/dates'
 
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
-const day = (iso: string) => new Date(iso).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' })
 
 // Everything reported during the event, vakt by vakt, newest first. What was left open can be closed here.
 export default function Incidents() {
@@ -69,7 +69,7 @@ export default function Incidents() {
           <Card key={entries[0].shift}>
             <h3 className="font-semibold text-green-900">
               {entries[0].vakt}{' '}
-              <span className="text-sm font-normal text-ink-600">{day(entries[entries.length - 1].created_at)}</span>
+              <span className="text-sm font-normal text-ink-600">{formatLongDay(entries[entries.length - 1].created_at)}</span>
             </h3>
             <ul className="mt-1">
               {entries.map((entry) => (

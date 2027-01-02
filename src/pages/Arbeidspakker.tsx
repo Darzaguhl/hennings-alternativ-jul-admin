@@ -6,7 +6,7 @@ import type { LeaderGrid, Shift, Skill, WorkPackage } from '../types'
 import WorkPackageCard from '../components/WorkPackageCard'
 import WorkPackageForm from '../components/WorkPackageForm'
 import { Button, Card, Drawer, ErrorText, PageHeader, Segmented, Select, SearchInput } from '../components/ui'
-import { eventDayLabel } from '../utils/dates'
+import { formatDay } from '../utils/dates'
 import { canRunEvent } from '../utils/roles'
 
 type Filter = 'all' | 'open' | 'in_progress' | 'done' | 'late' | 'unowned'
@@ -176,7 +176,7 @@ export default function Arbeidspakker() {
                     <option value="">Alle vakter</option>
                     {shifts.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.title} · {eventDayLabel(s.date)}
+                        {s.title} · {formatDay(s.date)}
                       </option>
                     ))}
                   </Select>

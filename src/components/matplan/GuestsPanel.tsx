@@ -4,6 +4,7 @@ import type { GuestCount } from '../../types'
 import { Button, ErrorText, Input, Label } from '../ui'
 import { message } from './shared'
 import { useUnsavedChanges } from '../unsaved'
+import { formatDay } from '../../utils/dates'
 
 // Guests served per day: the number food quantities really scale with.
 export default function GuestsPanel({ year, guests, onChanged }: { year: number; guests: GuestCount[]; onChanged: () => void }) {
@@ -31,7 +32,7 @@ export default function GuestsPanel({ year, guests, onChanged }: { year: number;
         <ul className="divide-y divide-cream-200">
           {guests.map((g) => (
             <li key={g.id} className="flex items-center justify-between py-2">
-              <span>{new Date(`${g.date}T00:00:00`).toLocaleDateString('no-NO', { day: 'numeric', month: 'long' })}</span>
+              <span>{formatDay(g.date)}</span>
               <span className="flex items-center gap-3">
                 {g.guests}
                 <button

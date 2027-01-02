@@ -5,9 +5,9 @@ import { api, ApiError } from '../api/client'
 import { useEvents } from '../context/EventContext'
 import type { MatOrder, MatOverview, MatRole } from '../types'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Select } from '../components/ui'
+import { formatDayTime } from '../utils/dates'
 
 const minutes = (seconds: number) => (seconds < 60 ? 'under 1 min' : `${Math.round(seconds / 60)} min`)
-const when = (iso: string) => new Date(iso).toLocaleString('no-NO', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 const ROLE: Record<MatRole, string> = { serving: 'Servering', kitchen: 'Kjøkken', runner: 'Runner' }
 const STATUS: Record<string, string> = { ordered: 'Bestilt', ready: 'Klar i skapet', delivered: 'Levert', cancelled: 'Avbrutt' }
 
@@ -260,7 +260,7 @@ function Screens({ eventId, data, reload }: { eventId: number; data: MatOverview
                   Skjul
                 </Button>
               </div>
-              <p className="mt-2 text-xs text-ink-600">Gyldig til {when(fresh.expires)}.</p>
+              <p className="mt-2 text-xs text-ink-600">Gyldig til {formatDayTime(fresh.expires)}.</p>
             </div>
           </div>
         </div>
@@ -273,8 +273,8 @@ function Screens({ eventId, data, reload }: { eventId: number; data: MatOverview
               <div>
                 <span className="font-semibold text-ink-900">{s.title}</span>{' '}
                 <span className="text-sm text-ink-600">
-                  · {ROLE[s.role]} · til {when(s.expires_at)} ·{' '}
-                  {s.last_seen_at ? `sist sett ${when(s.last_seen_at)}` : 'ikke åpnet ennå'}
+                  · {ROLE[s.role]} · til {formatDayTime(s.expires_at)} ·{' '}
+                  {s.last_seen_at ? `sist sett ${formatDayTime(s.last_seen_at)}` : 'ikke åpnet ennå'}
                 </span>
               </div>
               <Button variant="danger" className="!px-3 !py-1 !text-xs" onClick={() => cut(s.id, s.title)}>
