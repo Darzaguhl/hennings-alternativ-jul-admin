@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError } from '../api/client'
 import type { FeedbackItem } from '../types'
 import { FEEDBACK_CHANGED } from '../utils/feedback'
@@ -21,6 +21,35 @@ export default function FeedbackEntry({ item, heading, onChange }: { item: Feedb
   const [answer, setAnswer] = useState<string | null>(null) // null: not writing
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Told just now, from this page, before the list has been fetched again.
+  const [toldNow, setToldNow] = useState<FeedbackItem['read']>(null)
+  const read = item.read ?? toldNow
+  const shown = useRef<HTMLDivElement>(null)
+  const readOnSight = item.auto_read && item.status === 'new' && !read && !item.reply
+
+  // Where the event asks for it, having it on screen for a moment is reading it. Not what is further down the list.
+  useEffect(() => {
+    const element = shown.current
+    if (!readOnSight || !element) return
+    let timer: number | undefined
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        window.clearTimeout(timer)
+        if (!entry.isIntersecting) return
+        timer = window.setTimeout(() => {
+          watch.disconnect()
+          // A failure is not worth a message here: it is tried again the next time the page is opened.
+          api.readFeedback(item.event.id, item.id, true).then((reply) => setToldNow(reply.read)).catch(() => {})
+        }, 1000)
+      },
+      { threshold: 0.6 },
+    )
+    watch.observe(element)
+    return () => {
+      window.clearTimeout(timer)
+      watch.disconnect()
+    }
+  }, [readOnSight, item.event.id, item.id])
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true)
@@ -41,7 +70,7 @@ export default function FeedbackEntry({ item, heading, onChange }: { item: Feedb
   const send = () => run(() => api.replyFeedback(item.event.id, item.id, answer ?? ''))
 
   return (
-    <div className="py-3 first:pt-0 last:pb-0">
+    <div ref={shown} className="py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {heading}
         <span className="text-xs text-ink-400">{when(item.created_at)}</span>
@@ -80,6 +109,12 @@ export default function FeedbackEntry({ item, heading, onChange }: { item: Feedb
       ) : (
         item.ai.status === 'failed' && <p className="mt-1 text-xs text-ink-400">AI fikk ikke sortert denne. Les den selv.</p>
       )}
+      {read && !item.reply && (
+        <p className="mt-1 text-xs text-green-800">
+          ✓ Beskjed om at den er lest sendt {when(read.at)}
+          {read.by && ` (${read.by})`}
+        </p>
+      )}
       <ErrorText>{error}</ErrorText>
       {answer !== null ? (
         <div className="mt-2">
@@ -109,6 +144,16 @@ export default function FeedbackEntry({ item, heading, onChange }: { item: Feedb
           {!item.reply && (
             <Button className="!py-1 !text-xs" disabled={busy} onClick={() => setAnswer('')}>
               Svar
+            </Button>
+          )}
+          {!item.reply && !read && !readOnSight && (
+            <Button
+              variant="secondary"
+              className="!py-1 !text-xs"
+              disabled={busy}
+              onClick={() => run(() => api.readFeedback(item.event.id, item.id))}
+            >
+              Si fra at den er lest
             </Button>
           )}
           {item.status === 'new' ? (

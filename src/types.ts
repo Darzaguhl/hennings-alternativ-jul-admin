@@ -67,6 +67,7 @@ export interface Event {
   // On: volunteers see how many have signed up for each vakt.
   // On: each vakt is Lav, Middels or Høy, with its own staffing numbers. Off: one set for all.
   use_staffing_profiles: boolean
+  feedback_auto_read: boolean
   show_vakt_counts: boolean
   // What the numbers volunteers see count, and whether each oppgave shows them too.
   vakt_counts_mode: 'requests' | 'approved'
@@ -860,6 +861,10 @@ export interface FeedbackItem {
   event: { id: number; title: string }
   // The one answer sent to the volunteer, if any.
   reply: { text: string; at: string; by: string | null } | null
+  // When the volunteer was told it has been read, if they have been.
+  read: { at: string; by: string | null } | null
+  // Whether the event tells them as soon as it is opened.
+  auto_read: boolean
 }
 
 export interface FeedbackList {
