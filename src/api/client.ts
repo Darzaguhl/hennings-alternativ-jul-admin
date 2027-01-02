@@ -531,6 +531,9 @@ export const api = {
     request<FeedbackList>(`/api/events/${eventId}/feedback/${all ? '?status=all' : ''}`),
   handleFeedback: (eventId: number, id: number, status: 'new' | 'handled' | 'dismissed', note = '') =>
     request<FeedbackItem>(`/api/events/${eventId}/feedback/${id}/handle/`, { method: 'POST', body: { status, note } }),
+  replyFeedback: (eventId: number, id: number, message: string) =>
+    request<FeedbackItem>(`/api/events/${eventId}/feedback/${id}/reply/`, { method: 'POST', body: { message } }),
+  userFeedback: (userId: number) => request<{ items: FeedbackItem[] }>(`/api/users/${userId}/feedback/`),
   aiSettings: (eventId: number) => request<AISettings>(`/api/events/${eventId}/ai/`),
   saveAiSettings: (eventId: number, body: { provider: string; model: string; base_url: string; signup_mail_mode?: SignupMailMode }) =>
     request<AISettings>(`/api/events/${eventId}/ai/`, { method: 'PUT', body }),

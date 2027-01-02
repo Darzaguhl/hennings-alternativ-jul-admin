@@ -853,6 +853,9 @@ export interface FeedbackItem {
     wished_oppgave: string
   }
   handled_note: string
+  event: { id: number; title: string }
+  // The one answer sent to the volunteer, if any.
+  reply: { text: string; at: string; by: string | null } | null
 }
 
 export interface FeedbackList {
