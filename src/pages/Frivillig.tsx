@@ -320,6 +320,8 @@ function EventHistory({ event }: { event: ProfileEvent }) {
 // A volunteer asking to be deleted (the app's «Slett konto» does the same by itself).
 // Name, contact details, notes, ratings and sign-ins go; who turned up and where they were
 // placed stays, without a name, so the numbers hold.
+// Two ways of removing somebody, for eier and admin: the one a volunteer asks for, which keeps the numbers, and the
+// one for a registration that should never have been there.
 function Erase({ userId, name, onErased }: { userId: number; name: string; onErased: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -344,6 +346,27 @@ function Erase({ userId, name, onErased }: { userId: number; name: string; onEra
     }
   }
 
+  const remove = async () => {
+    if (
+      !confirm(
+        `Er du sikker på at du vil slette ${name}? Dette fjerner brukeren og all påmeldings- og innsjekk-historikk ` +
+          'permanent, også i tallene. Skal en frivillig bare slettes etter ønske (GDPR), bruk «Slett ' +
+          'personopplysningene» i stedet. Dette kan ikke angres.',
+      )
+    ) {
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await api.deleteUser(userId)
+      onErased()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message || 'Kunne ikke slette brukeren.' : 'Kunne ikke slette brukeren.')
+      setBusy(false)
+    }
+  }
+
   return (
     <Card>
       <h2 className="mb-1 text-lg font-semibold text-green-900">Slett personopplysninger</h2>
@@ -354,6 +377,15 @@ function Erase({ userId, name, onErased }: { userId: number; name: string; onEra
       <Button variant="danger" disabled={busy} onClick={erase}>
         {busy ? 'Sletter …' : 'Slett personopplysningene'}
       </Button>
+      <details className="mt-4 border-t border-cream-200 pt-3 text-sm text-ink-600">
+        <summary className="cursor-pointer font-semibold text-ink-900">Slett brukeren helt</summary>
+        <p className="my-2">
+          Fjerner også påmeldinger og oppmøte, så tallene endres. Bare for feilregistreringer og testbrukere.
+        </p>
+        <Button variant="danger" disabled={busy} onClick={remove} className="!px-3 !py-1.5 !text-xs">
+          Slett brukeren og all historikk
+        </Button>
+      </details>
     </Card>
   )
 }

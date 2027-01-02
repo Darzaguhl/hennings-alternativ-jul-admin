@@ -8,7 +8,7 @@ import Avatar from '../components/Avatar'
 import VolunteerImport from '../components/VolunteerImport'
 import StandingPanel from '../components/StandingPanel'
 import { STANDING_LABEL, STANDING_TONE } from '../components/standing'
-import { canRunEvent, hasAdminAccess, worksTheEvent } from '../utils/roles'
+import { canRunEvent, worksTheEvent } from '../utils/roles'
 
 const displayName = (user: User) => {
   const name = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim()
@@ -116,26 +116,6 @@ export default function Frivillige() {
   const role = selectedEvent.viewer_role
   const canView = worksTheEvent(role) || role === 'shift_leader'
   const canSeeNotes = runsIt
-  // Deleting somebody, unlike the rest of the list, is for eier and admin.
-  const canDelete = hasAdminAccess(role)
-
-  const handleDelete = async (user: User) => {
-    const name = displayName(user)
-    if (
-      !confirm(
-        `Er du sikker på at du vil slette ${name}? Dette fjerner brukeren og all påmeldings- og innsjekk-historikk permanent, også i tallene. Skal en frivillig bare slettes etter ønske (GDPR), bruk «Slett personopplysninger» på personens side i stedet. Dette kan ikke angres.`
-      )
-    ) {
-      return
-    }
-    try {
-      await api.deleteUser(user.id)
-      setUsers((prev) => prev.filter((u) => u.id !== user.id))
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Kunne ikke slette brukeren.')
-    }
-  }
-
   if (!canView) {
     return (
       <Card>
@@ -211,8 +191,6 @@ export default function Frivillige() {
               standing={standingByUser.get(u.id)}
               onStanding={() => setStandingFor(u.id)}
               canSeeNotes={canSeeNotes}
-              canDelete={canDelete}
-              onDelete={handleDelete}
             />
           ))}
           {filtered.length === 0 && <p className="text-ink-600">Ingen frivillige matcher filteret.</p>}
@@ -270,8 +248,6 @@ function VolunteerCard({
   standing,
   onStanding,
   canSeeNotes,
-  canDelete,
-  onDelete,
 }: {
   user: User
   shifts: Shift[]
@@ -280,8 +256,6 @@ function VolunteerCard({
   standing: Standing | undefined
   onStanding: () => void
   canSeeNotes: boolean
-  canDelete: boolean
-  onDelete: (user: User) => void
 }) {
   const [notesOpen, setNotesOpen] = useState(false)
   const [notes, setNotes] = useState('')
@@ -356,11 +330,6 @@ function VolunteerCard({
           {canSeeNotes && (
             <Button variant="secondary" onClick={() => (notesOpen ? setNotesOpen(false) : openNotes())} className="!px-3 !py-1.5 !text-xs">
               {notesOpen ? 'Skjul notater' : 'Notater'}
-            </Button>
-          )}
-          {canDelete && (
-            <Button variant="danger" onClick={() => onDelete(user)} className="!px-3 !py-1.5 !text-xs">
-              Slett
             </Button>
           )}
         </div>
