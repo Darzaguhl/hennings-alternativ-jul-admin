@@ -32,7 +32,7 @@ export default function VolunteerInfoCard({ event, onSaved }: { event: Event; on
   }
 
   return (
-    <Card className="mb-8 max-w-lg">
+    <Card>
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Informasjon til de frivillige</h2>
       <p className="mb-3 text-sm text-ink-600">Praktiske ting alle bør vite, ett punkt per linje. Vises på «Min plan».</p>
       <textarea

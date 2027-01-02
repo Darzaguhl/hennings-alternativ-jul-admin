@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { UnsavedContext } from './unsaved'
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -221,14 +221,17 @@ export function Segmented<T extends string>({
   onChange,
   options,
   label,
+  wrap = false,
 }: {
   value: T
   onChange: (value: T) => void
   options: { value: T; label: string }[]
   label: string
+  // With many choices: onto a second line on a narrow screen instead of off its edge.
+  wrap?: boolean
 }) {
   return (
-    <div className="inline-flex rounded-lg border border-cream-200 bg-cream-200 p-0.5" role="group" aria-label={label}>
+    <div className={`${wrap ? 'flex flex-wrap' : 'inline-flex'} rounded-lg border border-cream-200 bg-cream-200 p-0.5`} role="group" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -241,6 +244,54 @@ export function Segmented<T extends string>({
           {o.label}
         </button>
       ))}
+    </div>
+  )
+}
+
+// One thing that is on or off, saved the moment it is switched. Put several in a column with `divide-y`.
+export function Switch({
+  label,
+  hint,
+  checked,
+  onChange,
+  disabled = false,
+}: {
+  label: string
+  hint?: ReactNode
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+}) {
+  const id = useId()
+  return (
+    <div className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+      <div>
+        <p id={`${id}-label`} className="text-sm font-semibold text-ink-900">
+          {label}
+        </p>
+        {hint && (
+          <p id={`${id}-hint`} className="mt-0.5 text-sm text-ink-600">
+            {hint}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={`relative mt-0.5 h-6 w-11 flex-shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+          checked ? 'bg-green-700' : 'bg-ink-400/40'
+        }`}
+      >
+        <span
+          aria-hidden
+          className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-5' : ''}`}
+        />
+      </button>
     </div>
   )
 }

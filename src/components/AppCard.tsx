@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import { api, ApiError } from '../api/client'
 import type { Event } from '../types'
-import { Button, Card, ErrorText, Input, Label } from './ui'
+import { Button, Card, ErrorText, Input, Label, Switch } from './ui'
 
 // Where volunteers get the app, and whether they see achievements. While both links are blank, nothing asks them to
 // get it: not «Min side», not the placement e-mail, and there is no poster to print.
@@ -39,8 +39,10 @@ export default function AppCard({ event, onSaved }: { event: Event; onSaved: () 
     { name: 'Android', url: event.app_android_url },
   ].filter((link) => link.url)
 
+  const changed = ios.trim() !== event.app_ios_url || android.trim() !== event.app_android_url
+
   return (
-    <Card className="mb-8 max-w-lg">
+    <Card>
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Appen</h2>
       <p className="mb-3 text-sm text-ink-600">
         Legg inn lenkene når appen ligger ute. Da ber «Min side» og plasseringsmailen de frivillige om å laste den ned, og
@@ -58,7 +60,7 @@ export default function AppCard({ event, onSaved }: { event: Event; onSaved: () 
         <ErrorText>{error}</ErrorText>
         {status && <p className="text-sm text-green-800">{status}</p>}
         <div className="flex flex-wrap gap-2">
-          <Button disabled={saving} onClick={() => change({ app_ios_url: ios.trim(), app_android_url: android.trim() }, 'Lagret.')}>
+          <Button disabled={saving || !changed} onClick={() => change({ app_ios_url: ios.trim(), app_android_url: android.trim() }, 'Lagret.')}>
             Lagre lenkene
           </Button>
           {links.length > 0 && (
@@ -70,15 +72,17 @@ export default function AppCard({ event, onSaved }: { event: Event; onSaved: () 
       </div>
 
       <div className="mt-4 border-t border-cream-200 pt-3">
-        <h3 className="mb-1 text-sm font-semibold text-ink-900">Prestasjoner</h3>
-        <p className="mb-3 text-sm text-ink-600">
-          {event.show_achievements
-            ? 'Vises: under «Julene dine» ser hver frivillig sine egne prestasjoner. Ingen kan se andres, og det finnes ingen rangering.'
-            : 'Skjult: «Julene dine» viser bare vaktene.'}
-        </p>
-        <Button variant="secondary" disabled={saving} onClick={() => change({ show_achievements: !event.show_achievements })}>
-          {event.show_achievements ? 'Skjul prestasjonene' : 'Vis prestasjonene'}
-        </Button>
+        <Switch
+          label="Prestasjoner"
+          hint={
+            event.show_achievements
+              ? 'Under «Julene dine» ser hver frivillig sine egne. Ingen kan se andres, og det finnes ingen rangering.'
+              : '«Julene dine» viser bare vaktene.'
+          }
+          checked={event.show_achievements}
+          disabled={saving}
+          onChange={(show_achievements) => change({ show_achievements })}
+        />
       </div>
 
       {links.length > 0 && <Poster links={links} />}
