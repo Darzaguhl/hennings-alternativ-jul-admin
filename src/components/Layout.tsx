@@ -41,7 +41,9 @@ export default function Layout() {
   return (
     // A column down the side on a wide screen; a bar across the top on a phone.
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="flex min-w-0 flex-shrink-0 flex-col bg-green-900 px-3 py-3 md:w-56 md:px-4 md:py-6">
+      {/* Down the side it stays with the window, so the account at the bottom does not move with the page's
+          length; on a low window the column scrolls by itself. */}
+      <aside className="flex min-w-0 flex-shrink-0 flex-col bg-green-900 px-3 py-3 md:sticky md:top-0 md:h-screen md:w-56 md:overflow-y-auto md:px-4 md:py-6">
         <div className="mb-2 flex items-baseline gap-1.5 px-2 md:mb-8 md:block">
           <p className="font-display text-lg font-semibold text-cream-50">Hennings</p>
           <p className="font-display text-base font-semibold text-gold-300">Alternativ Jul</p>
