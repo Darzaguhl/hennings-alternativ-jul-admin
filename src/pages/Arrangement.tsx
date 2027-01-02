@@ -7,6 +7,7 @@ import IncidentAlerts from '../components/IncidentAlerts'
 import AISettings from '../components/AISettings'
 import VolunteerInfoCard from '../components/VolunteerInfoCard'
 import CheckinTimesCard from '../components/CheckinTimesCard'
+import SignupWindowCard from '../components/SignupWindowCard'
 import AppCard from '../components/AppCard'
 import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented, Switch } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
@@ -18,20 +19,6 @@ const eventYearLabel = (event: Event) => {
   }
   return event.title
 }
-
-const pad = (value: number) => `${value}`.padStart(2, '0')
-
-// <input type="datetime-local"> wants local time with no timezone suffix,
-// e.g. "2026-11-01T09:00" -- Date#toISOString() is always UTC, so this
-// converts using local getters instead of slicing the ISO string.
-const toDatetimeLocal = (iso: string | null) => {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
-const fromDatetimeLocal = (value: string): string | null => (value ? new Date(value).toISOString() : null)
 
 // One part is shown at a time, kept in the address (?del=) so that links can lead straight to it.
 const PARTS = [
@@ -53,11 +40,6 @@ export default function Arrangement() {
   const [status, setStatus] = useState('')
   const [lifecycleBusyId, setLifecycleBusyId] = useState<number | null>(null)
   const [lifecycleError, setLifecycleError] = useState('')
-  const [signupOpensAt, setSignupOpensAt] = useState('')
-  const [signupClosesAt, setSignupClosesAt] = useState('')
-  const [savingSignupWindow, setSavingSignupWindow] = useState(false)
-  const [signupWindowError, setSignupWindowError] = useState('')
-  const [signupWindowStatus, setSignupWindowStatus] = useState('')
   const [settingError, setSettingError] = useState('')
   const [params, setParams] = useSearchParams()
   const part: Part = PARTS.find((p) => p.value === params.get('del'))?.value ?? 'generelt'
@@ -66,15 +48,11 @@ export default function Arrangement() {
   const savedTitle = selectedEvent?.title ?? ''
   const savedDescription = selectedEvent?.description ?? ''
   const savedDate = selectedEvent?.date?.slice(0, 10) ?? ''
-  const savedOpensAt = toDatetimeLocal(selectedEvent?.signup_opens_at ?? null)
-  const savedClosesAt = toDatetimeLocal(selectedEvent?.signup_closes_at ?? null)
   const eventId = selectedEvent?.id
 
   useEffect(() => setTitle(savedTitle), [eventId, savedTitle])
   useEffect(() => setDescription(savedDescription), [eventId, savedDescription])
   useEffect(() => setDate(savedDate), [eventId, savedDate])
-  useEffect(() => setSignupOpensAt(savedOpensAt), [eventId, savedOpensAt])
-  useEffect(() => setSignupClosesAt(savedClosesAt), [eventId, savedClosesAt])
 
   const handleCreated = (id: number) => {
     refresh()
@@ -118,24 +96,6 @@ export default function Arrangement() {
       setError(err instanceof ApiError ? err.message : 'Kunne ikke lagre.')
     } finally {
       setSaving(false)
-    }
-  }
-
-  const handleSaveSignupWindow = async () => {
-    setSavingSignupWindow(true)
-    setSignupWindowError('')
-    setSignupWindowStatus('')
-    try {
-      await api.updateEvent(selectedEvent.id, {
-        signup_opens_at: fromDatetimeLocal(signupOpensAt),
-        signup_closes_at: fromDatetimeLocal(signupClosesAt),
-      })
-      setSignupWindowStatus('Lagret.')
-      refresh()
-    } catch (err) {
-      setSignupWindowError(err instanceof ApiError ? err.message : 'Kunne ikke lagre.')
-    } finally {
-      setSavingSignupWindow(false)
     }
   }
 
@@ -193,7 +153,6 @@ export default function Arrangement() {
   }
 
   const detailsChanged = title !== savedTitle || description !== savedDescription || date !== savedDate
-  const windowChanged = signupOpensAt !== savedOpensAt || signupClosesAt !== savedClosesAt
   // Every part stays on the page, only hidden, so that something typed is not lost by looking at another.
   const panel = (p: Part) => (part === p ? 'flex max-w-2xl flex-col gap-6' : 'hidden')
   const heading = 'text-sm font-semibold uppercase tracking-wide text-ink-600'
@@ -250,30 +209,8 @@ export default function Arrangement() {
       </div>
 
       <div className={panel('pamelding')}>
-        <Card>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className={heading}>Når man kan melde seg på</h2>
-            <Badge tone={selectedEvent.signups_open ? 'success' : 'neutral'}>
-              {selectedEvent.signups_open ? 'Åpen' : 'Stengt'}
-            </Badge>
-          </div>
-          <p className="mb-3 text-sm text-ink-600">Gjelder nettsiden. Et tomt felt betyr ingen grense.</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <Label>Påmelding åpner</Label>
-              <Input type="datetime-local" value={signupOpensAt} onChange={(e) => setSignupOpensAt(e.target.value)} />
-            </div>
-            <div>
-              <Label>Påmelding stenger</Label>
-              <Input type="datetime-local" value={signupClosesAt} onChange={(e) => setSignupClosesAt(e.target.value)} />
-            </div>
-          </div>
-          <ErrorText>{signupWindowError}</ErrorText>
-          {signupWindowStatus && !windowChanged && <p className="mt-2 text-sm text-green-800">{signupWindowStatus}</p>}
-          <Button onClick={handleSaveSignupWindow} disabled={savingSignupWindow || !windowChanged} className="mt-3">
-            {savingSignupWindow ? 'Lagrer …' : 'Lagre'}
-          </Button>
-        </Card>
+        {/* Keyed, so a half-chosen date never follows along to another arrangement. */}
+        <SignupWindowCard key={selectedEvent.id} event={selectedEvent} onSaved={refresh} />
 
         <Card>
           <h2 className={`mb-3 ${heading}`}>Tall og avmelding</h2>
