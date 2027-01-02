@@ -318,14 +318,14 @@ export default function Arrangement() {
         <Card>
           <h2 className={`mb-3 ${heading}`}>Tilbakemeldinger</h2>
           <Switch
-            label="Gi beskjed automatisk når en er lest"
+            label="Gi beskjed når en merkes ferdig"
             hint={
-              selectedEvent.feedback_auto_read
-                ? 'Den frivillige får beskjed i appen og under «Beskjeder» så snart noen har åpnet den. Ingen e-post.'
-                : 'Dere trykker «Si fra at den er lest» på hver tilbakemelding når dere vil gi beskjed.'
+              selectedEvent.feedback_tell_read
+                ? 'Trykker dere «Ferdig» uten å svare, får den frivillige beskjed i appen og under «Beskjeder» om at den er lest. Ingen e-post.'
+                : 'Bare svar gir beskjed. Den frivillige ser likevel «Lest» under det de skrev.'
             }
-            checked={selectedEvent.feedback_auto_read}
-            onChange={(feedback_auto_read) => changeSetting({ feedback_auto_read })}
+            checked={selectedEvent.feedback_tell_read}
+            onChange={(feedback_tell_read) => changeSetting({ feedback_tell_read })}
           />
         </Card>
 

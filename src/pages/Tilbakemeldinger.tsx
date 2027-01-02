@@ -73,6 +73,7 @@ export default function Tilbakemeldinger() {
                 key={item.id}
                 item={item}
                 onChange={load}
+                signup={canRunEvent(role) ? `/paameldinger?person=${item.volunteer.id}` : undefined}
                 heading={
                   <>
                     <strong className="text-ink-900">{item.volunteer.name}</strong>

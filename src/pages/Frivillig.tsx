@@ -179,6 +179,7 @@ export default function Frivillig() {
 // What they have written about their placements, for those who run the arrangement. The server gives it to no
 // one else.
 function Feedback({ userId }: { userId: number }) {
+  const { selectedEvent } = useEvents()
   const [items, setItems] = useState<FeedbackItem[] | null>(null)
 
   const load = useCallback(() => {
@@ -207,6 +208,12 @@ function Feedback({ userId }: { userId: number }) {
               key={item.id}
               item={item}
               onChange={load}
+              // Påmeldinger shows the chosen arrangement only, and this list can go back years.
+              signup={
+                item.event.id === selectedEvent?.id && canRunEvent(selectedEvent.viewer_role)
+                  ? `/paameldinger?person=${userId}`
+                  : undefined
+              }
               heading={
                 <span className="text-ink-600">
                   {[item.event.title, item.shift.title, item.oppgave].filter(Boolean).join(' · ')}

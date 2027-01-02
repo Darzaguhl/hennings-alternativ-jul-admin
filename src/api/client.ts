@@ -531,9 +531,6 @@ export const api = {
     request<FeedbackList>(`/api/events/${eventId}/feedback/${all ? '?status=all' : ''}`),
   handleFeedback: (eventId: number, id: number, status: 'new' | 'handled' | 'dismissed', note = '') =>
     request<FeedbackItem>(`/api/events/${eventId}/feedback/${id}/handle/`, { method: 'POST', body: { status, note } }),
-  // `auto`: the page has just shown it, which only counts where the event asks for that.
-  readFeedback: (eventId: number, id: number, auto = false) =>
-    request<FeedbackItem>(`/api/events/${eventId}/feedback/${id}/read/`, { method: 'POST', body: { auto } }),
   replyFeedback: (eventId: number, id: number, message: string) =>
     request<FeedbackItem>(`/api/events/${eventId}/feedback/${id}/reply/`, { method: 'POST', body: { message } }),
   userFeedback: (userId: number) => request<{ items: FeedbackItem[] }>(`/api/users/${userId}/feedback/`),
