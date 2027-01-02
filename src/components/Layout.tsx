@@ -8,6 +8,7 @@ import Avatar from './Avatar'
 import { displayName } from '../utils/names'
 import OrganisersOnly from './OrganisersOnly'
 import { usesDashboard } from '../utils/roles'
+import { useOpenFeedback } from '../utils/feedback'
 
 const itemClass = (active: boolean) =>
   `block whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
@@ -25,15 +26,17 @@ export default function Layout() {
   const { pathname } = useLocation()
   const [accountOpen, setAccountOpen] = useState(false)
 
-  // Decided over all arrangements, so picking another year never locks an organiser out.
-  if (events.length > 0 && !events.some((e) => usesDashboard(e.viewer_role))) {
-    return <OrganisersOnly user={user} onLogout={logout} />
-  }
-
   const sections = visibleSections(selectedEvent?.viewer_role)
   // A page under a tab (a volunteer's page) keeps that section highlighted.
   const under = (path: string) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`))
   const current = sections.find((s) => s.tabs.some((t) => under(t.path)))
+  const hasFeedbackTab = current?.tabs.some((t) => t.path === '/tilbakemeldinger')
+  const waiting = useOpenFeedback(hasFeedbackTab ? selectedEvent?.id : undefined, pathname)
+
+  // Decided over all arrangements, so picking another year never locks an organiser out.
+  if (events.length > 0 && !events.some((e) => usesDashboard(e.viewer_role))) {
+    return <OrganisersOnly user={user} onLogout={logout} />
+  }
 
   return (
     // A column down the side on a wide screen; a bar across the top on a phone.
@@ -103,6 +106,14 @@ export default function Layout() {
             {current.tabs.map((t) => (
               <NavLink key={t.path} to={t.path} end className={tabClass}>
                 {t.label}
+                {t.path === '/tilbakemeldinger' && waiting > 0 && (
+                  <span
+                    className="ml-1.5 rounded-full bg-green-700 px-1.5 py-0.5 text-xs font-semibold text-cream-50"
+                    aria-label={`${waiting} venter på svar`}
+                  >
+                    {waiting}
+                  </span>
+                )}
               </NavLink>
             ))}
           </nav>

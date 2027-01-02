@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
-import type { ProfileDay, ProfileEvent, Standing, VolunteerProfile } from '../types'
+import type { FeedbackItem, ProfileDay, ProfileEvent, Standing, VolunteerProfile } from '../types'
 import StandingPanel from '../components/StandingPanel'
 import Avatar from '../components/Avatar'
+import FeedbackEntry from '../components/FeedbackEntry'
 import { Badge, Button, Card, ErrorText, PageHeader } from '../components/ui'
 import { eventDayLabel, isoToDisplayDate } from '../utils/dates'
 import { displayName } from '../utils/names'
@@ -155,6 +156,7 @@ export default function Frivillig() {
           ) : (
             profile.events.map((event) => <EventHistory key={event.id} event={event} />)
           )}
+          {runsIt && <Feedback userId={person.id} />}
           {(profile.signup_history?.length ?? 0) > 0 && (
             <Card>
               <h2 className={heading}>Påmeldingshistorikk</h2>
@@ -171,6 +173,50 @@ export default function Frivillig() {
         )}
       </div>
     </div>
+  )
+}
+
+// What they have written about their placements, for those who run the arrangement. The server gives it to no
+// one else.
+function Feedback({ userId }: { userId: number }) {
+  const [items, setItems] = useState<FeedbackItem[] | null>(null)
+
+  const load = useCallback(() => {
+    api
+      .userFeedback(userId)
+      .then((reply) => setItems(reply.items))
+      .catch(() => setItems(null))
+  }, [userId])
+
+  useEffect(() => {
+    setItems(null)
+    load()
+  }, [load])
+
+  if (items === null) return null
+
+  return (
+    <Card className="!p-4">
+      <h2 className={heading}>Tilbakemeldinger</h2>
+      {items.length === 0 ? (
+        <p className="text-sm text-ink-600">Ingen tilbakemeldinger fra denne personen.</p>
+      ) : (
+        <div className="flex flex-col divide-y divide-cream-200">
+          {items.map((item) => (
+            <FeedbackEntry
+              key={item.id}
+              item={item}
+              onChange={load}
+              heading={
+                <span className="text-ink-600">
+                  {[item.event.title, item.shift.title, item.oppgave].filter(Boolean).join(' · ')}
+                </span>
+              }
+            />
+          ))}
+        </div>
+      )}
+    </Card>
   )
 }
 

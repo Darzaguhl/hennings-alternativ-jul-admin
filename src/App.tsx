@@ -34,6 +34,7 @@ import Veggskjerm from './pages/Veggskjerm'
 import MatServ from './pages/MatServ'
 import MatServOppsett from './pages/MatServOppsett'
 import Profil from './pages/Profil'
+import Tilbakemeldinger from './pages/Tilbakemeldinger'
 
 export default function App() {
   return (
@@ -55,6 +56,7 @@ export default function App() {
               <Route path="frivillige/:id" element={<Frivillig />} />
               <Route path="innsjekk" element={<Innsjekk />} />
               <Route path="planlegging" element={<Planlegging />} />
+              <Route path="tilbakemeldinger" element={<Tilbakemeldinger />} />
               <Route path="ledere" element={<Ledere />} />
               <Route path="arbeidspakker" element={<Arbeidspakker />} />
               <Route path="kjorelister" element={<Kjorelister />} />

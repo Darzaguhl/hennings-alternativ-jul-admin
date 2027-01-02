@@ -9,7 +9,6 @@ import PrintSheet from '../components/PrintSheet'
 import NameTags from '../components/NameTags'
 import StrainBadges from '../components/StrainBadges'
 import SuggestionPanel from '../components/SuggestionPanel'
-import FeedbackQueue from '../components/FeedbackQueue'
 import PublishBar from '../components/PublishBar'
 import VaktPicker from '../components/VaktPicker'
 import { Badge, Button, Card, ErrorText, Input, PageHeader, Select, SearchInput } from '../components/ui'
@@ -373,7 +372,6 @@ export default function Planlegging() {
       {canRunEvent(role) && selectedEvent && (
         <PublishBar eventId={selectedEvent.id} version={progress} onPublished={loadProgress} />
       )}
-      {canPlan && selectedEvent && <FeedbackQueue eventId={selectedEvent.id} version={progress} />}
 
       {shifts === null ? (
         !error && <p className="text-ink-600">Laster …</p>
