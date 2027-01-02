@@ -24,7 +24,7 @@ const number = (text: string) => Math.max(0, Math.floor(Number(text) || 0))
 // What each oppgave needs on a vakt that is Lav, Middels or Høy: the fewest people it can
 // still function on, the number wanted, and how much the vakt depends on it. A vakt gets
 // its profile under Vakter.
-export default function StaffingProfiles() {
+export default function StaffingProfiles({ shown }: { shown: boolean }) {
   const { selectedEvent } = useEvents()
   const eventId = selectedEvent?.id
   const [data, setData] = useState<Staffing | null>(null)
@@ -51,6 +51,12 @@ export default function StaffingProfiles() {
     if (eventId === undefined) return
     api.staffing(eventId).then(accept).catch((err) => setError(message(err, 'Kunne ikke laste.')))
   }, [eventId, accept])
+
+  // The oppgaver can be changed in the other part of the page, so their names and priorities are fetched again on
+  // coming here. What is typed in the table stays.
+  useEffect(() => {
+    if (shown && eventId !== undefined) api.staffing(eventId).then(setData).catch(() => {})
+  }, [shown, eventId])
 
   const skills = useMemo(() => {
     if (!data) return []
@@ -115,18 +121,25 @@ export default function StaffingProfiles() {
     <div>
       <ErrorText>{error}</ErrorText>
 
-      <Card className="mb-6">
-        <p className="text-sm text-ink-600">
-          Hver vakt har en profil: <strong>Lav</strong>, <strong>Middels</strong> eller <strong>Høy</strong> (settes
-          under Vakter). Her står hva hver oppgave trenger på en vakt med den profilen. <strong>Minimum</strong> er det
-          færreste oppgaven kan fungere med, <strong>Mål</strong> er det ønskede antallet.
-        </p>
-        <p className="mt-2 text-sm text-ink-600">
-          <strong>Prioritet</strong> sier hva som kan stå igjen på minimum og hva som må dekkes først. En vakt som mangler
-          folk i en kritisk oppgave vises som «mangler kritisk». Lar du prioriteten stå på «Som oppgaven», brukes den
-          som er satt i listen over oppgaver under. Et tall satt for en enkelt vakt (under Planlegging, «Endre antall») går foran minimum her.
-        </p>
-      </Card>
+      <p className="mb-3 text-sm text-ink-600">
+        Hver vakt er <strong>Lav</strong>, <strong>Middels</strong> eller <strong>Høy</strong> (velges under Vakter). Her
+        står hvor mange hver oppgave trenger på hver av dem.
+      </p>
+      <details className="mb-4 text-sm text-ink-600">
+        <summary className="cursor-pointer font-semibold text-ink-900">Slik virker bemanningen</summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>
+            <strong>Minimum</strong> er det færreste oppgaven kan fungere med. <strong>Mål</strong> er det ønskede
+            antallet.
+          </li>
+          <li>
+            <strong>Prioritet</strong> sier hva som kan stå igjen på minimum og hva som må dekkes først. En vakt som
+            mangler folk i en kritisk oppgave vises som «mangler kritisk».
+          </li>
+          <li>«Som oppgaven» bruker prioriteten som er satt på selve oppgaven.</li>
+          <li>Et tall satt for en enkelt vakt (under Planlegging, «Endre antall») går foran minimum her.</li>
+        </ul>
+      </details>
 
       <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Profil">
         {PROFILES.map((p) => (
