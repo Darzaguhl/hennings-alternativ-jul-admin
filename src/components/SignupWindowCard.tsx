@@ -4,6 +4,17 @@ import type { Event } from '../types'
 import { MONTHS, daysIn, toIso, toParts, windowDate, windowText, type DayParts, type Edge } from '../utils/signupWindow'
 import { Card, ErrorText, Input, Label, Select, Switch } from './ui'
 
+// The same rules as the server's (Event.signups_open), in words.
+const HOW_IT_WORKS = [
+  'Rører du ikke bryteren, åpner påmeldingen på åpningsdatoen (uten dato er den åpen med en gang) og stenger på stengedatoen, eller når arrangementet er over.',
+  'Skrur du av før åpningsdatoen, åpner den likevel av seg selv den dagen.',
+  'Skrur du av mens påmeldingen pågår, er den stengt til du skrur på igjen.',
+  'Skrur du på før åpningsdatoen, åpner den med en gang og stenger som planlagt.',
+  'Skrur du på etter stengedatoen eller etter arrangementet, er den åpen til du skrur av.',
+  'Endrer du en dato etterpå, er det datoene som bestemmer igjen.',
+  'Uten klokkeslett gjelder hele dagen.',
+]
+
 // When volunteers can sign up: a switch for right now, and two dates that open and close it by themselves.
 // Everything here saves as it is chosen.
 export default function SignupWindowCard({ event, onSaved }: { event: Event; onSaved: () => void }) {
@@ -47,7 +58,7 @@ export default function SignupWindowCard({ event, onSaved }: { event: Event; onS
       />
 
       <div className="mt-4 flex flex-col gap-3 border-t border-cream-200 pt-4">
-        <p className="text-sm text-ink-600">Åpne og stenge av seg selv (valgfritt). Uten stengedato stenger den når arrangementet er over. Uten klokkeslett gjelder hele dagen.</p>
+        <p className="text-sm text-ink-600">Åpne og stenge av seg selv (valgfritt):</p>
         {!year && (
           <p className="text-sm text-gold-600">
             Sett datoen til arrangementet under «Generelt» først, så vet vi hvilket år det gjelder.
@@ -63,6 +74,15 @@ export default function SignupWindowCard({ event, onSaved }: { event: Event; onS
           </p>
         )}
       </div>
+
+      <details className="mt-4 border-t border-cream-200 pt-3 text-sm text-ink-600">
+        <summary className="cursor-pointer font-semibold text-ink-900">Slik virker bryteren og datoene</summary>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          {HOW_IT_WORKS.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
     </Card>
   )
 }
