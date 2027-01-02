@@ -336,7 +336,7 @@ export default function Arrangement() {
             hint={
               selectedEvent.rating_visibility === 'team'
                 ? 'En oppgaveleder ser også de andre ledernes vurderinger av folk på sine oppgaver. Den som vurderes ser aldri noe.'
-                : 'En oppgaveleder ser bare sine egne. Admin ser alle. Den som vurderes ser aldri noe.'
+                : 'En oppgaveleder eller leder ser bare sine egne. Eier, admin og koordinator ser alle. Den som vurderes ser aldri noe.'
             }
             checked={selectedEvent.rating_visibility === 'team'}
             onChange={(team) => changeSetting({ rating_visibility: team ? 'team' : 'own' })}

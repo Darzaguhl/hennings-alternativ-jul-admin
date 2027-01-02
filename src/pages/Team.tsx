@@ -6,34 +6,33 @@ import type { Assignment, Commendation, Rating, RatingLevel, Shift } from '../ty
 import PersonLink from '../components/PersonLink'
 import Avatar from '../components/Avatar'
 import { Button, Card, ErrorText, Input, PageHeader } from '../components/ui'
-import { canRunEvent } from '../utils/roles'
+import { canRunEvent, worksTheEvent } from '../utils/roles'
 
 const LEVELS: { value: RatingLevel; label: string; active: string }[] = [
-  { value: 'utmerket', label: 'Utmerket', active: 'bg-green-800 text-cream-50' },
-  { value: 'god', label: 'God', active: 'bg-green-700 text-cream-50' },
-  { value: 'ok', label: 'Ok', active: 'bg-ink-600 text-cream-50' },
+  { value: 'bra', label: 'Bra', active: 'bg-green-800 text-cream-50' },
   { value: 'bekymring', label: 'Bekymring', active: 'bg-red-600 text-cream-50' },
 ]
 const levelLabel = (level: RatingLevel) => LEVELS.find((l) => l.value === level)?.label ?? level
 
-// A note written for a concern isn't a note for praise, and the other way round.
-const crossesConcern = (a: RatingLevel | null, b: RatingLevel | null) => (a === 'bekymring') !== (b === 'bekymring')
-// The note a rating panel starts with when `level` is chosen over `existing`.
+// The note a rating panel starts with when `level` is chosen over `existing`: a note written for a concern isn't
+// a note for praise, and the other way round.
 const noteFor = (existing: Rating | undefined, level: RatingLevel | null) =>
-  existing && !crossesConcern(existing.level, level) ? existing.note : ''
+  existing && existing.level === level ? existing.note : ''
 
 const personName = (a: Assignment['user']) => `${a.first_name ?? ''} ${a.last_name ?? ''}`.trim() || a.email
 const message = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 
-// The people on each vakt, with the two things a leader (or admin) can say
-// about them in one row: ★ "could take on more responsibility" (fremhev), and
-// the rating after the vakt (Utmerket / God / Ok / Bekymring). Both are
-// internal -- the volunteer never sees either. What a leader may read of other
-// people's flags and ratings is decided by the API; this shows what it returns.
+// The people on each vakt, with the two things one can say about them in one
+// row: ★ "could take on more responsibility" (fremhev), and the rating after
+// the vakt (Bra / Bekymring). Both are internal -- the volunteer never sees
+// either. The leadership (ledere too) says it about anyone, an oppgaveleder
+// about their own team. What one may read of other people's flags and ratings
+// is decided by the API; this shows what it returns.
 export default function Team() {
   const { user } = useAuth()
   const { selectedEvent } = useEvents()
   const runsIt = canRunEvent(selectedEvent?.viewer_role)
+  const seesAll = worksTheEvent(selectedEvent?.viewer_role)
 
   const [shifts, setShifts] = useState<Shift[]>([])
   const [teams, setTeams] = useState<Record<number, Assignment[]>>({})
@@ -58,9 +57,9 @@ export default function Team() {
     api
       .shifts(selectedEvent.id)
       .then(async (all) => {
-        // Admins see every vakt; a leader only their own (is_led_by_viewer
-        // mirrors the backend's permission check).
-        const mine = (runsIt ? all : all.filter((s) => s.is_led_by_viewer)).sort((a, b) =>
+        // The leadership sees every vakt; an oppgaveleder only their own
+        // (is_led_by_viewer mirrors the backend's permission check).
+        const mine = (seesAll ? all : all.filter((s) => s.is_led_by_viewer)).sort((a, b) =>
           `${a.date} ${a.start_time}`.localeCompare(`${b.date} ${b.start_time}`),
         )
         const [assignments, commendations, fetched] = await Promise.all([
@@ -81,7 +80,7 @@ export default function Team() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(load, [selectedEvent, runsIt])
+  useEffect(load, [selectedEvent, seesAll])
 
   const byKey = useMemo(() => {
     const myRating = new Map<string, Rating>()
@@ -212,6 +211,10 @@ export default function Team() {
   }
 
   const concerns = runsIt ? ratings.filter((r) => r.level === 'bekymring') : []
+  // Whose page one may open: everyone's for those who run the event, otherwise the team one leads oneself.
+  const ownTeam = new Set(
+    Object.values(teams).flat().filter((a) => a.oppgave_slot.is_led_by_viewer).map((a) => a.user.id),
+  )
   // Admins see everyone's flags; a leader the ones they raised -- including on
   // people no longer on their vakt, who have no row below to remove it from.
   const listedFlags = runsIt ? flags : flags.filter((f) => f.flagged_by === user?.id)
@@ -219,7 +222,7 @@ export default function Team() {
   return (
     <div>
       <PageHeader
-        title={runsIt ? 'Team og vurdering' : 'Mitt team'}
+        title={seesAll ? 'Team og vurdering' : 'Mitt team'}
         subtitle="★ = kan ta mer ansvar. Kun eier, admin, koordinator og den som vurderer ser dette."
       />
       <div className="mb-4">
@@ -270,7 +273,7 @@ export default function Team() {
 
           {shifts.length === 0 && (
             <Card>
-              <p className="text-ink-600">Du leder ingen oppgaver i dette arrangementet.</p>
+              <p className="text-ink-600">{seesAll ? 'Ingen vakter i dette arrangementet.' : 'Du leder ingen oppgaver i dette arrangementet.'}</p>
             </Card>
           )}
 
@@ -314,7 +317,11 @@ export default function Team() {
                             </button>
                             <Avatar name={personName(a.user)} photo={a.user.photo} size="h-8 w-8" onlyPhoto />
                             <div className="min-w-[10rem] flex-1">
-                              <PersonLink id={a.user.id} name={personName(a.user)} className="text-sm font-medium text-ink-900" />
+                              {runsIt || ownTeam.has(a.user.id) ? (
+                                <PersonLink id={a.user.id} name={personName(a.user)} className="text-sm font-medium text-ink-900" />
+                              ) : (
+                                <span className="text-sm font-medium text-ink-900">{personName(a.user)}</span>
+                              )}
                               {a.oppgave_slot.skill_name && <span className="ml-2 text-xs text-ink-600">{a.oppgave_slot.skill_name}</span>}
                             </div>
                             <div className="flex flex-wrap gap-1" role="group" aria-label={`Vurdering av ${personName(a.user)}`}>
@@ -388,7 +395,7 @@ export default function Team() {
                               {draftLevel && draftLevel !== rating?.level && (
                                 <p className="text-xs text-ink-600">
                                   «{levelLabel(draftLevel)}» er ikke lagret ennå.
-                                  {rating?.note && crossesConcern(rating.level, draftLevel) && ` Tidligere notat: «${rating.note}»`}
+                                  {rating?.note && ` Tidligere notat: «${rating.note}»`}
                                 </p>
                               )}
                               {!flag && (

@@ -20,7 +20,7 @@ const STATUS = {
   upcoming: { label: 'Kommer', tone: 'neutral' },
 } as const
 
-const RATING = { utmerket: 'Utmerket', god: 'God', ok: 'Ok', bekymring: 'Bekymring' } as const
+const RATING = { bra: 'Bra', bekymring: 'Bekymring' } as const
 
 const heading = 'mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600'
 

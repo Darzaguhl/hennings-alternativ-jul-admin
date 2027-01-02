@@ -50,7 +50,7 @@ export default function StandingPanel({ row, onChanged }: { row: Standing; onCha
         <dd>{row.commendations}</dd>
         <dt className="text-ink-600">Vurderinger</dt>
         <dd>
-          Utmerket {row.ratings.utmerket} · God {row.ratings.god} · Ok {row.ratings.ok} · Bekymring {row.ratings.bekymring}
+          Bra {row.ratings.bra} · Bekymring {row.ratings.bekymring}
         </dd>
       </dl>
       {explainStanding(row) && <p className="text-red-600">Automatisk: {explainStanding(row)}</p>}

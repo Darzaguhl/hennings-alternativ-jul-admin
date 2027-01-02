@@ -312,7 +312,7 @@ export interface Commendation {
   created_at: string
 }
 
-export type RatingLevel = 'utmerket' | 'god' | 'ok' | 'bekymring'
+export type RatingLevel = 'bra' | 'bekymring'
 
 // A leader's or admin's internal post-event rating of a volunteer on one
 // vakt -- see backend Rating. Never shown to the rated volunteer.
