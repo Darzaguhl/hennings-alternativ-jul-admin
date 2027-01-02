@@ -4,6 +4,7 @@ import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Event, OppgaveSlot, Shift, Skill } from '../types'
 import { Button, Card, ErrorText, Input, Label } from './ui'
+import { windowText } from '../utils/signupWindow'
 
 type Draft = Record<
   'max_oppgaver_per_vakt' | 'max_consecutive_shifts' | 'x1_min_shifts' | 'x1_min_core_shifts' | 'x1_core_first' | 'x1_core_last',
@@ -18,9 +19,6 @@ const toDraft = (e: Event): Draft => ({
   x1_core_first: String(e.x1_core_first),
   x1_core_last: String(e.x1_core_last),
 })
-
-const when = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('no-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null
 
 const errorText = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message || fallback : fallback)
 
@@ -219,10 +217,9 @@ export default function SignupRules({
             <h3 className={heading}>Faste regler</h3>
             <ul className="list-disc space-y-1 pl-5 text-sm text-ink-900">
               <li>
-                Påmelding er bare åpen i påmeldingsvinduet
-                {when(event.signup_opens_at) && ` fra ${when(event.signup_opens_at)}`}
-                {when(event.signup_closes_at) && ` til ${when(event.signup_closes_at)}`}
-                {!event.signup_opens_at && !event.signup_closes_at && ' (ingen grenser satt)'}.{' '}
+                Påmeldingen er {event.signups_open ? 'åpen' : 'stengt'} nå.
+                {windowText(event.signup_opens_at, event.signups_end_at) &&
+                  ` Gjelder av seg selv ${windowText(event.signup_opens_at, event.signups_end_at)}.`}{' '}
                 {isAdmin && <Link to="/arrangement?del=pamelding" className="underline">Endre i Arrangement</Link>}
               </li>
               <li>
