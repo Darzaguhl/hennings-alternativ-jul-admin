@@ -218,6 +218,7 @@ function Vakt({
   onMark: (userId: number, on: boolean) => void
 }) {
   const when = phase(live.shift)
+  const byVakt = useEvents().selectedEvent?.use_staffing_profiles
   return (
     <section aria-label={live.shift.title}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -226,7 +227,7 @@ function Vakt({
         <span className="text-sm text-ink-600">
           {live.shift.start_time.slice(0, 5)}–{live.shift.end_time.slice(0, 5)}
         </span>
-        <Badge tone="neutral">{PROFILE_LABEL[live.shift.profile]} bemanning</Badge>
+        {byVakt && <Badge tone="neutral">{PROFILE_LABEL[live.shift.profile]} bemanning</Badge>}
         <Badge tone={standingTone(live.standing, live.stations)}>{standingText(live.standing, live.stations)}</Badge>
       </div>
 

@@ -65,6 +65,8 @@ export interface Event {
   // When it closes by itself: the chosen closing time, else the end of the event.
   signups_end_at: string | null
   // On: volunteers see how many have signed up for each vakt.
+  // On: each vakt is Lav, Middels or Høy, with its own staffing numbers. Off: one set for all.
+  use_staffing_profiles: boolean
   show_vakt_counts: boolean
   // What the numbers volunteers see count, and whether each oppgave shows them too.
   vakt_counts_mode: 'requests' | 'approved'

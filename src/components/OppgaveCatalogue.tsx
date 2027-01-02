@@ -190,7 +190,10 @@ function OppgaveRow({
         aria-controls={panel}
         className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-cream-50"
       >
-        <ColourDot colour={skill.color} />
+        {/* The same width with and without a colour, so that the names line up. */}
+        <span className="flex w-3 flex-shrink-0 justify-center">
+          <ColourDot colour={skill.color} />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="block font-medium text-ink-900">{skill.name}</span>
           {missing.length > 0 && <span className="block text-xs text-ink-400">Mangler {missing.join(' og ')}</span>}

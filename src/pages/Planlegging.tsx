@@ -411,7 +411,7 @@ export default function Planlegging() {
               )}
             </p>
             <span className="flex items-center gap-1.5">
-              <Badge tone="neutral">{PROFILE_LABEL[board.shift.profile]} bemanning</Badge>
+              {selectedEvent?.use_staffing_profiles && <Badge tone="neutral">{PROFILE_LABEL[board.shift.profile]} bemanning</Badge>}
               <Badge tone={standingTone(board.standing, board.slots)}>{standingText(board.standing, board.slots)}</Badge>
             </span>
             <div className="flex gap-2">

@@ -204,6 +204,20 @@ export default function Arrangement() {
           </div>
         </Card>
 
+        <Card>
+          <h2 className={`mb-3 ${heading}`}>Bemanning</h2>
+          <Switch
+            label="Ulike tall for rolige og travle vakter"
+            hint={
+              selectedEvent.use_staffing_profiles
+                ? 'Hver vakt er Lav, Middels eller Høy, med egne tall under Oppgaver.'
+                : 'Alle vakter trenger like mange på hver oppgave. Tallene settes under Oppgaver.'
+            }
+            checked={selectedEvent.use_staffing_profiles}
+            onChange={(use_staffing_profiles) => changeSetting({ use_staffing_profiles })}
+          />
+        </Card>
+
         <VolunteerInfoCard event={selectedEvent} onSaved={refresh} />
         <AppCard event={selectedEvent} onSaved={refresh} />
       </div>
