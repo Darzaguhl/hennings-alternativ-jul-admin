@@ -34,25 +34,14 @@ export default function StandingPanel({ row, onChanged }: { row: Standing; onCha
       <p>
         <Badge tone={STANDING_TONE[row.standing]}>{STANDING_LABEL[row.standing]}</Badge>
       </p>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
-        <dt className="text-ink-600">Arrangementer</dt>
-        <dd>{row.events}</dd>
-        <dt className="text-ink-600">Møtt</dt>
-        <dd>{row.attended + row.walk_ins}</dd>
-        <dt className="text-ink-600">Uteblitt</dt>
-        <dd>
-          {row.no_shows}
-          {row.excused > 0 && ` (${row.excused} unntatt)`}
-        </dd>
-        <dt className="text-ink-600">Kommende</dt>
-        <dd>{row.upcoming}</dd>
-        <dt className="text-ink-600">Fremhevinger</dt>
-        <dd>{row.commendations}</dd>
-        <dt className="text-ink-600">Vurderinger</dt>
-        <dd>
-          Bra {row.ratings.bra} · Bekymring {row.ratings.bekymring}
-        </dd>
-      </dl>
+      <p>
+        {row.events} arrangement{row.events === 1 ? '' : 'er'} · Møtt {row.attended + row.walk_ins} · Uteblitt {row.no_shows}
+        {row.excused > 0 && ` (${row.excused} unntatt)`} · Kommende {row.upcoming}
+      </p>
+      <p className="text-ink-600">
+        Vurderinger: Bra {row.ratings.bra} · Bekymring {row.ratings.bekymring}
+        {row.commendations > 0 && ` · Fremhevet ${row.commendations}`}
+      </p>
       {explainStanding(row) && <p className="text-red-600">Følg opp: {explainStanding(row)}</p>}
       {row.flagged && (
         <p className="text-red-600">

@@ -196,32 +196,40 @@ function Feedback({ userId }: { userId: number }) {
 
   if (items === null) return null
 
+  const waiting = items.filter((item) => item.status === 'new')
+  const done = items.filter((item) => item.status !== 'new')
+  const entry = (item: FeedbackItem) => (
+    <FeedbackEntry
+      key={item.id}
+      item={item}
+      onChange={load}
+      // Påmeldinger shows the chosen arrangement only, and this list can go back years.
+      signup={
+        item.event.id === selectedEvent?.id && canRunEvent(selectedEvent.viewer_role)
+          ? `/paameldinger?person=${userId}`
+          : undefined
+      }
+      heading={
+        <span className="text-ink-600">{[item.event.title, item.shift.title, item.oppgave].filter(Boolean).join(' · ')}</span>
+      }
+    />
+  )
+
   return (
     <Card className="!p-4">
       <h2 className={heading}>Tilbakemeldinger</h2>
-      {items.length === 0 ? (
-        <p className="text-sm text-ink-600">Ingen tilbakemeldinger fra denne personen.</p>
+      {waiting.length > 0 ? (
+        <div className="flex flex-col divide-y divide-cream-200">{waiting.map(entry)}</div>
       ) : (
-        <div className="flex flex-col divide-y divide-cream-200">
-          {items.map((item) => (
-            <FeedbackEntry
-              key={item.id}
-              item={item}
-              onChange={load}
-              // Påmeldinger shows the chosen arrangement only, and this list can go back years.
-              signup={
-                item.event.id === selectedEvent?.id && canRunEvent(selectedEvent.viewer_role)
-                  ? `/paameldinger?person=${userId}`
-                  : undefined
-              }
-              heading={
-                <span className="text-ink-600">
-                  {[item.event.title, item.shift.title, item.oppgave].filter(Boolean).join(' · ')}
-                </span>
-              }
-            />
-          ))}
-        </div>
+        <p className="text-sm text-ink-600">
+          {done.length === 0 ? 'Ingen tilbakemeldinger fra denne personen.' : 'Ingen nye.'}
+        </p>
+      )}
+      {done.length > 0 && (
+        <details className="mt-3 border-t border-cream-200 pt-3">
+          <summary className="cursor-pointer text-sm font-semibold text-ink-900">Ferdige ({done.length})</summary>
+          <div className="mt-3 flex flex-col divide-y divide-cream-200">{done.map(entry)}</div>
+        </details>
       )}
     </Card>
   )
@@ -402,6 +410,8 @@ function Internal({ userId }: { userId: number }) {
   const [standing, setStanding] = useState<Standing | null>(null)
   const [notes, setNotes] = useState<string | null>(null)
   const [saved, setSaved] = useState('')
+  // The box for notes is there once there is a note, or one is being written.
+  const [writing, setWriting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -416,6 +426,7 @@ function Internal({ userId }: { userId: number }) {
   useEffect(() => {
     loadStanding()
     setNotes(null)
+    setWriting(false)
     setError('')
     api
       .userNotes(userId)
@@ -457,13 +468,18 @@ function Internal({ userId }: { userId: number }) {
         <ErrorText>{error}</ErrorText>
         {notes === null ? (
           !error && <p className="text-sm text-ink-400">Laster …</p>
+        ) : !saved && !writing ? (
+          <Button variant="secondary" onClick={() => setWriting(true)}>
+            + Skriv et notat
+          </Button>
         ) : (
           <>
             <textarea
               aria-label="Interne notater"
+              autoFocus={writing}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              rows={5}
+              rows={3}
               className="w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
             />
             <Button className="mt-2" disabled={busy || notes === saved} onClick={save}>
