@@ -18,7 +18,7 @@ const LINES: Record<ReadyItem['key'], (i: ReadyItem) => Line> = {
   active: (i) =>
     i.status === 'ok'
       ? { text: 'Arrangementet er aktivt og synlig for frivillige' }
-      : { text: 'Arrangementet er ikke aktivt ennå', to: '/arrangement', action: 'Aktiver' },
+      : { text: 'Arrangementet er ikke aktivt ennå', to: '/arrangement?del=arrangementer', action: 'Aktiver' },
   vakter: (i) =>
     i.status === 'ok'
       ? { text: `${plural(i.count ?? 0, 'kommende vakt', 'kommende vakter')}, alle med oppgaver` }
@@ -64,7 +64,7 @@ const LINES: Record<ReadyItem['key'], (i: ReadyItem) => Line> = {
   signup: (i) =>
     i.status === 'ok'
       ? { text: 'Påmeldingen er åpen' }
-      : { text: 'Påmeldingen er stengt', to: '/arrangement', action: 'Endre' },
+      : { text: 'Påmeldingen er stengt', to: '/arrangement?del=pamelding', action: 'Endre' },
   work: (i) =>
     i.status === 'ok'
       ? { text: 'Arbeidspakker er laget (praktiske jobber som opprigg og oppsett)' }
@@ -81,8 +81,8 @@ const LINES: Record<ReadyItem['key'], (i: ReadyItem) => Line> = {
     i.status === 'ok'
       ? { text: 'AI hjelper til med å sortere tilbakemeldinger' }
       : i.status === 'warn'
-        ? { text: 'AI er valgt, men nøkkelen mangler hos Render', to: '/arrangement', action: 'Se innstillingen' }
-        : { text: 'AI er av', to: '/arrangement', action: 'Velg' },
+        ? { text: 'AI er valgt, men nøkkelen mangler hos Render', to: '/arrangement?del=varsler', action: 'Se innstillingen' }
+        : { text: 'AI er av', to: '/arrangement?del=varsler', action: 'Velg' },
 }
 
 const MARK: Record<ReadyItem['status'], { symbol: string; label: string; tone: string }> = {

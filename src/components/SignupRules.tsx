@@ -223,7 +223,7 @@ export default function SignupRules({
                 {when(event.signup_opens_at) && ` fra ${when(event.signup_opens_at)}`}
                 {when(event.signup_closes_at) && ` til ${when(event.signup_closes_at)}`}
                 {!event.signup_opens_at && !event.signup_closes_at && ' (ingen grenser satt)'}.{' '}
-                {isAdmin && <Link to="/arrangement" className="underline">Endre i Arrangement</Link>}
+                {isAdmin && <Link to="/arrangement?del=pamelding" className="underline">Endre i Arrangement</Link>}
               </li>
               <li>
                 Oppgavene velges i prioritert rekkefølge (den første er førstevalget). «Hva som helst» kan legges til i tillegg, som

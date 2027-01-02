@@ -42,7 +42,7 @@ export default function CheckinTimesCard({ event, onSaved }: { event: Event; onS
   }
 
   return (
-    <Card className="mb-8 max-w-lg">
+    <Card>
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk åpner og stenger</h2>
       <p className="mb-3 text-sm text-ink-600">
         Innsjekken åpner vanligvis 30–45 minutter før vakten starter. Stenger den, kan ikke de frivillige sjekke seg inn

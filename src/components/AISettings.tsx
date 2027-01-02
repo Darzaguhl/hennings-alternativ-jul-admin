@@ -65,7 +65,7 @@ export default function AISettings({ eventId }: { eventId: number }) {
     provider !== settings.provider || model !== settings.model || baseUrl !== settings.base_url || mode !== settings.signup_mail_mode
 
   return (
-    <Card className="mb-8 max-w-lg">
+    <Card>
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">AI</h2>
       <p className="mb-3 text-sm text-ink-600">
         Velg hvilken AI som hjelper til der systemet bruker en. AI-en leser og foreslår, og et menneske avgjør, med ett
@@ -143,8 +143,11 @@ export default function AISettings({ eventId }: { eventId: number }) {
             </Button>
           )}
         </div>
-        <div className="border-t border-cream-200 pt-3">
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-600">Hva som sendes til AI-en</h3>
+        <details className="border-t border-cream-200 pt-3">
+          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-ink-600">
+            Hva som sendes til AI-en
+          </summary>
+          <div className="mt-2" />
           {settings.tasks.map((task) => (
             <div key={task.name} className="mb-2 text-xs text-ink-700">
               <strong>{task.title}.</strong> {task.description}
@@ -162,11 +165,11 @@ export default function AISettings({ eventId }: { eventId: number }) {
               )}
             </div>
           ))}
-          <p className="text-xs text-ink-400">
-            Frivillige kan skrive helseopplysninger i fritekst. Bruk helst en leverandør dere har avtale med, eller en
-            egen server, og slå AI av hvis dere er i tvil.
-          </p>
-        </div>
+        </details>
+        <p className="text-xs text-ink-400">
+          Frivillige kan skrive helseopplysninger i fritekst. Bruk helst en leverandør dere har avtale med, eller en
+          egen server, og slå AI av hvis dere er i tvil.
+        </p>
       </div>
     </Card>
   )

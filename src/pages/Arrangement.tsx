@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useEvents } from '../context/EventContext'
 import { api, ApiError } from '../api/client'
 import type { Event } from '../types'
@@ -7,7 +8,7 @@ import AISettings from '../components/AISettings'
 import VolunteerInfoCard from '../components/VolunteerInfoCard'
 import CheckinTimesCard from '../components/CheckinTimesCard'
 import AppCard from '../components/AppCard'
-import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented } from '../components/ui'
+import { Badge, Button, Card, ErrorText, Input, Label, PageHeader, Segmented, Switch } from '../components/ui'
 import { hasAdminAccess, isOwner } from '../utils/roles'
 
 const eventYearLabel = (event: Event) => {
@@ -32,6 +33,16 @@ const toDatetimeLocal = (iso: string | null) => {
 
 const fromDatetimeLocal = (value: string): string | null => (value ? new Date(value).toISOString() : null)
 
+// One part is shown at a time, kept in the address (?del=) so that links can lead straight to it.
+const PARTS = [
+  { value: 'generelt', label: 'Generelt' },
+  { value: 'pamelding', label: 'Påmelding' },
+  { value: 'innsjekk', label: 'Innsjekk' },
+  { value: 'varsler', label: 'Varsler og AI' },
+  { value: 'arrangementer', label: 'Arrangementer' },
+] as const
+type Part = (typeof PARTS)[number]['value']
+
 export default function Arrangement() {
   const { events, selectedEvent, loading, refresh, selectEvent } = useEvents()
   const [title, setTitle] = useState('')
@@ -47,15 +58,23 @@ export default function Arrangement() {
   const [savingSignupWindow, setSavingSignupWindow] = useState(false)
   const [signupWindowError, setSignupWindowError] = useState('')
   const [signupWindowStatus, setSignupWindowStatus] = useState('')
+  const [settingError, setSettingError] = useState('')
+  const [params, setParams] = useSearchParams()
+  const part: Part = PARTS.find((p) => p.value === params.get('del'))?.value ?? 'generelt'
 
-  useEffect(() => {
-    if (!selectedEvent) return
-    setTitle(selectedEvent.title)
-    setDescription(selectedEvent.description)
-    setDate(selectedEvent.date ? selectedEvent.date.slice(0, 10) : '')
-    setSignupOpensAt(toDatetimeLocal(selectedEvent.signup_opens_at))
-    setSignupClosesAt(toDatetimeLocal(selectedEvent.signup_closes_at))
-  }, [selectedEvent])
+  // A field is filled again only when its own stored value changes, so flipping a switch leaves what is typed alone.
+  const savedTitle = selectedEvent?.title ?? ''
+  const savedDescription = selectedEvent?.description ?? ''
+  const savedDate = selectedEvent?.date?.slice(0, 10) ?? ''
+  const savedOpensAt = toDatetimeLocal(selectedEvent?.signup_opens_at ?? null)
+  const savedClosesAt = toDatetimeLocal(selectedEvent?.signup_closes_at ?? null)
+  const eventId = selectedEvent?.id
+
+  useEffect(() => setTitle(savedTitle), [eventId, savedTitle])
+  useEffect(() => setDescription(savedDescription), [eventId, savedDescription])
+  useEffect(() => setDate(savedDate), [eventId, savedDate])
+  useEffect(() => setSignupOpensAt(savedOpensAt), [eventId, savedOpensAt])
+  useEffect(() => setSignupClosesAt(savedClosesAt), [eventId, savedClosesAt])
 
   const handleCreated = (id: number) => {
     refresh()
@@ -120,45 +139,14 @@ export default function Arrangement() {
     }
   }
 
-  const toggleCodeRotates = async () => {
-    setError('')
-    try {
-      await api.updateEvent(selectedEvent.id, { checkin_code_rotates: !selectedEvent.checkin_code_rotates })
-      refresh()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Kunne ikke endre innstillingen.')
-    }
-  }
-
-  // What volunteers are shown about signups, and how they leave a vakt.
-  const changeSignupSetting = async (data: Partial<Event>) => {
-    setSignupWindowError('')
+  // The switches and two-way choices: saved at once.
+  const changeSetting = async (data: Partial<Event>) => {
+    setSettingError('')
     try {
       await api.updateEvent(selectedEvent.id, data)
       refresh()
     } catch (err) {
-      setSignupWindowError(err instanceof ApiError ? err.message : 'Kunne ikke endre innstillingen.')
-    }
-  }
-
-  const toggleStationCheckin = async () => {
-    setError('')
-    try {
-      await api.updateEvent(selectedEvent.id, { station_checkin: !selectedEvent.station_checkin })
-      refresh()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Kunne ikke endre innstillingen.')
-    }
-  }
-
-  const toggleRatingVisibility = async () => {
-    const next = selectedEvent.rating_visibility === 'team' ? 'own' : 'team'
-    setError('')
-    try {
-      await api.updateEvent(selectedEvent.id, { rating_visibility: next })
-      refresh()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Kunne ikke endre innstillingen.')
+      setSettingError(err instanceof ApiError ? err.message : 'Kunne ikke endre innstillingen.')
     }
   }
 
@@ -204,233 +192,266 @@ export default function Arrangement() {
     }
   }
 
+  const detailsChanged = title !== savedTitle || description !== savedDescription || date !== savedDate
+  const windowChanged = signupOpensAt !== savedOpensAt || signupClosesAt !== savedClosesAt
+  // Every part stays on the page, only hidden, so that something typed is not lost by looking at another.
+  const panel = (p: Part) => (part === p ? 'flex max-w-2xl flex-col gap-6' : 'hidden')
+  const heading = 'text-sm font-semibold uppercase tracking-wide text-ink-600'
+
   return (
     <div>
-      <PageHeader title="Arrangement" subtitle="Rediger detaljer for det valgte arrangementet" />
+      <PageHeader title="Arrangement" subtitle={selectedEvent.title} />
 
-      <Card className="mb-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">Alle arrangementer</h2>
-        <ErrorText>{lifecycleError}</ErrorText>
-        <div className="flex flex-col divide-y divide-cream-200">
-          {events.map((event) => (
-            <div key={event.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-              <button
-                onClick={() => selectEvent(event.id)}
-                className={`flex flex-1 flex-col items-start text-left ${event.id === selectedEvent.id ? 'text-green-900' : 'text-ink-700'}`}
-              >
-                <span className="flex items-center gap-2 text-sm font-semibold">
-                  {event.title}
-                  {event.id === selectedEvent.id && <Badge tone="neutral">Valgt</Badge>}
-                </span>
-                <span className="text-xs text-ink-400">{eventYearLabel(event)}</span>
-              </button>
-              {event.is_rehearsal ? (
-                <Badge tone="warning">Øvelse</Badge>
-              ) : (
-                <Badge tone={event.is_active ? 'success' : 'neutral'}>{event.is_active ? 'Aktiv' : 'Inaktiv'}</Badge>
-              )}
-              {viewerIsOwner && (
-                <div className="flex items-center gap-2">
-                  {event.is_rehearsal ? null : event.is_active ? (
-                    <Button
-                      variant="secondary"
-                      className="!px-3 !py-1.5 !text-xs"
-                      disabled={lifecycleBusyId === event.id}
-                      onClick={() => handleDeactivate(event)}
-                    >
-                      Deaktiver
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      className="!px-3 !py-1.5 !text-xs"
-                      disabled={lifecycleBusyId === event.id}
-                      onClick={() => handleActivate(event)}
-                    >
-                      Aktiver
-                    </Button>
-                  )}
-                  <Button
-                    variant="danger"
-                    className="!px-3 !py-1.5 !text-xs"
-                    disabled={lifecycleBusyId === event.id}
-                    onClick={() => handleDelete(event)}
-                  >
-                    Slett
-                  </Button>
-                </div>
-              )}
+      <div className="mb-6 max-w-2xl">
+        <Segmented
+          wrap
+          label="Del av oppsettet"
+          value={part}
+          onChange={(del) => {
+            setSettingError('')
+            setParams({ del })
+          }}
+          options={[...PARTS]}
+        />
+        <ErrorText>{settingError}</ErrorText>
+      </div>
+
+      <div className={panel('generelt')}>
+        <Card>
+          <h2 className={`mb-3 ${heading}`}>Detaljer</h2>
+          <div className="flex flex-col gap-3">
+            <div>
+              <Label>Tittel</Label>
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} />
             </div>
-          ))}
-        </div>
-        <p className="mt-3 text-xs text-ink-400">
-          Kun ett arrangement er aktivt om gangen — det er det nettsiden og appen viser til frivillige. Kun eier kan
-          aktivere, deaktivere eller slette et arrangement.
-        </p>
-      </Card>
-
-      <RehearsalCard
-        existing={events.find((e) => e.is_rehearsal)}
-        onOpen={(id) => {
-          selectEvent(id)
-        }}
-        onStarted={handleCreated}
-      />
-
-      <Card className="mb-8 max-w-lg">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">Detaljer</h2>
-        <div className="flex flex-col gap-3">
-          <div>
-            <Label>Tittel</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+            <div>
+              <Label>Beskrivelse</Label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+                className="w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <Label>Dato</Label>
+              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
+            <ErrorText>{error}</ErrorText>
+            {status && !detailsChanged && <p className="text-sm text-green-800">{status}</p>}
+            <Button onClick={handleSave} disabled={saving || !detailsChanged} className="self-start">
+              {saving ? 'Lagrer …' : 'Lagre'}
+            </Button>
           </div>
-          <div>
-            <Label>Beskrivelse</Label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              className="w-full rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-gold-500 focus:outline-none"
-            />
-          </div>
-          <div>
-            <Label>Dato</Label>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
-          <ErrorText>{error}</ErrorText>
-          {status && <p className="text-sm text-green-800">{status}</p>}
-          <Button onClick={handleSave} disabled={saving} className="self-start">
-            {saving ? 'Lagrer …' : 'Lagre'}
-          </Button>
-        </div>
-      </Card>
+        </Card>
 
-      <VolunteerInfoCard event={selectedEvent} onSaved={refresh} />
+        <VolunteerInfoCard event={selectedEvent} onSaved={refresh} />
+        <AppCard event={selectedEvent} onSaved={refresh} />
+      </div>
 
-      <Card className="mb-8 max-w-lg">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-600">Påmelding</h2>
-          <Badge tone={selectedEvent.signups_open ? 'success' : 'neutral'}>
-            {selectedEvent.signups_open ? 'Åpen' : 'Stengt'}
-          </Badge>
-        </div>
-        <p className="mb-3 text-sm text-ink-600">
-          Styrer når frivillige kan melde seg på via nettsiden. La et felt stå tomt for ingen nedre/øvre grense.
-        </p>
-        <div className="flex flex-col gap-3">
-          <div>
-            <Label>Påmelding åpner</Label>
-            <Input type="datetime-local" value={signupOpensAt} onChange={(e) => setSignupOpensAt(e.target.value)} />
+      <div className={panel('pamelding')}>
+        <Card>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className={heading}>Når man kan melde seg på</h2>
+            <Badge tone={selectedEvent.signups_open ? 'success' : 'neutral'}>
+              {selectedEvent.signups_open ? 'Åpen' : 'Stengt'}
+            </Badge>
           </div>
-          <div>
-            <Label>Påmelding stenger</Label>
-            <Input type="datetime-local" value={signupClosesAt} onChange={(e) => setSignupClosesAt(e.target.value)} />
+          <p className="mb-3 text-sm text-ink-600">Gjelder nettsiden. Et tomt felt betyr ingen grense.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label>Påmelding åpner</Label>
+              <Input type="datetime-local" value={signupOpensAt} onChange={(e) => setSignupOpensAt(e.target.value)} />
+            </div>
+            <div>
+              <Label>Påmelding stenger</Label>
+              <Input type="datetime-local" value={signupClosesAt} onChange={(e) => setSignupClosesAt(e.target.value)} />
+            </div>
           </div>
           <ErrorText>{signupWindowError}</ErrorText>
-          {signupWindowStatus && <p className="text-sm text-green-800">{signupWindowStatus}</p>}
-          <Button onClick={handleSaveSignupWindow} disabled={savingSignupWindow} className="self-start">
+          {signupWindowStatus && !windowChanged && <p className="mt-2 text-sm text-green-800">{signupWindowStatus}</p>}
+          <Button onClick={handleSaveSignupWindow} disabled={savingSignupWindow || !windowChanged} className="mt-3">
             {savingSignupWindow ? 'Lagrer …' : 'Lagre'}
           </Button>
-        </div>
-        <div className="mt-4 border-t border-cream-200 pt-3">
-          <h3 className="mb-1 text-sm font-semibold text-ink-900">Antall påmeldte per vakt</h3>
-          <p className="mb-3 text-sm text-ink-600">
-            {selectedEvent.show_vakt_counts
-              ? 'Vises: de frivillige ser på nettsiden og i appen hvor mange det er på hver vakt, og hvor mange som mangler der bemanningen har et minimum.'
-              : 'Skjult: de frivillige ser ingen tall per vakt.'}
-          </p>
-          <Button variant="secondary" onClick={() => changeSignupSetting({ show_vakt_counts: !selectedEvent.show_vakt_counts })}>
-            {selectedEvent.show_vakt_counts ? 'Skjul antallet' : 'Vis antallet'}
-          </Button>
-        </div>
-        <div className="mt-4 border-t border-cream-200 pt-3">
-          <h3 className="mb-1 text-sm font-semibold text-ink-900">Antall per oppgave</h3>
-          <p className="mb-3 text-sm text-ink-600">
-            {selectedEvent.show_oppgave_counts
-              ? 'Vises: de frivillige ser også hvor mange det er på hver oppgave.'
-              : 'Skjult: de frivillige ser ingen tall per oppgave.'}
-          </p>
-          <Button variant="secondary" onClick={() => changeSignupSetting({ show_oppgave_counts: !selectedEvent.show_oppgave_counts })}>
-            {selectedEvent.show_oppgave_counts ? 'Skjul antallet per oppgave' : 'Vis antallet per oppgave'}
-          </Button>
-        </div>
-        <div className="mt-4 border-t border-cream-200 pt-3">
-          <h3 className="mb-1 text-sm font-semibold text-ink-900">Hva tallene teller</h3>
-          <p className="mb-3 text-sm text-ink-600">
-            {selectedEvent.vakt_counts_mode === 'approved'
-              ? 'Bare godkjente: de som venter på svar er ikke med.'
-              : 'Alle påmeldte: også de som venter på godkjenning.'}
-          </p>
-          <Segmented
-            label="Hva tallene teller"
-            value={selectedEvent.vakt_counts_mode}
-            onChange={(vakt_counts_mode) => changeSignupSetting({ vakt_counts_mode })}
-            options={[
-              { value: 'requests', label: 'Alle påmeldte' },
-              { value: 'approved', label: 'Bare godkjente' },
-            ]}
+        </Card>
+
+        <Card>
+          <h2 className={`mb-3 ${heading}`}>Tall og avmelding</h2>
+          <div className="flex flex-col divide-y divide-cream-200">
+            <Switch
+              label="Vis antall påmeldte per vakt"
+              hint={
+                selectedEvent.show_vakt_counts
+                  ? 'På nettsiden og i appen, med hvor mange som mangler der bemanningen har et minimum.'
+                  : 'De frivillige ser ingen tall per vakt.'
+              }
+              checked={selectedEvent.show_vakt_counts}
+              onChange={(show_vakt_counts) => changeSetting({ show_vakt_counts })}
+            />
+            <Switch
+              label="Vis antall per oppgave"
+              hint={
+                selectedEvent.show_oppgave_counts
+                  ? 'De frivillige ser også hvor mange det er på hver oppgave.'
+                  : 'De frivillige ser ingen tall per oppgave.'
+              }
+              checked={selectedEvent.show_oppgave_counts}
+              onChange={(show_oppgave_counts) => changeSetting({ show_oppgave_counts })}
+            />
+            <div className="flex flex-wrap items-start justify-between gap-3 py-3">
+              <div>
+                <p className="text-sm font-semibold text-ink-900">Hva tallene teller</p>
+                <p className="mt-0.5 text-sm text-ink-600">
+                  {selectedEvent.vakt_counts_mode === 'approved'
+                    ? 'De som venter på svar er ikke med.'
+                    : 'Også de som venter på godkjenning.'}
+                </p>
+              </div>
+              <Segmented
+                label="Hva tallene teller"
+                value={selectedEvent.vakt_counts_mode}
+                onChange={(vakt_counts_mode) => changeSetting({ vakt_counts_mode })}
+                options={[
+                  { value: 'requests', label: 'Alle påmeldte' },
+                  { value: 'approved', label: 'Bare godkjente' },
+                ]}
+              />
+            </div>
+            <Switch
+              label="Avmelding må godkjennes"
+              hint={
+                selectedEvent.cancel_needs_approval
+                  ? 'Påmeldingen er bindende: den frivillige sender en melding, og dere svarer under Påmeldinger.'
+                  : 'Den frivillige melder seg av selv.'
+              }
+              checked={selectedEvent.cancel_needs_approval}
+              onChange={(cancel_needs_approval) => changeSetting({ cancel_needs_approval })}
+            />
+          </div>
+        </Card>
+      </div>
+
+      <div className={panel('innsjekk')}>
+        <CheckinTimesCard event={selectedEvent} onSaved={refresh} />
+
+        <Card>
+          <h2 className={`mb-3 ${heading}`}>Slik sjekker de inn</h2>
+          <div className="flex flex-col divide-y divide-cream-200">
+            <Switch
+              label="Koden ved inngangen skifter"
+              hint={
+                selectedEvent.checkin_code_rotates
+                  ? 'Hvert halve minutt: vis den på en skjerm (under Innsjekk). Et bilde av den slutter å virke etter et par minutter.'
+                  : 'Fast kode som kan skrives ut. Et bilde av den virker til noen lager en ny kode (under Innsjekk), så bytt den ofte.'
+              }
+              checked={selectedEvent.checkin_code_rotates}
+              onChange={(checkin_code_rotates) => changeSetting({ checkin_code_rotates })}
+            />
+            <Switch
+              label="Innsjekk på stasjonen"
+              hint={
+                selectedEvent.station_checkin
+                  ? 'De frivillige melder selv ifra når de er «på plass», og en leder kan merke dem. Vises under Live.'
+                  : 'Den som har sjekket inn og er plassert, regnes som på plass.'
+              }
+              checked={selectedEvent.station_checkin}
+              onChange={(station_checkin) => changeSetting({ station_checkin })}
+            />
+          </div>
+        </Card>
+      </div>
+
+      <div className={panel('varsler')}>
+        <IncidentAlerts eventId={selectedEvent.id} />
+
+        <Card>
+          <h2 className={`mb-3 ${heading}`}>Vurderinger</h2>
+          <Switch
+            label="Oppgaveledere ser hverandres vurderinger"
+            hint={
+              selectedEvent.rating_visibility === 'team'
+                ? 'En oppgaveleder ser også de andre ledernes vurderinger av folk på sine oppgaver. Den som vurderes ser aldri noe.'
+                : 'En oppgaveleder ser bare sine egne. Admin ser alle. Den som vurderes ser aldri noe.'
+            }
+            checked={selectedEvent.rating_visibility === 'team'}
+            onChange={(team) => changeSetting({ rating_visibility: team ? 'team' : 'own' })}
           />
-        </div>
-        <div className="mt-4 border-t border-cream-200 pt-3">
-          <h3 className="mb-1 text-sm font-semibold text-ink-900">Avmelding</h3>
-          <p className="mb-3 text-sm text-ink-600">
-            {selectedEvent.cancel_needs_approval
-              ? 'Påmeldingen er bindende: den frivillige sender en forespørsel med en melding, og dere svarer under Påmeldinger.'
-              : 'Den frivillige melder seg av selv.'}
+        </Card>
+
+        <AISettings eventId={selectedEvent.id} />
+      </div>
+
+      <div className={panel('arrangementer')}>
+        <Card>
+          <h2 className={`mb-3 ${heading}`}>Alle arrangementer</h2>
+          <ErrorText>{lifecycleError}</ErrorText>
+          <div className="flex flex-col divide-y divide-cream-200">
+            {events.map((event) => (
+              <div key={event.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                <button
+                  onClick={() => selectEvent(event.id)}
+                  className={`flex flex-1 flex-col items-start text-left ${event.id === selectedEvent.id ? 'text-green-900' : 'text-ink-700'}`}
+                >
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    {event.title}
+                    {event.id === selectedEvent.id && <Badge tone="neutral">Valgt</Badge>}
+                  </span>
+                  <span className="text-xs text-ink-400">{eventYearLabel(event)}</span>
+                </button>
+                {event.is_rehearsal ? (
+                  <Badge tone="warning">Øvelse</Badge>
+                ) : (
+                  <Badge tone={event.is_active ? 'success' : 'neutral'}>{event.is_active ? 'Aktiv' : 'Inaktiv'}</Badge>
+                )}
+                {viewerIsOwner && (
+                  <div className="flex items-center gap-2">
+                    {event.is_rehearsal ? null : event.is_active ? (
+                      <Button
+                        variant="secondary"
+                        className="!px-3 !py-1.5 !text-xs"
+                        disabled={lifecycleBusyId === event.id}
+                        onClick={() => handleDeactivate(event)}
+                      >
+                        Deaktiver
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        className="!px-3 !py-1.5 !text-xs"
+                        disabled={lifecycleBusyId === event.id}
+                        onClick={() => handleActivate(event)}
+                      >
+                        Aktiver
+                      </Button>
+                    )}
+                    <Button
+                      variant="danger"
+                      className="!px-3 !py-1.5 !text-xs"
+                      disabled={lifecycleBusyId === event.id}
+                      onClick={() => handleDelete(event)}
+                    >
+                      Slett
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-ink-400">
+            Kun ett arrangement er aktivt om gangen — det er det nettsiden og appen viser til frivillige. Kun eier kan
+            aktivere, deaktivere eller slette et arrangement.
           </p>
-          <Button variant="secondary" onClick={() => changeSignupSetting({ cancel_needs_approval: !selectedEvent.cancel_needs_approval })}>
-            {selectedEvent.cancel_needs_approval ? 'La frivillige melde seg av selv' : 'Krev forespørsel'}
-          </Button>
-        </div>
-      </Card>
+        </Card>
 
-      <CheckinTimesCard event={selectedEvent} onSaved={refresh} />
-
-      <AppCard event={selectedEvent} onSaved={refresh} />
-
-      <Card className="mb-8 max-w-lg">
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk-kode ved inngangen</h2>
-        <p className="mb-3 text-sm text-ink-600">
-          {selectedEvent.checkin_code_rotates
-            ? 'Skifter hvert halve minutt: vis den på en skjerm ved inngangen (under Innsjekk). Et bilde av koden slutter å virke etter et par minutter.'
-            : 'Fast kode: den skifter ikke av seg selv og kan skrives ut og henges opp. Et bilde av den virker helt til noen lager en ny kode (under Innsjekk), så bytt den ofte.'}
-        </p>
-        <Button variant="secondary" onClick={toggleCodeRotates}>
-          {selectedEvent.checkin_code_rotates ? 'Bruk fast kode' : 'Bruk kode som skifter'}
-        </Button>
-      </Card>
-
-      <Card className="mb-8 max-w-lg">
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Innsjekk på stasjonen</h2>
-        <p className="mb-3 text-sm text-ink-600">
-          {selectedEvent.station_checkin
-            ? 'På: de frivillige melder selv ifra når de er «på plass» på stasjonen sin (æresystem), og en leder kan merke dem. Vises under Live.'
-            : 'Av: den som har sjekket inn og er plassert, regnes som på plass. Slå på hvis dere vil ha et eget innsjekk på stasjonen.'}
-        </p>
-        <Button variant="secondary" onClick={toggleStationCheckin}>
-          {selectedEvent.station_checkin ? 'Slå av' : 'Slå på'}
-        </Button>
-      </Card>
-
-      <IncidentAlerts eventId={selectedEvent.id} />
-
-      {hasAdminAccess(selectedEvent.viewer_role) && <AISettings eventId={selectedEvent.id} />}
-
-      <Card className="mb-8 max-w-lg">
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Hvem ser vurderinger</h2>
-        <p className="mb-3 text-sm text-ink-600">
-          {selectedEvent.rating_visibility === 'team'
-            ? 'Hele teamet — en oppgaveleder ser også de andre ledernes vurderinger av folk på sine oppgaver.'
-            : 'Kun egne — en oppgaveleder ser bare vurderingene de har gitt selv. Admin ser alle. Den som vurderes ser aldri noe.'}
-        </p>
-        <Button variant="secondary" onClick={toggleRatingVisibility}>
-          Bytt til {selectedEvent.rating_visibility === 'team' ? 'kun egne' : 'hele teamet'}
-        </Button>
-      </Card>
-
-      <div className="mt-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">Nytt arrangement</h2>
         <NewEventCard onCreated={handleCreated} />
+
+        <RehearsalCard
+          existing={events.find((e) => e.is_rehearsal)}
+          onOpen={(id) => {
+            selectEvent(id)
+          }}
+          onStarted={handleCreated}
+        />
       </div>
     </div>
   )
@@ -463,7 +484,7 @@ function RehearsalCard({
   }
 
   return (
-    <Card className="mb-8 max-w-lg">
+    <Card>
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-600">Øvelse</h2>
       <p className="mb-3 text-sm text-ink-600">
         Prøv hele opplegget på oppdiktede frivillige før de ekte dagene: planlegge, publisere, sjekke inn, «Hent hjelp» og
@@ -505,7 +526,8 @@ function NewEventCard({ onCreated }: { onCreated: (id: number) => void }) {
   }
 
   return (
-    <Card className="max-w-lg">
+    <Card>
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-600">Nytt arrangement</h2>
       <div className="flex items-end gap-3">
         <div className="flex-1">
           <Label>Tittel på nytt arrangement</Label>
