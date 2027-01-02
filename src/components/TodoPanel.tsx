@@ -32,7 +32,7 @@ const ITEM: Record<TodoItem['key'], (i: TodoItem) => { text: string; to: string;
   }),
   feedback: (i) => ({
     text: `${plural(i.count, 'tilbakemelding', 'tilbakemeldinger')} fra frivillige å lese${i.severity === 'urgent' ? ' (noe haster)' : ''}`,
-    to: '/planlegging',
+    to: '/tilbakemeldinger',
     action: 'Les',
   }),
   unplaced: (i) => ({
